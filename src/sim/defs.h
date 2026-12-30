@@ -64,10 +64,10 @@ enum class StatId : uint8_t { Hp, Attack, Range, Reload, ArmorM, ArmorP, Speed, 
 struct Effect { StatId stat; std::string sel; double mul = 1, add = 0; };
 
 // Volksformation, wird von einer Technologie freigeschaltet. Werte in Prozent.
-struct Form { bool on = false; std::string name, desc; uint32_t tags = 0; int shape = 0, melee = 100, pierce = 100, speed = 100, reload = 100, attack = 100; };   // shape: 0 dicht, 1 breite Reihen, 2 Flügel nach vorn; melee/pierce: erlittener Schaden
+struct Form { bool on = false; std::string name, desc; uint32_t tags = 0; int shape = 0, slot = 1, melee = 100, pierce = 100, speed = 100, reload = 100, attack = 100; };   // shape: 0 dicht, 1 breite Reihen, 2 Flügel nach vorn, 3 Keil, 4 versetzte Haufen; slot: 1 Schlachtordnung, 2 Angriffsbewegung; melee/pierce: erlittener Schaden
 
 struct Tech {
-  Form form;
+  Form form; bool free = false;   // free: kommt mit dem Zeitalter von selbst
   std::string id, name, desc, icon, atId;
   int at = -1, age = 1, ageUp = 0, faction = -1, time = 0;
   Cost cost; std::vector<std::string> requiresId; std::vector<int> require;

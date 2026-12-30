@@ -1,0 +1,101 @@
+# Kampfweisen ab der zweiten Zeit, Torwache
+wait 5
+skirmish 0 1 1 0 4 21
+wait 5
+weather clear
+age 2
+clear 12 -6 15
+sim 2
+spawn samurai 0 18 6 -8
+near 12 -7
+zoom 13
+wait 60
+dunit samurai
+wait 10
+wait 5
+ui Formation: Block
+wait 5
+ui Formation: Linie
+wait 5
+ui Formation: Kolonne
+wait 5
+ui Formation: Keil
+wait 5
+ui Formation: Aufgelockert
+wait 5
+rclick 900 300
+sim 9
+wait 40
+shot build/tmp/s/f_japan1.png
+ui Formation: Halbmond
+wait 5
+rclick 700 420
+sim 9
+wait 40
+shot build/tmp/s/f_japan2.png
+skirmish 1 2 1 0 4 21
+wait 5
+weather clear
+age 2
+clear 12 -6 15
+sim 2
+spawn legionary 0 18 6 -8
+near 12 -7
+zoom 13
+wait 60
+dunit legionary
+wait 10
+wait 5
+ui Formation: Block
+wait 5
+ui Formation: Linie
+wait 5
+ui Formation: Kolonne
+wait 5
+ui Formation: Keil
+wait 5
+ui Formation: Aufgelockert
+wait 5
+rclick 900 300
+sim 9
+wait 40
+shot build/tmp/s/f_rom1.png
+ui Formation: Schilddach
+wait 5
+rclick 700 420
+sim 9
+wait 40
+shot build/tmp/s/f_rom2.png
+skirmish 2 0 1 0 4 21
+wait 5
+weather clear
+age 2
+clear 12 -6 15
+sim 2
+spawn berserker 0 18 6 -8
+near 12 -7
+zoom 13
+wait 60
+dunit berserker
+wait 10
+wait 5
+ui Formation: Block
+wait 5
+ui Formation: Linie
+wait 5
+ui Formation: Kolonne
+wait 5
+ui Formation: Keil
+wait 5
+ui Formation: Aufgelockert
+wait 5
+rclick 900 300
+sim 9
+wait 40
+shot build/tmp/s/f_wikinger1.png
+ui Formation: Schildreihe
+wait 5
+rclick 700 420
+sim 9
+wait 40
+shot build/tmp/s/f_wikinger2.png

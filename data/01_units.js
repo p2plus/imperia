@@ -10,30 +10,30 @@ unit("militia", { name: "Miliz", desc: "Dorfbewohner unter Waffen. Schwächer al
 
 unit("spearman", { name: "Speerkämpfer", desc: "Günstig. Stark gegen Reiter, schwach gegen Schwerter.", trainAt: "barracks", age: 1,
   cost: { food: 40, wood: 25 }, time: 13, hp: 55, attack: 5, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 1 }, bonus: { cavalry: 14 },
-  speed: 1.2, los: 7, radius: 0.24, tags: ["infantry", "spear", "metal", "military"] });
+  speed: 1.18, los: 7, radius: 0.24, tags: ["infantry", "spear", "metal", "military"] });
 
 unit("swordsman", { name: "Schwertkämpfer", desc: "Vielseitige schwere Infanterie. Stark gegen Speere und Gebäude.", trainAt: "barracks", age: 2,
   cost: { food: 55, gold: 25 }, time: 15, hp: 75, attack: 9, type: "melee", reload: 1.6, armor: { melee: 1, pierce: 1 }, bonus: { spear: 4, building: 3 },
-  speed: 1.15, los: 7, radius: 0.24, tags: ["infantry", "sword", "metal", "military"] });
+  speed: 1.08, los: 7, radius: 0.24, tags: ["infantry", "sword", "metal", "military"] });
 
 unit("archer", { name: "Bogenschütze", desc: "Fernkampf. Stark gegen langsame Infanterie, verletzlich im Nahkampf.", trainAt: "archery", age: 2,
   cost: { wood: 30, gold: 35 }, time: 16, hp: 38, attack: 6, type: "pierce", range: 5.25, reload: 1.9, projectile: "arrow", bonus: { spear: 2 },
-  speed: 1.2, los: 8, radius: 0.22, tags: ["archer", "military"] });
+  speed: 1.28, los: 8, radius: 0.22, tags: ["archer", "military"] });
 
 unit("cavalry", { name: "Reiter", desc: "Schnell. Stark gegen Bogenschützen und Belagerung, schwach gegen Speere.", trainAt: "stable", age: 2,
   cost: { food: 75, gold: 40 }, time: 20, hp: 115, attack: 10, type: "melee", reload: 1.7, armor: { melee: 1, pierce: 2 }, bonus: { archer: 4, siege: 12, villager: 3 },
-  speed: 1.95, los: 9, radius: 0.34, tags: ["cavalry", "metal", "military"] });
+  speed: 2.1, los: 9, radius: 0.34, tags: ["cavalry", "metal", "military"] });
 
 unit("scout", { name: "Kundschafter", desc: "Leichter Reiter mit weitem Blick. Erkundet auf Befehl selbstständig die Karte. Für den Kampf zu schwach.", trainAt: "towncenter", age: 1,
-  cost: { food: 60 }, time: 14, hp: 60, attack: 3, type: "melee", reload: 1.8, armor: { melee: 0, pierce: 2 }, speed: 2.15, los: 11, radius: 0.32, tags: ["cavalry", "scout"] });
+  cost: { food: 60 }, time: 14, hp: 60, attack: 3, type: "melee", reload: 1.8, armor: { melee: 0, pierce: 2 }, speed: 2.4, los: 11, radius: 0.32, tags: ["cavalry", "scout"] });
 
 unit("ram", { name: "Ramme", desc: "Zerstört Gebäude. Nahezu immun gegen Pfeile.", trainAt: "siegeworks", age: 2,
   cost: { wood: 160, gold: 60 }, time: 28, hp: 190, attack: 4, type: "siege", reload: 2.6, armor: { melee: -2, pierce: 60 }, bonus: { building: 72 },
-  speed: 0.75, los: 6, radius: 0.42, pop: 2, prefer: "building", tags: ["siege", "military"] });
+  speed: 0.5, los: 6, radius: 0.42, pop: 2, prefer: "building", tags: ["siege", "military"] });
 
 unit("catapult", { name: "Katapult", desc: "Flächenschaden aus großer Entfernung. Hat eine Mindestreichweite.", trainAt: "siegeworks", age: 3,
   cost: { wood: 180, gold: 130 }, time: 34, hp: 80, attack: 38, type: "siege", range: 8.5, minRange: 2.2, reload: 4.5, projectile: "boulder", splash: 1.1,
-  armor: { melee: 0, pierce: 6 }, bonus: { building: 45 }, speed: 0.72, los: 10, radius: 0.42, pop: 3, tags: ["siege", "military"] });
+  armor: { melee: 0, pierce: 6 }, bonus: { building: 45 }, speed: 0.46, los: 10, radius: 0.42, pop: 3, tags: ["siege", "military"] });
 
 // Nur über den Geheimcode „donnerwagen": keine Ausbildungsstätte, daher für niemanden baubar.
 unit("thunderwagon", { name: "Donnerwagen", desc: "Schnellfeuer-Katapult aus einer anderen Zeit. Gibt es nur per Geheimcode.", model: "catapult", age: 1,
@@ -43,29 +43,29 @@ unit("thunderwagon", { name: "Donnerwagen", desc: "Schnellfeuer-Katapult aus ein
 // ---- Spezialeinheiten ----
 unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepanzert, langsam, hält jede Linie. Baut im Feld selbst Palisaden, Mauern, Tore und Türme.", buildRate: 0.7, builds: ["wall", "outpost"], trainAt: "barracks", age: 2, faction: "roman", trainAlso: "castle",
   cost: { food: 65, gold: 45 }, time: 18, hp: 105, attack: 10, type: "melee", reload: 1.7, armor: { melee: 4, pierce: 4 }, bonus: { spear: 3, building: 3 },
-  speed: 1.02, los: 7, radius: 0.26, tags: ["infantry", "sword", "metal", "military", "elite"] });
+  speed: 0.96, los: 7, radius: 0.26, tags: ["infantry", "sword", "metal", "military", "elite"] });
 
 unit("berserker", { name: "Berserker", desc: "Wikingische Elite: schnell, brutal und heilt sich selbst.", trainAt: "barracks", age: 2, faction: "viking", trainAlso: "castle",
   cost: { food: 65, gold: 35 }, time: 15, hp: 92, attack: 13, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 3 }, bonus: { building: 5, spear: 3 }, regen: 1.0,
-  speed: 1.32, los: 7, radius: 0.25, tags: ["infantry", "sword", "military", "elite"] });
+  speed: 1.4, los: 7, radius: 0.25, tags: ["infantry", "sword", "military", "elite"] });
 
 unit("samurai", { name: "Samurai", desc: "Japanische Elite: rasend schnelle Schwerthiebe, stark gegen andere Eliten.", trainAt: "barracks", age: 2, faction: "japan", trainAlso: "castle",
   cost: { food: 60, gold: 45 }, time: 17, hp: 75, attack: 8, type: "melee", reload: 1.0, armor: { melee: 1, pierce: 2 }, bonus: { elite: 3, building: 2 },
-  speed: 1.25, los: 7, radius: 0.24, tags: ["infantry", "sword", "metal", "military", "elite"] });
+  speed: 1.28, los: 7, radius: 0.24, tags: ["infantry", "sword", "metal", "military", "elite"] });
 
 // ---- Eigene Truppen statt der gemeinsamen: jedes Volk kämpft anders ----
 unit("axethrower", { name: "Axtwerfer", desc: "Wikinger werfen Äxte statt Pfeile: kurze Reichweite, harte Treffer, kostet kein Gold und hält auch im Nahkampf stand.", trainAt: "archery", age: 2, faction: "viking",
   cost: { food: 45, wood: 35 }, time: 14, hp: 58, attack: 8, type: "melee", range: 3.5, reload: 1.8, projectile: "arrow", armor: { melee: 1, pierce: 1 }, bonus: { spear: 2 },
-  speed: 1.3, los: 7, radius: 0.24, tags: ["archer", "thrower", "military"] });
+  speed: 1.32, los: 7, radius: 0.24, tags: ["archer", "thrower", "military"] });
 
 unit("yabusame", { name: "Yabusame", desc: "Berittener Bogenschütze: trifft aus dem Galopp und weicht jedem Nahkampf aus. Schwach gegen Speere und Schützen.", trainAt: "stable", age: 2, faction: "japan",
   cost: { food: 80, gold: 55 }, time: 20, hp: 90, attack: 7, type: "pierce", range: 4.25, reload: 1.8, projectile: "arrow", armor: { melee: 1, pierce: 2 }, bonus: { siege: 8, villager: 3 },
-  speed: 1.85, los: 9, radius: 0.34, tags: ["cavalry", "metal", "military"] });
+  speed: 2.0, los: 9, radius: 0.34, tags: ["cavalry", "metal", "military"] });
 
 unit("scorpio", { name: "Skorpion", desc: "Römisches Pfeilgeschütz: ein Bolzen trifft mehrere Feinde. Verheerend gegen dichte Haufen, hilflos im Nahkampf.", trainAt: "siegeworks", age: 2, faction: "roman",
   cost: { wood: 110, gold: 75 }, time: 24, hp: 75, attack: 20, type: "pierce", range: 7.5, minRange: 1.5, reload: 3.2, projectile: "arrow", splash: 0.9, armor: { melee: 0, pierce: 4 }, bonus: { infantry: 4 },
-  speed: 0.85, los: 9, radius: 0.36, pop: 2, tags: ["siege", "military"] });
+  speed: 0.7, los: 9, radius: 0.36, pop: 2, tags: ["siege", "military"] });
 
 unit("shinobi", { name: "Shinobi", desc: "Unsichtbar, bis er zuschlägt. Tötet Dorfbewohner, Schützen und Belagerungsgerät. Kundschafter, Türme und Festungen entdecken ihn.", trainAt: "barracks", age: 2, faction: "japan",
   cost: { food: 45, gold: 50 }, time: 18, hp: 50, attack: 11, type: "melee", reload: 1.3, armor: { melee: 0, pierce: 1 }, bonus: { siege: 18, archer: 5, villager: 6 }, stealth: true,
-  speed: 1.45, los: 8, radius: 0.22, tags: ["infantry", "military"] });
+  speed: 1.6, los: 8, radius: 0.22, tags: ["infantry", "military"] });

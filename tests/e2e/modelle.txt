@@ -1,0 +1,95 @@
+# Modellschau: Gebäude jedes Volkes nah und in Spielentfernung
+wait 5
+skirmish 0 1 1 0 4 21
+wait 5
+weather clear
+give 9000 9000 9000 9000
+age 3
+clear 10 -6 15
+clear -6 -10 9
+sim 3
+raise house 5 -14
+raise house 9 -14
+raise barracks -8 -9
+raise archery -8 -14
+raise stable 5 -9
+raise smithy 10 -9
+raise market -3 -9
+raise tower 19 -9
+raise temple 5 -4
+raise castle 10 -4
+raise mill 16 -4
+near 12 -9
+zoom 21
+wait 90
+shot build/tmp/s/m_japan_weit.png
+near -4 -9
+zoom 14
+wait 90
+shot build/tmp/s/m_japan_west.png
+near 11 -5
+zoom 11
+wait 90
+shot build/tmp/s/m_japan_burg.png
+skirmish 1 2 1 0 4 21
+wait 5
+weather clear
+give 9000 9000 9000 9000
+age 3
+clear 10 -6 15
+clear -6 -10 9
+sim 3
+raise house 5 -14
+raise house 9 -14
+raise barracks -8 -9
+raise archery -8 -14
+raise stable 5 -9
+raise smithy 10 -9
+raise market -3 -9
+raise tower 19 -9
+raise temple 5 -4
+raise castle 10 -4
+raise mill 16 -4
+near 12 -9
+zoom 21
+wait 90
+shot build/tmp/s/m_rom_weit.png
+near -4 -9
+zoom 14
+wait 90
+shot build/tmp/s/m_rom_west.png
+near 11 -5
+zoom 11
+wait 90
+shot build/tmp/s/m_rom_burg.png
+skirmish 2 0 1 0 4 21
+wait 5
+weather clear
+give 9000 9000 9000 9000
+age 3
+clear 10 -6 15
+clear -6 -10 9
+sim 3
+raise house 5 -14
+raise house 9 -14
+raise barracks -8 -9
+raise archery -8 -14
+raise stable 5 -9
+raise smithy 10 -9
+raise market -3 -9
+raise tower 19 -9
+raise temple 5 -4
+raise castle 10 -4
+raise mill 16 -4
+near 12 -9
+zoom 21
+wait 90
+shot build/tmp/s/m_wikinger_weit.png
+near -4 -9
+zoom 14
+wait 90
+shot build/tmp/s/m_wikinger_west.png
+near 11 -5
+zoom 11
+wait 90
+shot build/tmp/s/m_wikinger_burg.png

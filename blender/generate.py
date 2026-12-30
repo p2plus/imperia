@@ -10,14 +10,17 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 def opt(n): return argv[argv.index(n) + 1] if n in argv else None
 
 kit.reset()
-jobs = {}   # name -> funktion(name)
+jobs = {}; dense = {}   # name -> funktion(name)
 for modname in ("buildings", "units", "nature", "icons"):
     if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), modname + ".py")):
-        jobs.update(__import__(modname).JOBS)
+        J = __import__(modname).JOBS; jobs.update(J); dense.update({n: {"buildings": 1.3, "units": 1.5}.get(modname, 1.0) for n in J})
+import buildings; BUILDINGS = {n.split("_", 1)[1] for n in buildings.JOBS}
 only = opt("--only"); t = time.time(); done = []
 for name, fn in jobs.items():
     if only and not any(fnmatch.fnmatch(name, pat) for pat in only.split(",")): continue
-    fn(name); done.append(name)
+    kit.DENSE = dense[name]; kit.TRIM = name.split("_", 1)[-1] in BUILDINGS and not name.endswith("_bridge")
+    if not name.startswith(("icon_", "emblem_")): kit.LOD = 1; fn(name)       # zuerst die ferne Fassung
+    kit.LOD = 0; fn(name); done.append(name)
 print(f"{len(done)} Modelle in {time.time() - t:.1f}s")
 if opt("--preview"):
     os.makedirs(opt("--preview"), exist_ok=True)

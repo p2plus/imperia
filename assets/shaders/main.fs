@@ -33,6 +33,9 @@ void main(){
   else if(k==12){ float g=fbm(vWorld*3.); alb*=.62+.72*g; h=g+n2*.25; bk=.09; rough=.86; }
   else if(k==13){ float g=fbm(q*8.); alb*=.7+.6*g; h=g; bk=.05; rough=.97; }
   else if(k==14){ N=vec3(0.,1.,0.); G=N; alb*=mix(.70,1.45,clamp(q.y/.42,0.,1.))*(.85+.3*vSeed); rough=1.; sss=.5; ao=1.; }   // Halme: Licht vom Boden, unten dunkel
+  else if(k==15){ float g=noise(q*vec3(14.,9.,14.)); alb*=.78+.30*g+.16*(n2-.5)*fd; alb=mix(alb,alb*vec3(.72,.80,.66),smoothstep(.62,.85,fbm(q*2.3+vSeed*7.))*.55); h=n2*.5; bk=.010; rough=.70; }   // gebrannter Ton, stellenweise bemoost
+  else if(k==16){ vec3 s=abs(N.y)>.6?vec3(q.x*5.,q.y*40.,q.z*40.):vec3(q.x*30.,q.y*7.,q.z*30.); float g=noise(s); alb*=.70+.50*g; alb*=mix(1.,.80,smoothstep(.70,.9,noise(s*2.1+3.))*fd); h=g; bk=.020; rough=.80; }   // Holzfaser ohne Brettfugen
+  else if(k==17){ float g=fbm(q*7.+vSeed*5.); alb*=.80+.34*g; alb*=mix(.80,1.,smoothstep(0.,.30,q.y)); h=g+n2*.35; bk=.022; rough=.88; }   // behauener Stein ohne Fugenmuster
   else if(k==20){ // Gelände: Vertexfarbe + mehrskaliges Rauschen, Alpha = Grasanteil
     vec3 w=vWorld; float a=fbm(vec3(w.xz*.55,1.)), b=noise(vec3(w.xz*4.2,2.)), c=noise(vec3(w.x*17.,3.,w.z*17.)), g=vColor.a; ao=1.;
     // Gras und Boden getrennt: an den Rändern greifen Büschel und Erde scharf ineinander, statt zu verlaufen

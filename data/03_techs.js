@@ -65,6 +65,15 @@ for (const [f, u, name, desc, armor] of ELITE) tech(u + "2", { name, desc, at: "
 
 // ---- Technologien der Völker ----
 // formation schaltet eine Volksformation frei. melee/pierce = Anteil des erlittenen Schadens, reload > 1 = langsamere Schläge.
+// Kampfweisen der Völker: free = kommen beim Aufstieg in die zweite Zeit von selbst. slot 1 = Schlachtordnung, slot 2 = Angriffsbewegung.
+// Die Meisterschaften weiter unten (Testudo, Schildwall, Kranichflügel) ersetzen in der dritten Zeit die Schlachtordnung durch eine stärkere.
+const kampfweise = (id, faction, icon, f) => tech(id, { name: f.name, desc: f.desc + " Ab fünf Mann, ohne Forschung.", at: "barracks", age: 2, free: true, faction, icon, cost: {}, time: 1, formation: f, effects: [] });
+kampfweise("roofshield", "roman", "icon_testudo", { slot: 1, name: "Schilddach", desc: "Dicht an dicht, Schilde hoch: fast halber Pfeilschaden, aber langsam.", who: ["infantry"], shape: "block", pierce: 0.55, speed: 0.75, reload: 1.12 });
+kampfweise("maniple", "roman", "icon_form4", { slot: 2, name: "Manipelordnung", desc: "Haufen auf Lücke wie auf dem Schachbrett: die hinteren rücken nach, alle schlagen und schießen schneller.", who: ["infantry", "archer"], shape: "checker", reload: 0.92, pierce: 0.92 });
+kampfweise("shieldrow", "viking", "icon_shieldwall", { slot: 1, name: "Schildreihe", desc: "Rundschild an Rundschild: weniger Schaden von vorn, dafür langsam.", who: ["infantry"], shape: "line", melee: 0.82, pierce: 0.8, speed: 0.75, reload: 1.06 });
+kampfweise("boarsnout", "viking", "icon_form3", { slot: 2, name: "Eberkopf", desc: "Svinfylking: im Laufschritt als Keil in die Reihen. Schneller und härter, aber offen für Pfeile.", who: ["infantry"], shape: "wedge", speed: 1.12, attack: 1.12, pierce: 1.1 });
+kampfweise("crescent", "japan", "icon_cranewing", { slot: 1, name: "Halbmond", desc: "Engetsu: die Flügel greifen um den Feind herum. Mehr Angriff, etwas verwundbarer.", who: ["infantry", "cavalry"], shape: "wings", attack: 1.1, melee: 1.05 });
+kampfweise("arrowhead", "japan", "icon_form3", { slot: 2, name: "Pfeilspitze", desc: "Hōshi: Reiter und Fußvolk stoßen als schneller Keil vor.", who: ["infantry", "cavalry"], shape: "wedge", speed: 1.1, attack: 1.06 });
 tech("testudo", { name: "Testudo", desc: "Schaltet die Schildkröte frei: ab fünf Mann Infanterie prallen drei Viertel des Pfeilschadens ab, dafür langsam. Infanterie dauerhaft +1 Rüstung gegen Fernkampf.", at: "barracks", age: 3, faction: "roman", icon: "icon_testudo", cost: { food: 300, gold: 220 }, time: 45,
   formation: { name: "Testudo", desc: "Schild an Schild, auch über den Köpfen.", who: ["infantry"], shape: "block", melee: 0.9, pierce: 0.25, speed: 0.65, reload: 1.2 },
   effects: [{ stat: "armorPierce", sel: "infantry", add: 1 }] });

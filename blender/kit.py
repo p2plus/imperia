@@ -19,9 +19,22 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "models")
 
 # ---- Oberflächenarten: der Spiel-Shader zeichnet dazu passende Muster ----
-PLAIN, STONEWORK, PLANKS, TILES, THATCH, METAL, CLOTH, PLASTER, LEAF, BARK, SKIN, GLOW, ROCK, SOIL, BLADE = range(15)
+PLAIN, STONEWORK, PLANKS, TILES, THATCH, METAL, CLOTH, PLASTER, LEAF, BARK, SKIN, GLOW, ROCK, SOIL, BLADE, CLAY, GRAIN, ASHLAR = range(18)
 KIND_NAMES = ["Plain", "Stonework", "Planks", "Tiles", "Thatch", "Metal", "Cloth", "Plaster", "Leaf", "Bark",
-              "Skin", "Glow", "Rock", "Soil", "Blade"]
+              "Skin", "Glow", "Rock", "Soil", "Blade", "Clay", "Grain", "Ashlar"]
+
+# Zwei Fassungen je Modell: LOD 0 = nah (alle Einzelteile), LOD 1 = fern und Schattenwurf (vereinfacht).
+# Jede Modellfunktion läuft zweimal; Helfer fragen hi() und bauen entsprechend. DENSE = Rundungsfaktor der nahen Fassung.
+LOD, DENSE, TRIM = 0, 1.0, False   # TRIM: Gebäude – nie sichtbare Flächen weglassen (Kamera blickt immer von oben)
+
+
+def hi(): return LOD == 0
+
+
+def segs_(n):
+    """Segmentzahl runder Körper je Fassung; bewusst kantige (<= 4) bleiben"""
+    if n <= 4: return n
+    return max(n, round(n * DENSE)) if LOD == 0 else max(5 if n > 6 else 4, round(n * .7))
 
 
 class Mat:
@@ -38,6 +51,10 @@ class Mat:
         m.rgb = tuple(max(0, min(1, c * f)) for c in self.rgb)
         return m
 
+    def as_(self, kind):
+        """gleiche Farbe, andere Oberfläche"""
+        m = self.tint(1); m.kind = kind; m.name = self.name + KIND_NAMES[kind]; return m
+
 
 TEAM = Mat("Team", "#d8d8d8", CLOTH, team=True)          # Stoff in Teamfarbe
 TEAM_PLAIN = Mat("TeamPaint", "#d0d0d0", PLAIN, team=True)  # Farbe/Schild in Teamfarbe
@@ -49,7 +66,7 @@ WOOD_DARK = Mat("WoodDark", "#54381f", PLANKS)
 WOOD_LIGHT = Mat("WoodLight", "#b48a55", PLANKS)
 ROOF_RED = Mat("RoofRed", "#b5532f", TILES)
 ROOF_SLATE = Mat("RoofSlate", "#4d5863", TILES)
-STRAW = Mat("Straw", "#c2a253", THATCH)
+STRAW = Mat("Straw", "#a08653", THATCH)
 TURF = Mat("Turf", "#6d8240", THATCH)
 STEEL = Mat("Steel", "#a9b0b8", METAL)
 IRON = Mat("Iron", "#5d6268", METAL)
@@ -117,6 +134,7 @@ class Part:
         for v in bm.verts:
             k = v.co.z > 0
             v.co.x *= size[0] * (tx if k else 1); v.co.y *= size[1] * (ty if k else 1); v.co.z *= size[2]
+        if bevel < .008 and TRIM: bevel = 0          # unter Pixelgröße
         if bevel > 0:
             bevel = min(bevel, min(size) * .45)
             bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=segs, profile=.6, affect='EDGES', clamp_overlap=True)
@@ -125,7 +143,7 @@ class Part:
 
     def cyl(self, r1, r2, h, pos, mat, seg=10, r=None, smooth=True, caps=True, bevel=0.0):
         """Zylinder/Kegelstumpf entlang Z; r1 unten, r2 oben"""
-        bm = bmesh.new()
+        bm = bmesh.new(); seg = segs_(seg)
         bmesh.ops.create_cone(bm, cap_ends=caps, segments=seg, radius1=max(r1, 1e-4), radius2=max(r2, 1e-4), depth=h)
         if bevel > 0:
             ed = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6]
@@ -134,7 +152,7 @@ class Part:
 
     def ball(self, rad, pos, mat, seg=10, rings=7, r=None, smooth=True, squash=(1, 1, 1), rough=0.0):
         """Ellipsoid; rough = Knubbeligkeit (Laub, Felsen)"""
-        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=1)
+        seg, rings = segs_(seg), max(3, segs_(rings)); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=1)
         off = Vector((self.model.rng.uniform(-50, 50),) * 3)
         for v in bm.verts:
             k = 1 + rough * noise.noise(v.co * 2.2 + off)
@@ -164,7 +182,7 @@ class Part:
 
     def tube(self, pts, rad, mat, seg=6, smooth=True):
         """Rohr entlang Punktliste; rad = Zahl oder Liste je Punkt"""
-        P = [Vector(p) for p in pts]; R = rad if isinstance(rad, (list, tuple)) else [rad] * len(P)
+        seg = segs_(seg); P = [Vector(p) for p in pts]; R = rad if isinstance(rad, (list, tuple)) else [rad] * len(P)
         bm = bmesh.new(); rings = []
         for i, p in enumerate(P):
             d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized()
@@ -183,7 +201,36 @@ class Part:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         self._emit(bm, mat, self._M(pos, r), smooth); return self
 
+    def raw(self, faces, mat, f=1.0, smooth=False, ref=None):
+        """fertige Flächen übernehmen; ref = Richtung, in die ihre Normalen ungefähr zeigen sollen"""
+        T = self._xf[-1]
+        for vs in faces:
+            vs = [Vector(v) for v in vs]
+            if ref is not None:
+                n = Vector((0, 0, 0))
+                for i in range(1, len(vs) - 1): n += (vs[i] - vs[0]).cross(vs[i + 1] - vs[0])
+                if n.dot(ref) < 0: vs.reverse()
+            self.faces.append(([T @ v for v in vs], mat, f, smooth))
+        return self
+
+    def sub(self):
+        """eigener Zufall für einen Bauabschnitt: nahe und ferne Fassung bleiben danach im Gleichschritt"""
+        m = self.model
+
+        class Ctx:
+            def __enter__(s): s.old = m.rng; m.rng = random.Random(s.old.random()); return m.rng
+            def __exit__(s, *a): m.rng = s.old
+        return Ctx()
+
     def roof(self, w, d, h, pos, mat, over=.12, thick=.07, curve=0.0, axis='x', hip=0.0, rows=5, ridge=None):
+        """Dach: nah aus einzelnen Ziegeln bzw. Strohlagen (roofs.py), fern als gestufte Flächen"""
+        with self.sub():
+            if hi() and min(w, d) > .3 and mat.kind in (TILES, THATCH):
+                import roofs
+                return roofs.build(self, w, d, h, pos, mat, over, thick, curve, axis, hip, rows, ridge)
+            return self.roof_far(w, d, h, pos, mat, over, thick, curve, axis, hip, rows, ridge)
+
+    def roof_far(self, w, d, h, pos, mat, over=.12, thick=.07, curve=0.0, axis='x', hip=0.0, rows=5, ridge=None):
         """Satteldach. First läuft entlang `axis`; w,d = Grundmaß (x,y); pos = Mitte der Traufebene (Unterkante).
         over = Überstand, curve>0 = geschwungen (japanisch, Traufe zieht hoch), hip 0..1 = Abwalmung an den Firstenden,
         rows = Ziegel-/Schindelreihen als echte Stufen, ridge = Material für Firstbalken"""
@@ -260,8 +307,26 @@ class Model:
         p = Part(self, name, pivot); self.parts.append(p); return p
 
     # -- fertigstellen --
+    far = {}
+
     def finish(self, ground=True, ao=True, ao_dist=.7, exclude_ao=()):
-        parts = [p for p in self.parts if p.faces]
+        baked = self._bake(ground, ao, ao_dist, exclude_ao)
+        if LOD: Model.far[self.name] = baked; return self
+        far = Model.far.pop(self.name, {}); parts = [p for p in self.parts if p.faces]
+        blob = [b"IMPM", struct.pack("<II", 2, len(parts))]; tris = tf = 0
+        for p in parts:
+            V, I = baked[p.name]; FV, FI = far.get(p.name, ([], []))
+            if len(FI) > .85 * len(I): FV, FI = [], []        # lohnt sich nicht: das Spiel nimmt dann überall die nahe Fassung
+            nm = p.name.encode(); pv = p.pivot; blob.append(struct.pack("<B", len(nm)) + nm + struct.pack("<3f", pv.x, pv.z, -pv.y))
+            for v, i in ((V, I), (FV, FI)): blob.append(struct.pack("<II", len(v), len(i))); blob += v; blob.append(struct.pack(f"<{len(i)}H", *i))
+            tris += len(I) // 3; tf += len(FI or I) // 3
+        os.makedirs(OUT, exist_ok=True)
+        with open(os.path.join(OUT, self.name + ".impm"), "wb") as fh: fh.write(b"".join(blob))
+        self._to_blender(parts); self.tris = tris; Model.registry.append(self)
+        print(f"  {self.name:28s} {len(parts):2d} Teile {tris:6d} Dreiecke, fern {tf:5d}", flush=True); return self
+
+    def _bake(self, ground, ao, ao_dist, exclude_ao):
+        parts = [p for p in self.parts if p.faces]; out = {}
         V, F = [], []
         for p in parts:
             if p.name in exclude_ao: continue
@@ -284,7 +349,23 @@ class Model:
                 if r[0] is not None: hit += 1 - .5 * r[3] / ao_dist
             cache[key] = v = max(.12, 1 - hit / len(dirs) * .95); return v
 
-        blob = [b"IMPM", struct.pack("<II", 1, len(parts))]; tris = 0
+        if TRIM and tree:
+            for p in parts:
+                if p.name in ("door", "flag", "spin"): continue
+                keep = []
+                for face in p.faces:
+                    vs = face[0]
+                    if face[1].kind == SOIL: keep.append(face); continue
+                    n = Vector((0, 0, 0)); c = sum(vs, Vector((0, 0, 0))) / len(vs)
+                    for i in range(1, len(vs) - 1): n += (vs[i] - vs[0]).cross(vs[i + 1] - vs[0])
+                    if n.length < 1e-10: continue
+                    big = n.length > .05; n.normalize()
+                    if n.z < -.95 or c.z < -.03: continue
+                    t = n.orthogonal().normalized(); b = n.cross(t); seen = big
+                    for q in [c] + [c + (v - c) * .82 for v in vs]:
+                        if any(tree.ray_cast(q + n * .004, t * x + b * y + n * z, .30)[0] is None for x, y, z in dirs[::2]): seen = True; break
+                    if seen: keep.append(face)
+                p.faces = keep
         for p in parts:
             # weiche Normalen je Material über Positionen mitteln
             acc = {}
@@ -317,13 +398,8 @@ class Model:
                 for i in range(1, len(ids) - 1):
                     if len(set((ids[0], ids[i], ids[i + 1]))) == 3: idxs += [ids[0], ids[i], ids[i + 1]]
             assert len(verts) < 65536, f"{self.name}/{p.name}: zu viele Punkte ({len(verts)})"
-            nm = p.name.encode(); pv = p.pivot
-            blob.append(struct.pack("<B", len(nm)) + nm + struct.pack("<3f", pv.x, pv.z, -pv.y) + struct.pack("<II", len(verts), len(idxs)))
-            blob += verts; blob.append(struct.pack(f"<{len(idxs)}H", *idxs)); tris += len(idxs) // 3
-        os.makedirs(OUT, exist_ok=True)
-        with open(os.path.join(OUT, self.name + ".impm"), "wb") as fh: fh.write(b"".join(blob))
-        self._to_blender(parts); self.tris = tris; Model.registry.append(self)
-        print(f"  {self.name:28s} {len(parts):2d} Teile {tris:6d} Dreiecke", flush=True); return self
+            out[p.name] = (verts, idxs)
+        return out
 
     def _to_blender(self, parts):
         """echte Blender-Objekte mit benannten Materialien (Teamfarbe = Material 'Team') – für Vorschau und .blend"""

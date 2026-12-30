@@ -139,6 +139,7 @@ struct World {
   void tickCloak();
   bool visibleEnt(int p, const Ent& e) const;     // Gebäude: irgendeine Kachel
   bool explored(int p, int x, int y) const { return inMap(x, y) && (reveal || players[p].explored[idx(x, y)]); }
+  void guardGate(Ent& e);                         // Tor verriegeln, solange der Feind davorsteht
   bool passable(int x, int y, int player) const { if (!inMap(x, y)) return false; int i = idx(x, y); uint8_t b = block[i]; if (!b) return true; if (b != 4 || player < 0) return false; const Ent* g = get(occ[i]); return g && players[g->owner].team == players[player].team; }
   int distTo(const Ent& u, Id target) const;      // Abstand Einheit -> Rand des Ziels, 1/1024 Kachel; INT32_MAX wenn weg
   V2 targetPos(Id target) const;
@@ -154,7 +155,8 @@ struct World {
   bool bridgeAnchored(int def, int tx, int ty, bool rot) const;   // Brückenteil schließt an Land oder an ein anderes Brückenteil an
   std::string lockReason(int p, int def) const;   // warum (noch) nicht verfügbar
   const Form* form(const Ent& e) const { return e.stance > 0 ? &defs->techs[size_t(e.stance - 1)].form : nullptr; }
-  int formTech(int p) const;                                 // erforschte Volksformation oder -1
+  int formTech(int p, int slot = 1) const;                   // beste bekannte Volksformation (1 Schlachtordnung, 2 Angriffsbewegung) oder -1
+  bool healCall(Ent& e);                                     // Heilruf des Helden, false = niemand verletzt
   static bool canHurt(const Def& src, const Def& v) { return !(v.immune >> src.dmg & 1); }
   struct WallPlan { std::vector<V2> walls; struct Gate { V2 pos; bool rot; }; std::vector<Gate> gates; };
   std::vector<V2> route(V2 from, V2 to) const;   // Anmarschweg über Land in Kacheln, Gebäude zählen nicht als Hindernis
@@ -210,4 +212,5 @@ private:
   friend struct Archive; template <class A> void serialize(A& a);
 };
 const char* resName(int r);
+bool clearLine(const World& w, V2 a, V2 b, int player);   // freie Bahn für eine Einheit
 }

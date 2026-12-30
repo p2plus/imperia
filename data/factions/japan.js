@@ -5,10 +5,10 @@ faction("japan", { name: "Japaner", adjective: "Shōgunat", motto: "Wenige, aber
   unique: "samurai", uniqueTech: "bushido", music: 3,
   leaders: ["Tomoe Hayashi", "Kenshin Mori", "Aiko Tachibana"],
   lacks: ["swordsman", "swordsman2", "cavalry", "cavalry2", "ram2", "ballistics", "masonry"],
-  costs: { infantry: 1.25, archer: 1.25, cavalry: 1.1, siege: 1.2 },
+  costs: { infantry: 1.15, archer: 1.12, siege: 1.2 },
   effects: [
-    { stat: "gather.farm", sel: "villager", mul: 1.06 }, { stat: "gather.food", sel: "villager", mul: 1.06 },
-    { stat: "attack", sel: "infantry", add: 1 }, { stat: "hp", sel: "infantry", mul: 1.08 },
+    { stat: "gather.farm", sel: "villager", mul: 1.12 }, { stat: "gather.food", sel: "villager", mul: 1.12 },
+    { stat: "attack", sel: "infantry", add: 1 }, { stat: "hp", sel: "infantry", mul: 1.12 },
     { stat: "attack", sel: "archer", add: 1 }, { stat: "range", sel: "archer", add: 0.75 },
     { stat: "hp", sel: "building", mul: 0.9 },
   ] });

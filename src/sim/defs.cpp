@@ -25,7 +25,7 @@ bool Defs::matches(const Def& d, const std::string& sel) const { return sel == "
 
 bool Defs::has(int f, int k) const { auto& F = factions[f]; return (defs[k].faction < 0 || defs[k].faction == f) && !(size_t(k) < F.noDef.size() && F.noDef[k]); }
 bool Defs::hasTech(int f, int k) const { auto& F = factions[f]; return (techs[k].faction < 0 || techs[k].faction == f) && !(size_t(k) < F.noTech.size() && F.noTech[k]); }
-Cost Defs::costFor(int f, int k) const { const Def& d = defs[k]; double m = 1; for (auto& [sel, v] : factions[f].costMul) if (matches(d, sel)) m *= v; Cost c = d.cost; if (m != 1) for (int& r : c.r) r = r ? std::max(1, int(std::floor(r * m / 5 + .5)) * 5) : 0; return c; }
+Cost Defs::costFor(int f, int k) const { const Def& d = defs[k]; double m = 1; if (!d.hero.on) for (auto& [sel, v] : factions[f].costMul) if (matches(d, sel)) m *= v; Cost c = d.cost; if (m != 1) for (int& r : c.r) r = r ? std::max(1, int(std::floor(r * m / 5 + .5)) * 5) : 0; return c; }
 
 std::string Defs::link() {
   for (auto& f : factions) { f.noDef.assign(defs.size(), 0); f.noTech.assign(techs.size(), 0); for (auto& id : f.lacksId) { int a = find(id), b = findTech(id); if (a < 0 && b < 0) return "Volk '" + f.id + "': lacks '" + id + "' gibt es nicht"; if (a >= 0) f.noDef[a] = 1; if (b >= 0) f.noTech[b] = 1; } if (int q = find("towncenter"), v = find("villager"); (q >= 0 && f.noDef[q]) || (v >= 0 && f.noDef[v])) return "Volk '" + f.id + "': Dorfzentrum und Dorfbewohner sind Pflicht"; }

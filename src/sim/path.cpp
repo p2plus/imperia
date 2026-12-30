@@ -55,6 +55,17 @@ bool World::reaches(int p, V2 from, Id b) {
   return false;
 }
 
+std::vector<V2> World::route(V2 from, V2 to) const {
+  auto open = [&](int i) { return terrain[size_t(i)] != WATER && terrain[size_t(i)] != MOUNTAIN && !nodeAt[size_t(i)]; };
+  auto near = [&](V2 t) { t = {std::clamp(t.x, 0, W - 1), std::clamp(t.y, 0, H - 1)}; for (int r = 0; r < 12; r++) for (int y = t.y - r; y <= t.y + r; y++) for (int x = t.x - r; x <= t.x + r; x++) if (inMap(x, y) && open(idx(x, y))) return idx(x, y); return -1; };
+  int a = near(from), b = near(to); std::vector<V2> out; if (a < 0 || b < 0) return out;
+  std::vector<int> prev(size_t(W) * H, -1), q{b}; prev[size_t(b)] = b;      // vom Ziel her fluten, dann vom Start aus ablesen
+  for (size_t h = 0; h < q.size() && prev[size_t(a)] < 0; h++) { int k = q[h], x = k % W, y = k / W; static const int X[8] = {1, -1, 0, 0, 1, 1, -1, -1}, Y[8] = {0, 0, 1, -1, 1, -1, 1, -1};
+    for (int d = 0; d < 8; d++) { int u = x + X[d], v = y + Y[d]; if (!inMap(u, v) || prev[size_t(idx(u, v))] >= 0 || !open(idx(u, v)) || (d > 3 && (!open(idx(u, y)) || !open(idx(x, v))))) continue; prev[size_t(idx(u, v))] = k; q.push_back(idx(u, v)); } }
+  if (prev[size_t(a)] < 0) return out; for (int k = a;; k = prev[size_t(k)]) { out.push_back({k % W, k / W}); if (k == b) break; }
+  return out;
+}
+
 // Ring um das Dorf als kleinster Schnitt: jede freie Kachel kostet ein Mauerstück, Wald, Wasser und Fels sind umsonst.
 bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out) {
   out = {}; V2 c = players[p].start; for (auto& e : ents) if (e.alive && e.owner == p && e.def == defs->towncenter) { c = e.pos; break; }
@@ -166,6 +177,10 @@ void World::findPath(Ent& e) {
   auto push = [&](int f, int i) { S.heap.push_back({(uint64_t(uint32_t(f)) << 32) | uint32_t(i), i}); std::push_heap(S.heap.begin(), S.heap.end(), std::greater<>()); };
   int start = idx(sx, sy); S.g[start] = 0; S.from[start] = -1; S.mark[start] = S.stamp; push(h(sx, sy), start);
   int best = start, bestH = h(sx, sy), found = -1; const int cap = reach || breach ? INT_MAX : 2500;
+  // Großzügige Wege: Abstand zu Mauern, Wald und Hauswänden halten, Gedränge umgehen, und jeder nimmt eine eigene Spur
+  auto comfort = [&](int a, int b) { int t = 0; for (int d = 0; d < 8; d++) { int u = a + DX[d], v = b + DY[d]; if (!inMap(u, v) || block[size_t(idx(u, v))]) t++; }
+    int k = t >= 4 ? 7 : t ? 4 : 0; if (size_t c = size_t(b / 2) * size_t(gridW) + size_t(a / 2); c + 1 < gridStart.size()) { int n = gridStart[c + 1] - gridStart[c]; if (n > 2) k += std::min(12, (n - 2) * 3); }
+    uint32_t q = (uint32_t(e.id) & 7) * 73856093u ^ uint32_t(a >> 2) * 19349663u ^ uint32_t(b >> 2) * 83492791u; return k + int((q >> 9) % 3); };
   while (!S.heap.empty()) {
     int cur = S.heap.front().second; std::pop_heap(S.heap.begin(), S.heap.end(), std::greater<>()); S.heap.pop_back();
     if (S.closed[cur] == S.stamp) continue;
@@ -178,7 +193,7 @@ void World::findPath(Ent& e) {
       int a = x + DX[d], b = y + DY[d], toll = 0; if (!passable(a, b, P)) { if (d >= 4 || !foeWall(a, b)) continue; toll = 80; }
       if (d >= 4 && !curBlocked && (!passable(a, y, P) || !passable(x, b, P))) continue;
       int i = idx(a, b); if (S.closed[i] == S.stamp) continue;
-      int ng = S.g[cur] + (d < 4 ? 10 : 14) + toll;
+      int ng = S.g[cur] + (d < 4 ? 10 : 14) + toll + comfort(a, b);
       if (S.mark[i] != S.stamp || ng < S.g[i]) { S.mark[i] = S.stamp; S.g[i] = ng; S.from[i] = cur; push(ng + h(a, b), i); }
     }
   }
@@ -190,9 +205,11 @@ void World::findPath(Ent& e) {
   if (raw.empty()) return;
   if (exact && !e.pathPartial && range < 740) raw.back() = e.pathGoal;
   V2 a = e.pos; size_t k = 0;
+  auto lineCost = [&](V2 p, V2 q) { V2 d = q - p; int L = len(d), n = L / ONE + 1; int64_t c = int64_t(L) * 10 / ONE; for (int i = 1; i <= n; i++) c += comfort(std::clamp((p.x + int(int64_t(d.x) * i / n)) / ONE, 0, W - 1), std::clamp((p.y + int(int64_t(d.y) * i / n)) / ONE, 0, H - 1)); return int(c); };
+  auto gAt = [&](V2 p) { return S.g[size_t(idx(p.x / ONE, p.y / ONE))]; }; int ga = 0;
   while (k < raw.size()) {
-    size_t j = k; while (j + 1 < raw.size() && clearLine(*this, a, raw[j + 1], P)) j++;
-    e.path.push_back(raw[j]); a = raw[j]; k = j + 1;
+    size_t j = k; while (j + 1 < raw.size() && clearLine(*this, a, raw[j + 1], P) && lineCost(a, raw[j + 1]) <= gAt(raw[j + 1]) - ga + 12) j++;
+    e.path.push_back(raw[j]); a = raw[j]; ga = gAt(a); k = j + 1;
   }
 }
 }

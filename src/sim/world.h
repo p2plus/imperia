@@ -152,6 +152,7 @@ struct World {
   int formTech(int p) const;                                 // erforschte Volksformation oder -1
   static bool canHurt(const Def& src, const Def& v) { return !(v.immune >> src.dmg & 1); }
   struct WallPlan { std::vector<V2> walls; struct Gate { V2 pos; bool rot; }; std::vector<Gate> gates; };
+  std::vector<V2> route(V2 from, V2 to) const;   // Anmarschweg über Land in Kacheln, Gebäude zählen nicht als Hindernis
   bool planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out);   // kürzester geschlossener Ring um das Dorf, nutzt Wald, Wasser und Fels; Tore nur an Wege nach draußen
   bool reaches(int p, V2 from, Id building);                 // kommt man heran, ohne etwas einzureißen?
   bool sealsOff(int p, int tx, int ty, int w, int h);        // trennt ein Bau hier ein größeres Gebiet ab? (ganze Karte)

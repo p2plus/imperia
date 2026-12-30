@@ -1,0 +1,32 @@
+# Leuchtfeuer: Kette entzündet sich, Rauch und Flammen
+wait 5
+skirmish 0 1 1 0 0 21
+wait 5
+give 3000 3000 3000 3000
+age 2
+weather clear
+clear 0 12 14
+raise beacon 2 12
+raise beacon 7 12
+spawn spearman 1 4 4 18
+near 4 12
+zoom 15
+wait 10
+unit beacon
+sim 30
+wait 150
+shot build/tmp/s/l1.png
+wait 3
+skirmish 2 1 1 0 0 21
+wait 5
+clear 0 12 14
+age 2
+weather clear
+raise watchtower 4 12
+near 4 11
+zoom 15
+wait 10
+unit watchtower
+wait 20
+shot build/tmp/s/l2.png
+wait 3

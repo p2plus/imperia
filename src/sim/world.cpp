@@ -225,6 +225,11 @@ void World::applyCommand(const Command& c) {
       for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) if (Ent* o = get(occ[idx(x, y)])) { if (o->guests || o->mount) releaseAll(*o); setTiles(*o, false); o->alive = false; freeSlots.push_back(o->id & 0xFFFF); }
       Ent& s = spawnBuilding(c.player, c.def, tx, ty, c.rotated, false); if (d.bridge && d.gate) ejectUnits(s); events.push_back({EvType::Placed, c.player, s.pos, s.id, c.def, 0, {}}); for (Ent* e : b) setOrder(*e, {Ord::Build, s.id, s.pos, -1}, c.queue); break; }
     case CmdType::Stop: units([&](Ent& e) { e.hold = false; setOrder(e, {}, false); }); break;
+    case CmdType::Stance: units([&](Ent& e) { e.hold = false; e.zeal = int8_t(std::clamp(int(c.def), 0, 2)); if (e.zeal == 2) { e.target = 0; clearPath(e); } if (e.orders.empty()) e.anchor = e.pos; }); break;
+    case CmdType::Patrol: {   // hin und her zwischen hier und dort; mit Umschalt kommen weitere Punkte dazu und die Runde schließt sich
+      int64_t sx = 0, sy = 0, k = 0; units([&](Ent& e) { sx += e.pos.x; sy += e.pos.y; k++; }); if (!k) break; const V2 mid{int(sx / k), int(sy / k)}, to{std::clamp(c.pos.x, 300, W * ONE - 300), std::clamp(c.pos.y, 300, H * ONE - 300)};
+      units([&](Ent& e) { if (stats(e).attack <= 0) return; V2 q = to + (e.pos - mid); if (len(e.pos - mid) > 5 * ONE) q = to; q = freeSpotNear({std::clamp(q.x, 300, W * ONE - 300), std::clamp(q.y, 300, H * ONE - 300)}, e.owner, 6); e.hold = false;
+        if (c.queue && !e.orders.empty() && e.orders.back().type == Ord::Patrol) { if (e.orders.size() < 16) e.orders.push_back({Ord::Patrol, 0, q, -1}); return; } const V2 from = e.pos; setOrder(e, {Ord::Patrol, 0, q, -1}, c.queue); e.orders.push_back({Ord::Patrol, 0, from, -1}); }); break; }
     case CmdType::Hold: units([&](Ent& e) { setOrder(e, {}, false); e.hold = true; }); break;
     case CmdType::Train: { if (c.def < 0 || size_t(c.def) >= defs->defs.size()) break; const Def& d = defs->defs[c.def]; if (d.isBuilding || !available(c.player, c.def)) break; if (d.hero.on && hasHero(c.player)) { refuse(c.player, "Nur ein Held zur selben Zeit"); break; }
       Ent* b = nullptr; for (Ent* e : us) if (e->building && e->done && (e->def == d.trainAt || e->def == d.trainAlso) && e->queue.size() < 10 && (!b || e->queue.size() < b->queue.size())) b = e; if (!b) break;
@@ -264,7 +269,7 @@ void World::tickSquads() {
   for (auto& e : ents) if (e.alive && e.squad) { auto& S = squads[size_t(e.squad - 1)]; if (!S.on || S.owner != e.owner || e.orders.empty() || e.orders[0].type != S.type) { e.squad = 0; continue; } int d = len(squadSpot(S, e) - e.pos); if (d > 12 * ONE && !e.target && S.wait > 8 * TPS) { e.squad = 0; continue; } auto& q = sum[size_t(e.squad - 1)]; q.n++; if (e.target && tick - e.swingAt < 4 * TPS) q.busy++; else if (e.target) {} else if (d > ONE * 5 / 2) q.late++; }
   for (size_t i = 0; i < squads.size(); i++) { auto& S = squads[i]; if (!S.on) continue; auto& q = sum[i]; S.count = q.n; if (q.n < 3 || S.rest > 3 * TPS) { S.on = false; S.path.clear(); continue; }
     // Die Spitze wartet auf Nachzügler, und im Gefecht bleibt der Rest geschlossen stehen
-    S.halt = q.busy * 4 > q.n || (q.late * 4 > q.n && S.wait < 14 * TPS); if (S.halt) { if (++S.wait > 15 * TPS && q.busy * 4 <= q.n) { S.on = false; S.path.clear(); } continue; } S.wait = std::max(0, S.wait - 2);
+    S.halt = q.busy * 4 > q.n || (q.late * 4 > q.n && S.wait < 14 * TPS); if (S.halt) { if (++S.wait > 15 * TPS && (q.busy * 4 <= q.n || S.type == Ord::AttackMove)) {   /* langes Gefecht: die hinteren Reihen greifen einzeln ein, statt zu warten */ S.on = false; S.path.clear(); } continue; } S.wait = std::max(0, S.wait - 2);
     if (S.at >= int(S.path.size())) { S.rest++; continue; }
     while (S.at + 1 < int(S.path.size()) && len(S.path[size_t(S.at + 1)] - S.pos) < 5 * ONE && clearLine(*this, S.pos, S.path[size_t(S.at + 1)], S.owner)) S.at++;
     V2 d = S.path[size_t(S.at)] - S.pos; int L = len(d); if (L <= S.speed) { S.pos = S.path[size_t(S.at)]; S.at++; } else S.pos = S.pos + withLen(d, S.speed);
@@ -468,8 +473,8 @@ void World::tickUnit(Ent& e) {
   if (e.inside) { if (tick % TPS == int(e.id % TPS)) e.hp = std::min(s.hp * 100, e.hp + 100); return; }      // in Deckung: ausruhen
   if (phase % 40 == 0 && !e.orders.empty() && still && unjam(e)) return;
   if (phase % 20 == 0) { if (walking && !e.path.empty()) { if (len(e.pos - e.lastPos) < s.speed * 4) e.stuck++; else if (e.stuck > 0) e.stuck--; } e.lastPos = e.pos;
-    if (e.stuck && !e.orders.empty()) { Order& o = e.orders[0]; bool near = (o.type == Ord::Move || o.type == Ord::AttackMove) && len(o.pos - e.pos) < 2 * ONE + ONE / 2;
-      if (near && e.stuck >= 2) { nextOrder(e); return; } if (e.stuck == 3 || e.stuck == 6) { e.path.clear(); e.pathGoal = {-1, -1}; } if (e.stuck >= 10) { statStuck++; if (e.target) { e.target = 0; e.stuck = 0; } else { nextOrder(e); return; } } } else if (e.stuck >= 6) { e.target = 0; clearPath(e); e.stuck = 0; } }
+    if (e.stuck && !e.orders.empty()) { Order& o = e.orders[0]; bool near = (o.type == Ord::Move || o.type == Ord::AttackMove || o.type == Ord::Patrol) && len(o.pos - e.pos) < 2 * ONE + ONE / 2;
+      if (near && e.stuck >= 2) { patrolOn(e); return; } if (e.stuck == 3 || e.stuck == 6) { e.path.clear(); e.pathGoal = {-1, -1}; } if (e.stuck >= 10) { statStuck++; if (e.target) { e.target = 0; e.stuck = 0; } else { patrolOn(e); return; } } } else if (e.stuck >= 6) { e.target = 0; clearPath(e); e.stuck = 0; } }
   // Ein Held stirbt nicht sinnlos: schwer verwundet ruft er um Heilung, sonst löst er sich vom Feind und geht heim. Ausdrückliche Befehle gehen vor.
   const bool weak = d.hero.on && !e.hold && e.hp < maxHp(e) * 35 / 100;
   if (weak && phase % 10 == 0 && tick - e.attackedAt < 5 * TPS) {
@@ -478,10 +483,11 @@ void World::tickUnit(Ent& e) {
   }
   if (e.orders.empty()) {
     if (!mil) { Ent* a = get(e.attacker); if (a && !a->building && tick - e.attackedAt < 60 && distTo(e, a->id) < 2 * ONE) e.target = a->id; if (e.target && !doAttack(e, e.target)) { e.target = 0; clearPath(e); } if (e.target && distTo(e, e.target) > 4 * ONE) e.target = 0; return; }
-    if (!e.target && !scan) return;
-    if (!e.target || (scan && phase % 32 == 0)) { Id t = acquire(e, e.hold ? std::max(1, s.range / ONE + 1) : weak ? 2 : s.los, d.preferBuildings); if (t && !(e.hold && distTo(e, t) > std::max(s.range, 700))) { if (!e.target || !get(e.target) || get(e.target)->building || distTo(e, t) + ONE < distTo(e, e.target)) e.target = t; }
+    if (!e.target && !scan) return; if (e.zeal == 2 && !e.hold) { e.target = 0; return; }
+    if (!e.target || (scan && phase % 32 == 0)) { Id t = acquire(e, e.hold ? std::max(1, s.range / ONE + 1) : weak ? 2 : e.zeal == 1 ? s.los + 3 : s.los, d.preferBuildings); if (t && !(e.hold && distTo(e, t) > std::max(s.range, 700))) { if (!e.target || !get(e.target) || get(e.target)->building || distTo(e, t) + ONE < distTo(e, e.target)) e.target = t; }
       if (!e.target && !e.hold) if (Ent* a = get(e.attacker); a && tick - e.attackedAt < 100 && hostile(e.owner, a->owner) && visible(e.owner, a->cx(), a->cy())) e.target = a->id; }
-    if (e.target) { if (len(e.pos - e.anchor) > 9 * ONE || !doAttack(e, e.target)) { e.target = 0; clearPath(e); if (!e.hold && len(e.pos - e.anchor) > 2 * ONE) { V2 a = e.anchor; e.orders.push_back({Ord::Move, 0, a, -1}); } } }
+    if (e.zeal == 1 && !e.hold && !e.target) e.anchor = e.pos;   // Angriff bei Sichtweite: setzt nach und bleibt, wo der Kampf endet
+    if (e.target) { if (len(e.pos - e.anchor) > (e.zeal == 1 ? 40 : 9) * ONE || !doAttack(e, e.target)) { e.target = 0; clearPath(e); if (!e.hold && e.zeal != 1 && len(e.pos - e.anchor) > 2 * ONE) { V2 a = e.anchor; e.orders.push_back({Ord::Move, 0, a, -1}); } } }
     return;
   }
   Order& o = e.orders[0];
@@ -492,11 +498,11 @@ void World::tickUnit(Ent& e) {
         bool taken = false; int R = d.radius + 90; nearby(e.pos, R + 450, [&](const Ent& q, int) { if (q.id != e.id && q.owner == e.owner && q.orders.empty() && len2(q.pos - e.pos) < int64_t(R + def(q).radius) * (R + def(q).radius) && len2(q.pos - o.pos) < len2(e.pos - o.pos)) taken = true; });
         if (taken) { nextOrder(e); break; } }
       if (goTo(e, 0, o.pos, 130) || (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size()))) nextOrder(e); break;
-    case Ord::AttackMove: {
+    case Ord::AttackMove: case Ord::Patrol: {
       if (scan && (!e.target || phase % 32 == 0)) { Id t = acquire(e, e.squad && s.range < 2 * ONE ? std::min(s.los, 4) : s.los, true); if (t && t != e.target) { Ent *a = get(t), *b = get(e.target); if (!b || (b->building && !a->building) || (a->building == b->building && distTo(e, t) + ONE < distTo(e, e.target))) { e.target = t; clearPath(e); } } }
-      if (e.target) { if (!doAttack(e, e.target)) { bool p = e.pathPartial; if (p) e.skip = e.target; e.target = 0; clearPath(e); e.pathPartial = p; if (p) { Id t = acquire(e, s.los + 3, true); if (t) e.target = t; else nextOrder(e); } } break; }
+      if (e.target) { if (!doAttack(e, e.target)) { bool p = e.pathPartial; if (p) e.skip = e.target; e.target = 0; clearPath(e); e.pathPartial = p; if (p) { Id t = acquire(e, s.los + 3, true); if (t) e.target = t; else patrolOn(e); } } break; }
       if (e.squad && squadStep(e)) break;
-      if (goTo(e, 0, o.pos, 130)) nextOrder(e); else if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) { e.target = acquire(e, s.los + 3, true); if (!e.target) nextOrder(e); } break; }
+      if (goTo(e, 0, o.pos, 130)) patrolOn(e); else if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) { e.target = acquire(e, s.los + 3, true); if (!e.target) nextOrder(e); } break; }
     case Ord::Attack: if (!doAttack(e, o.target)) { bool blocked = get(o.target) && e.pathPartial; if (blocked) { Id t = acquire(e, s.los, true); if (t && t != o.target) { o = {Ord::AttackMove, 0, targetPos(o.target), -1}; e.target = t; clearPath(e); break; } } nextOrder(e); } break;
     case Ord::Gather: doGather(e, o); break;
     case Ord::Build: doBuild(e, o); break;
@@ -514,6 +520,8 @@ void World::tickUnit(Ent& e) {
   }
 }
 // gateOpen < 0 = verriegelt (Restzeit). Feindliche Krieger vor dem Tor schließen es für alle; ein überlegener Ausfall der eigenen Truppen öffnet es wieder.
+// Wegpunkt erledigt. Eine Patrouille hängt ihn hinten wieder an, so läuft die Runde endlos.
+void World::patrolOn(Ent& e) { if (e.orders.empty()) return; const Order o = e.orders[0]; const bool loop = o.type == Ord::Patrol; nextOrder(e); if (loop) e.orders.push_back(o); }
 void World::guardGate(Ent& e) {
   if ((tick + int(e.id & 0xFFFF)) % 5) return; int foes = 0, own = 0; const uint32_t mil = defs->tagBit("military");
   nearby(e.pos, 7 * ONE, [&](const Ent& u, int) { if (!(def(u).tags & mil)) return; int l = len(u.pos - e.pos); if (hostile(e.owner, u.owner)) { if (l < 6 * ONE && sees(e.owner, u)) foes++; } else if (l < 7 * ONE) own++; });

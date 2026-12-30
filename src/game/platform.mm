@@ -12,7 +12,7 @@ Gesture take() { Gesture r = g; g = {}; return r; }
 std::string resources() { return [[[NSBundle mainBundle] resourcePath] UTF8String]; }
 std::string userDir() { if (const char* h = getenv("IMPERIA_HOME")) return h; NSString* p = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES) firstObject]; return std::string([p UTF8String]) + "/Imperia"; }
 std::string keyName(int k) {
-  switch (k) { case 32: return "Leer"; case 256: return "Esc"; case 257: return "Eingabe"; case 258: return "Tab"; case 259: return "Rück"; case 261: return "Entf"; case 262: return "→"; case 263: return "←"; case 264: return "↓"; case 265: return "↑"; case 340: case 344: return "Umschalt"; case 341: case 345: return "Ctrl"; case 342: case 346: return "Option"; case 343: case 347: return "Befehl"; default: break; }
+  switch (k) { case 32: return "Leer"; case 256: return "Esc"; case 257: return "Eingabe"; case 258: return "Tab"; case 259: return "Rück"; case 260: return "Einfg"; case 261: return "Entf"; case 266: return "Bild↑"; case 267: return "Bild↓"; case 268: return "Pos1"; case 269: return "Ende"; case 262: return "→"; case 263: return "←"; case 264: return "↓"; case 265: return "↑"; case 340: case 344: return "Umschalt"; case 341: case 345: return "Ctrl"; case 342: case 346: return "Option"; case 343: case 347: return "Befehl"; default: break; }
   if (k >= 290 && k <= 301) return "F" + std::to_string(k - 289); const char* n = glfwGetKeyName(k, 0); if (!n) return "?"; NSString* s = [[NSString stringWithUTF8String:n] uppercaseString]; return s ? [s UTF8String] : n; }
 float refresh() { return float([NSScreen mainScreen].maximumFramesPerSecond); }
 }

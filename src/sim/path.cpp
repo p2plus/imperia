@@ -213,7 +213,7 @@ void World::findPath(Ent& e) {
     for (int y = y0; y <= y1 && !reach; y++) for (int x = x0; x <= x1; x++) if (component(P, x, y) == my && isGoal(x, y)) { reach = true; break; }
   }
   // Angreifer vor einem abgeriegelten Lager: der Weg darf durch bekannte Feindbauten führen (teuer) und endet am ersten Hindernis
-  const bool breach = !reach && !e.orders.empty() && (e.orders[0].type == Ord::AttackMove || e.orders[0].type == Ord::Attack);
+  const bool breach = !reach && !e.orders.empty() && (e.orders[0].type == Ord::AttackMove || e.orders[0].type == Ord::Patrol || e.orders[0].type == Ord::Attack);
   auto foeWall = [&](int x, int y) { if (!breach || !inMap(x, y) || passable(x, y, P)) return false; const Ent* o = get(occ[size_t(idx(x, y))]); return o && o->building && hostile(P, o->owner) && (o->seenBy >> P & 1) && (!def(*o).bridge || def(*o).gate) && canHurt(def(e), def(*o)); };
   size_t N = size_t(W) * H;
   if (S.g.size() < N) { S.g.assign(N, 0); S.from.assign(N, 0); S.mark.assign(N, 0); S.closed.assign(N, 0); S.stamp = 0; }

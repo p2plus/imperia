@@ -1,0 +1,39 @@
+# Patrouille, Haltungen, Türme mit Geschütz, Spähturm; Belegung nach StarCraft II
+wait 5
+skirmish 1 2 1 0 0 21
+wait 5
+give 3000 3000 3000 3000
+age 3
+weather clear
+clear 0 12 13
+raise tower 2 11
+raise tower 6 11
+spawn catapult 0 1 3 13
+spawn scorpio 0 1 6 13
+spawn swordsman 0 5 -2 13
+near 3 11
+zoom 15
+wait 20
+unit swordsman
+wait 5
+expect selected any > 0
+ui Angriff bei Sichtweite
+wait 5
+ui Patrouille
+wait 3
+ground 10 14 0
+wait 6
+expect order patrol > 0
+shot build/tmp/s/p1.png
+wait 3
+unit catapult
+wait 5
+runit tower
+sim 300
+wait 5
+unit scorpio
+wait 5
+sim 100
+wait 20
+shot build/tmp/s/p2.png
+wait 3

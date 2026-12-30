@@ -1,4 +1,4 @@
-faction("roman", { name: "Römer", adjective: "Römisches Reich", motto: "Bollwerk und Belagerung",
+faction("roman", { order: 1, name: "Römer", adjective: "Römisches Reich", motto: "Bollwerk und Belagerung",
   desc: "Langsam, schwer gepanzert, unnachgiebig. Rom baut sich ein und rückt mit Geschützen vor. Was steht, das bleibt stehen.",
   wallPosts: 1,
   strong: ["Brückenkastelle an beiden Ufern", "Bogenschützen auf allen Mauern, auch aus Holz", "Schwerste Rüstung, Testudo", "Legionäre bauen selbst Feldlager", "Skorpion-Geschütze und beste Katapulte", "Starke, billige Mauern und Türme", "Gebäude bessern sich selbst aus"],

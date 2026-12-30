@@ -76,7 +76,7 @@ struct Tech {
 };
 
 struct Faction {
-  std::string id, name, adjective, motto, desc, uniqueId, uniqueTechId; int music = 0;
+  std::string id, name, adjective, motto, desc, uniqueId, uniqueTechId; int music = 0, order = 99;
   std::vector<std::string> leaders; std::vector<Effect> effects;
   std::vector<std::string> lacksId, strong, weak;     // was dieses Volk nicht kennt; Stärken und Schwächen für die Anzeige
   std::vector<uint8_t> noDef, noTech; std::vector<std::pair<std::string, double>> costMul; int loot = 0, wallPosts = 0, torch = 0; std::string lairUnit; int lairCount = 0, lairLo = 0, lairHi = 0;   // Hinterhalt am Palisadentor: Einheit, Zahl je Seite, Pause in Schritten

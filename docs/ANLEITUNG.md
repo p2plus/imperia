@@ -67,6 +67,8 @@ Unter *Einstellungen → Tastenbelegung → Belegung* gibt es drei Vorlagen. Dan
 | Kamera | WASD | Pfeiltasten, Bildschirmrand | Pfeiltasten, Bildschirmrand |
 | Untätige Dorfbewohner, ganzes Heer | . und Z | . und F2 | F1 und F2 |
 | Pause | P | F3 | F3 |
+| Letztes Ereignis, Dorfzentrum | Leertaste, C | Leertaste, H | Leertaste, Rücktaste |
+| Abreißen, Entlassen | Rücktaste | Rücktaste | Entf (MacBook: fn + Rücktaste) |
 
 ## Karten und Brücken
 
@@ -82,6 +84,10 @@ Im *Schnellen Spiel* zeigt die Vorschau genau die Karte, die gespielt wird, mit 
 | Flussland | Flüsse mit Furten, Brücken kürzen Wege ab |
 | Stromland | Tiefe Ströme ohne Furt, ohne Brücke kommt niemand hinüber |
 | Schatzinsel | Gold und Stein auf einer Insel in der Mitte |
+| Seenplatte | Viele Seen, durch Bäche mit Furten verbunden. Alles zu Fuß erreichbar |
+| Großer See | Außen herum geht es immer. Zum Gold auf der Inselkette in der Mitte nur mit Brücken |
+| Inselreich | Jedes Reich hat seine eigene Insel, ohne Brücken trifft sich niemand |
+| Zwillingsstrom | Zwei tiefe Ströme, dazwischen ein Goldstreifen, der niemandem gehört |
 
 - **Bauen:** Dorfbewohner auswählen, *Bauen: Wirtschaft → Brücke*, dann vom Ufer aus über das Wasser ziehen. Das erste Stück muss Land berühren.
 - **Nutzen:** Auf eigenen und verbündeten Brücken geht es ein Viertel schneller. In einer Furt sind alle langsamer.

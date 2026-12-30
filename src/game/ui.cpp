@@ -10,8 +10,8 @@ const KeyInfo KEYS[K_COUNT] = {{"Kamera hoch", KEY_W}, {"Kamera links", KEY_A}, 
 // Tastenbelegungen: 0 IMPERIA (Kamera auf WASD), 1 Age of Empires II DE (Raster QWERT/ASDFG/YXCVB), 2 StarCraft II (Anfangsbuchstaben)
 void App::applyScheme() {
   for (int i = 0; i < K_COUNT; i++) set.key[i] = KEYS[i].def; if (!set.scheme) return; const bool sc = set.scheme == 2;
-  set.key[K_UP] = KEY_UP; set.key[K_LEFT] = KEY_LEFT; set.key[K_DOWN] = KEY_DOWN; set.key[K_RIGHT] = KEY_RIGHT; set.key[K_ROTL] = KEY_PAGE_UP; set.key[K_ROTR] = KEY_PAGE_DOWN; set.key[K_PAUSE] = KEY_F3; set.key[K_TREE] = KEY_F6; set.key[K_GOALS] = KEY_F7; set.key[K_TURN] = KEY_TAB; set.key[K_DELETE] = KEY_DELETE;
-  set.key[K_IDLE] = sc ? KEY_F1 : KEY_PERIOD; set.key[K_IDLEMIL] = sc ? KEY_F4 : KEY_COMMA; set.key[K_ARMY] = KEY_F2; set.key[K_CENTER] = sc ? KEY_BACKSPACE : KEY_H; set.key[K_EVENT] = sc ? KEY_SPACE : KEY_HOME;
+  set.key[K_UP] = KEY_UP; set.key[K_LEFT] = KEY_LEFT; set.key[K_DOWN] = KEY_DOWN; set.key[K_RIGHT] = KEY_RIGHT; set.key[K_ROTL] = KEY_PAGE_UP; set.key[K_ROTR] = KEY_PAGE_DOWN; set.key[K_PAUSE] = KEY_F3; set.key[K_TREE] = KEY_F6; set.key[K_GOALS] = KEY_F7; set.key[K_TURN] = KEY_TAB; set.key[K_DELETE] = sc ? KEY_DELETE : KEY_BACKSPACE;
+  set.key[K_IDLE] = sc ? KEY_F1 : KEY_PERIOD; set.key[K_IDLEMIL] = sc ? KEY_F4 : KEY_COMMA; set.key[K_ARMY] = KEY_F2; set.key[K_CENTER] = sc ? KEY_BACKSPACE : KEY_H; set.key[K_EVENT] = KEY_SPACE;
   static const int g[15] = {KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_A, KEY_S, KEY_D, KEY_F, KEY_G, KEY_Z, KEY_X, KEY_C, KEY_V, KEY_B}; for (int i = 0; i < 15; i++) set.key[K_GRID + i] = g[i];
 }
 int App::gridKey(int slot, const std::string& ic, const std::string& name) {

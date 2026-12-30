@@ -19,7 +19,7 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 - hinterhalt: stellen wikinger ihr tor zwischen bäume, springen zehn berserker aus dem wald
 - rom setzt kastelle auf seine brücken und katapulte auf seine türme. wikinger haben spähtürme, japan leuchtfeuer
 - patrouille, vier haltungen, tasten wahlweise wie in age of empires 2 oder starcraft 2
-- acht kartentypen. auf zweien kommst du ohne brücke nicht weiter: beim einen sitzt der gegner überm fluss, beim anderen liegt das gold auf der insel
+- zwölf kartentypen, viele mit fluss oder see. mal watest du durch, mal gehst du außen rum, und auf vieren geht ohne brücke nichts: der gegner sitzt drüben oder das gold liegt auf der insel
 - kartenvorschau vor dem start. was du siehst, wird gespielt
 - einstellungen für farben (auch bei rot-grün-schwäche), minikarte, tempo, helligkeit, speichern, tasten
 - regeln, einheiten und gegner stehen in javascript. datei ändern, spiel neu starten, fertig
@@ -29,7 +29,7 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 |---|---|
 | ![rom](docs/bilder/rom.jpg) rom | ![wikinger](docs/bilder/wikinger.jpg) wikinger |
 | ![japan](docs/bilder/japan.jpg) japan | ![menü](docs/bilder/menue.jpg) menü |
-| ![brücke](docs/bilder/bruecke.jpg) zwei brücken, ein wachturm, viel ärger | ![karten](docs/bilder/karten.jpg) kartenvorschau |
+| ![brücke](docs/bilder/bruecke.jpg) zwei brücken, ein wachturm, viel ärger | ![karten](docs/bilder/karten.jpg) alle zwölf kartentypen |
 | ![hinterhalt](docs/bilder/hinterhalt.jpg) hinterhalt am waldtor | ![kastell](docs/bilder/kastell.jpg) hier kommt keiner rüber |
 | ![leuchtfeuer](docs/bilder/leuchtfeuer.jpg) leuchtfeuer. gleich wird's laut | ![türme](docs/bilder/geschuetzturm.jpg) katapult auf dem turm |
 | ![tor](docs/bilder/tor.jpg) tor mit bogenschützen | ![gewitter](docs/bilder/gewitter.jpg) gewitter. metall ist keine gute idee |
@@ -60,13 +60,13 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 
 ## was noch nicht passt
 
-- **balance.** zu zweit geht's, zu dritt gewinnt rom zu selten und japan fast nie
+- **balance.** zu zweit geht's, die wikinger hinken noch etwas hinterher (rund 40 % siege). zu dritt ist es noch nicht neu gemessen
 - **lange partien.** manche sind nach einer stunde noch offen
 - **rückzug.** etwa die hälfte der fliehenden kommt nicht heim
 - **mauern der computergegner** sind nur in rund 60 % der stichproben dicht
 - **zange, lockvogel, belagerung** können die computergegner jetzt, machen es aber noch zu selten
 - **abbau am anderen ufer** klappt, kommt aber oft spät
-- **bildrate.** 330 einheiten auf einem haufen: 46 fps. ziel sind 60
+- **bildrate.** 340 einheiten auf einem haufen: 44 fps. ziel sind 60
 - **einheitenmodelle** sind noch schlicht, die gebäude sind weiter
 - nur deutsch, nur macos, kein mehrspieler
 

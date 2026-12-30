@@ -100,8 +100,8 @@ struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def =
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
 struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 2; std::string name; int peace = 0; };
 struct Config { uint64_t seed = 1; int size = 96; int climate = 0; bool weather = true; int mission = -1;   // Klima: 0 gemäßigt, 1 nordisch, 2 südlich
-  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland, 6 Stromland (ohne Furt), 7 Schatzinsel
-constexpr int NMAPS = 8;
+  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland, 6 Stromland (ohne Furt), 7 Schatzinsel, 8 Seenplatte, 9 Großer See, 10 Inselreich, 11 Zwillingsstrom
+constexpr int NMAPS = 12;
 
 struct SimTest;   // Zugriff der Komponententests
 struct Brain { virtual ~Brain() = default; virtual void think(struct World& w, int player) = 0; };

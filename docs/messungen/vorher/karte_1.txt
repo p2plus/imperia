@@ -1,0 +1,20 @@
+seed 60000  28.4 min  Sieger viking  fest 0 stau 8 | roman  Z3 4:57/12:43 max 41 ges 18101 t61 v182 g0 | viking Z3 4:43/12:48 max105 ges 22199 t182 v61 g46
+seed 60001  28.6 min  Sieger viking  fest 0 stau 2 | viking Z3 4:59/16:27 max101 ges 22061 t130 v64 g34 | roman  Z3 6:02/13:31 max 38 ges 13672 t64 v130 g0
+seed 60002  29.5 min  Sieger roman   fest 0 stau 2 | roman  Z3 4:51/12:42 max120 ges 25503 t189 v64 g36 | viking Z3 4:42/13:08 max 61 ges 22672 t64 v189 g0
+seed 60003  27.6 min  Sieger viking  fest 0 stau 6 | viking Z3 4:40/14:39 max 93 ges 24165 t171 v86 g46 | roman  Z3 4:51/12:29 max 42 ges 16558 t86 v171 g0
+seed 60000  27.7 min  Sieger japan   fest 0 stau 3 | roman  Z3 4:57/14:34 max 43 ges 17634 t64 v171 g0 | japan  Z3 4:36/12:36 max111 ges 23906 t171 v64 g44
+seed 60001  27.4 min  Sieger japan   fest 1 stau 2 | japan  Z3 4:54/13:07 max102 ges 21589 t152 v52 g37 | roman  Z2 5:58/0:00 max 37 ges 13346 t52 v152 g0
+seed 60002  25.0 min  Sieger roman   fest 0 stau 2 | roman  Z3 4:53/20:01 max 80 ges 15858 t131 v65 g29 | japan  Z3 4:35/13:42 max 40 ges 12711 t65 v131 g0
+seed 60003  34.9 min  Sieger japan   fest 0 stau 7 | japan  Z3 4:31/22:59 max 74 ges 28466 t137 v160 g50 | roman  Z2 4:51/0:00 max 32 ges 13841 t160 v137 g0
+seed 60000  27.6 min  Sieger viking  fest 0 stau 4 | viking Z3 5:02/15:05 max119 ges 23511 t177 v55 g41 | japan  Z3 4:36/16:27 max 44 ges 18532 t55 v177 g0
+seed 60001  35.7 min  Sieger viking  fest 0 stau 4 | japan  Z3 4:54/19:12 max 63 ges 23995 t159 v210 g0 | viking Z3 4:38/17:46 max103 ges 31245 t210 v159 g44
+seed 60002  25.9 min  Sieger japan   fest 1 stau 0 | viking Z3 5:05/13:23 max 41 ges  9582 t56 v97 g0 | japan  Z3 4:35/14:01 max 87 ges 20498 t97 v56 g30
+seed 60003  36.2 min  Sieger japan   fest 0 stau 4 | japan  Z3 4:31/17:48 max 93 ges 32417 t232 v171 g48 | viking Z3 4:52/18:53 max 65 ges 25723 t171 v232 g0
+
+12 Partien, 0 ohne Ende, Ø 29.5 min Spielzeit, 997× Echtzeit je Kern, eingefroren 2, Staus 44, KI-Fehler 0, Siege je Startplatz 8/4/0/0
+  japan-roman    3 : 1
+  japan-viking   2 : 2
+  roman-viking   1 : 3
+  japan   5/8 = 62 %
+  roman   2/8 = 25 %
+  viking  5/8 = 62 %

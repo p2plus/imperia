@@ -1,6 +1,6 @@
 in vec3 vWorld; in vec3 vLocal; in vec3 vNormal; in vec4 vColor; flat in float vKind; in float vTeam; flat in vec3 vTeamCol; flat in float vMark; flat in float vOpacity; flat in float vSeed;
 uniform sampler2D uShadow; uniform sampler2D uFow; uniform sampler2D uRefl; uniform mat4 uLightVP; uniform vec3 uEye; uniform vec2 uMap; uniform vec2 uRes;
-uniform float uWet; uniform float uSnow; uniform float uWater; uniform float uClip; uniform float uIcon; uniform float uShadowOn; uniform float uHaze; uniform float uReflOn; uniform float uDetail;
+uniform float uWet; uniform float uSnow; uniform float uWater; uniform float uClip; uniform float uIcon; uniform float uShadowOn; uniform float uHaze; uniform float uReflOn; uniform float uDetail; uniform float uXray;
 out vec4 fragColor;
 // Bump aus prozeduraler Höhe: ersetzt Normal-Map-Dateien
 vec3 bump(vec3 P, vec3 N, float h, float k){ vec3 x=dFdx(P), y=dFdy(P), a=cross(y,N), b=cross(N,x); float d=dot(x,a); vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b); return normalize(abs(d)*N-k*g+N*1e-9); }
@@ -14,6 +14,7 @@ float ggx(float nh, float r){ float a=r*r, d=nh*nh*(a*a-1.)+1.; return a*a/(3.14
 void main(){
   if(uClip>.5 && vWorld.y<uWater-.02) discard;
   if(vOpacity<.99){ float b=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); if(b>vOpacity) discard; }
+  if(uXray>0.){ if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),4.)>2.5) discard; float e=1.-abs(dot(normalize(vNormal),normalize(uEye-vWorld))); fragColor=vec4(pow(vTeamCol,vec3(2.2))*(.55+1.1*e),1.); return; }
   vec3 N=normalize(vNormal), G=N, V=normalize(uEye-vWorld), L=uSun; vec3 alb=pow(vColor.rgb,vec3(2.2)); float ao=vColor.a; if(vTeam>.5) alb*=pow(vTeamCol,vec3(2.2))*1.15;
   int k=int(vKind+.5); vec3 q=vLocal; float rough=.8, metal=0., sss=0., h=0., bk=0.; float dist=length(uEye-vWorld), fd=clamp(1.5-dist/42.,0.,1.)*uDetail;
   vec3 an=abs(normalize(cross(dFdx(vLocal),dFdy(vLocal)))+1e-5); vec2 u=an.y>an.x&&an.y>an.z?q.xz:(an.x>an.z?q.zy:q.xy); bool top=an.y>.8;

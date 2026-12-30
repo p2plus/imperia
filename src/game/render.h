@@ -36,14 +36,16 @@ public:
   void frame(float time, const Sky& s, const Quality& q, const std::vector<Particle>& ps, bool cut);
   V3 rayDir(float sx, float sy) const; bool pick(float sx, float sy, V3& hit) const; bool project(V3 p, float& sx, float& sy) const;     // Pixel des Fensters (0..w, 0..h)
   unsigned icon(int model, uint32_t team, int size, bool portrait, float yaw = .55f);                 // rendert in eine neue Textur
-  int drawn = 0, tris = 0; int viewer = 0; bool seeAll = false; const Cam& cam() const { return camera; }
+  int drawn = 0, tris = 0; int viewer = 0; bool seeAll = false, unitMode = false;   // unitMode: folgende add() sind Einheiten und scheinen durch Verdeckung
+  const Cam& cam() const { return camera; }
   float vx0 = 0, vx1 = 0, vz0 = 0, vz1 = 0;
 private:
   struct Target { unsigned fbo = 0, col = 0, dep = 0; int w = 0, h = 0; }; struct Prog { unsigned id = 0; std::unordered_map<std::string, int> u; int loc(const char* n); };
   struct Chunk { unsigned vao = 0, vbo = 0, ibo = 0, wvao = 0, wvbo = 0, wibo = 0; int n = 0, wn = 0; bool dirty = true; };
-  struct OV { V3 p; uint8_t c[4]; }; struct Batch { int model, part; std::vector<float> inst; };
+  struct OV { V3 p; uint8_t c[4]; }; struct Batch { int model, part; bool unit; std::vector<float> inst; };
   bool program(Prog& p, const char* vs, const char* fs, std::string& err, bool main); std::string read(const std::string& f) const; void target(Target& t, int w, int h, int fmt, bool depth); void drop(Target& t);
-  void buildChunk(int cx, int cy); void corners(int x0, int y0, int x1, int y1); void common(Prog& p, const Sky& s, float time); void batches(bool upload); void terrain(bool water); void full(Prog& p, unsigned tex, Target* to, int w, int h);
+  void buildChunk(int cx, int cy); void corners(int x0, int y0, int x1, int y1); void common(Prog& p, const Sky& s, float time); void batches(bool upload, int which = -1);   // which: -1 alles, 0 Umgebung, 1 Einheiten
+  void terrain(bool water); void full(Prog& p, unsigned tex, Target* to, int w, int h);
   std::string dir; const sim::World* world = nullptr; uint32_t seed = 0; int W = 0, H = 0; std::vector<float> corner, fog; std::vector<uint8_t> fogPix; std::vector<Chunk> chunks; int cw = 0, ch = 0;
   std::vector<Model> models; std::unordered_map<std::string, int> byName; unsigned vao = 0, vbo = 0, ibo = 0, inst = 0, ovao = 0, ovbo = 0, pvao = 0, pvbo = 0, qvao = 0, qvbo = 0, fowTex = 0, white = 0;
   Prog pMain, pDepth, pLight, pBlur, pGrade, pFxaa, pOver, pPart; Target tShadow, tRefl, tScene, tLight, tLight2, tBloom, tBloom2, tLdr;

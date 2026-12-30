@@ -1,0 +1,18 @@
+wait 5
+skirmish 1 2 1 0 3 11
+wait 5
+age 3
+weather clear
+center towncenter 0
+near -9 -9
+zoom 24
+spawn legionary 0 12 -9 -9
+spawn archer 0 8 -12 -7
+spawn cavalry 0 6 -6 -12
+spawn berserker 1 10 -12 -13
+wait 60
+shot build/tmp/s/sicht1.png
+zoom 14
+wait 60
+shot build/tmp/s/sicht2.png
+wait 3

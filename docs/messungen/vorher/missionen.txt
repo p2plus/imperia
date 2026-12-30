@@ -1,0 +1,31 @@
+seed  11  75.0 min  Sieger KEINER  fest 44 stau 30 roman1 | roman  Z3 4:13/12:59 max120 ges 86318 t72 v26 g21 | viking Z2 4:40/0:00 max 26 ges  6668 t26 v72 g0
+        Ziele: [x] Baue eine Kaserne (2/1) [x] Erreiche das zweite Zeitalter (3/2) [ ] Halte 6 Legionäre unter Waffen (5/6)
+seed  24  20.0 min  Sieger roman   fest 2 stau 7 roman2 | roman  Z3 0:00/13:41 max 67 ges 13514 t87 v64 g0 | viking Z3 0:00/16:57 max 79 ges  9845 t64 v87 g0
+        Ziele: [x] Errichte 3 Türme (3/3) [x] Überstehe 20 Minuten (1200/1200)
+        übrig: archer:16 archery:1 barracks:1 berserker:3 cavalry:1 farm:10 house:8 lumbercamp:1 mill:1 mine:2 ram:2 smithy:1 spearman:7 stable:1 swordsman:3 tower:1 towncenter:1 villager:25 28,38
+seed  37  18.6 min  Sieger roman   fest 0 stau 2 roman3 | roman  Z3 0:00/11:17 max 77 ges 10241 t64 v9 g33 | viking Z2 0:00/0:00 max 38 ges  6879 t9 v64 g0
+        Ziele: [x] Erforsche die Testudo (1/1) [x] Besiege Halvar den Roten (1/1)
+seed  42  30.6 min  Sieger viking  fest 0 stau 1 viking1 | viking Z3 4:46/13:31 max120 ges 27708 t112 v83 g25 | japan  Z3 4:13/23:03 max 62 ges 11024 t83 v112 g0
+        Ziele: [x] Sammle 1500 Holz (9296/1500) [x] Baue 4 Häuser (10/4) [x] Sammle 8 Speerkämpfer um dich (8/8)
+seed  58  12.3 min  Sieger viking  fest 0 stau 1 viking2 | viking Z3 0:00/9:31 max 61 ges  7739 t41 v13 g20 | roman  Z2 0:00/0:00 max 32 ges  4656 t13 v41 g0
+        Ziele: [x] Erforsche die Plünderei (1/1) [x] Zerstöre 8 römische Gebäude (20/8)
+seed  63  30.1 min  Sieger viking  fest 0 stau 6 viking3 | viking Z3 0:00/10:08 max 94 ges 22208 t159 v99 g60 | roman  Z2 5:10/0:00 max 28 ges  4982 t78 v39 g0 | japan  Z3 4:31/19:14 max 65 ges 21071 t93 v192 g9
+        Ziele: [x] Besiege Römer und Japaner (1/1)
+seed  71  16.1 min  Sieger japan   fest 0 stau 0 japan1 | japan  Z2 4:37/0:00 max 48 ges  7637 t64 v18 g1 | viking Z2 4:19/0:00 max 29 ges  4367 t18 v64 g0
+        Ziele: [x] Lege 6 Felder an (11/6) [x] Erforsche den Pflug (1/1) [x] Ernte 1800 Nahrung (2385/1800)
+        übrig: archery:1 barracks:1 farm:2 house:3 lumbercamp:1 mill:1 mine:1 smithy:1 stable:1 tower:1 towncenter:1 villager:1 6,67
+seed  86   9.2 min  Sieger japan   fest 0 stau 0 japan2 | japan  Z2 0:00/0:00 max 67 ges  4025 t40 v11 g0 | roman  Z2 0:00/0:00 max 38 ges  3664 t11 v40 g0
+        Ziele: [x] Besiege 40 feindliche Einheiten (40/40)
+        übrig: archery:1 barracks:1 farm:6 house:4 lumbercamp:1 market:1 mill:1 mine:1 smithy:1 spearman:1 stable:1 tower:1 towncenter:1 villager:11 56,83
+seed  95  25.9 min  Sieger viking  fest 0 stau 2 japan3 | japan  Z3 0:00/10:15 max 54 ges 12522 t89 v147 g10 | viking Z2 4:52/0:00 max 38 ges  6597 t40 v67 g0 | roman  Z3 4:43/12:40 max 99 ges 19447 t117 v32 g35
+        Ziele: [ ] Meistere den Bushido (0/1) [ ] Besiege beide Heerführer (0/1)
+        übrig: farm:5 house:3 lumbercamp:1 mill:1 mine:1 tower:1 towncenter:1 villager:9 22,40
+        übrig: archer:41 archery:1 barracks:1 cavalry:1 farm:19 house:11 legionary:1 lumbercamp:2 mill:1 mine:3 siegeworks:1 smithy:1 spearman:12 stable:1 swordsman:5 temple:1 tower:3 towncenter:1 villager:39 59,103
+
+9 Partien, 1 ohne Ende, Ø 26.4 min Spielzeit, 1021× Echtzeit je Kern, eingefroren 46, Staus 49, KI-Fehler 0, Siege je Startplatz 7/1/0/0
+  japan-roman    1 : 0
+  japan-viking   1 : 1
+  roman-viking   2 : 1 (offen 1)
+  japan   2/5 = 40 %
+  roman   2/7 = 29 %
+  viking  4/8 = 50 %

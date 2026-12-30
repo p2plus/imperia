@@ -6,10 +6,12 @@
 namespace gfx {
 inline uint32_t TEAM[8] = {0x2F6BE0, 0xD23A2E, 0xE3B62B, 0x38A04A, 0x8E4FC7, 0xF07F22, 0x2FC2C9, 0xE07BB0};
 // 4 gegen 4: kühle Farben gegen warme, damit man Freund und Feind sofort trennt
-inline void teamColors(bool two) { static const uint32_t a[2][8] = {{0x2F6BE0, 0xD23A2E, 0xE3B62B, 0x38A04A, 0x8E4FC7, 0xF07F22, 0x2FC2C9, 0xE07BB0}, {0x2F6BE0, 0x2FC2C9, 0x38A04A, 0x8E4FC7, 0xD23A2E, 0xF07F22, 0xE3B62B, 0xE07BB0}}; for (int i = 0; i < 8; i++) TEAM[i] = a[two][i]; }
+// Palette 1: auch bei Rot-Grün-Schwäche unterscheidbar
+inline void teamColors(bool two, bool safe = false) { static const uint32_t s[8] = {0x0072B2, 0xD55E00, 0xF0E442, 0xCC79A7, 0x56B4E9, 0xE69F00, 0x009E73, 0xE8E8E8}, t[8] = {0x0072B2, 0x56B4E9, 0x009E73, 0xE8E8E8, 0xD55E00, 0xE69F00, 0xF0E442, 0xCC79A7}; if (safe) { for (int i = 0; i < 8; i++) TEAM[i] = (two ? t : s)[i]; return; } static const uint32_t a[2][8] = {{0x2F6BE0, 0xD23A2E, 0xE3B62B, 0x38A04A, 0x8E4FC7, 0xF07F22, 0x2FC2C9, 0xE07BB0}, {0x2F6BE0, 0x2FC2C9, 0x38A04A, 0x8E4FC7, 0xD23A2E, 0xF07F22, 0xE3B62B, 0xE07BB0}}; for (int i = 0; i < 8; i++) TEAM[i] = a[two][i]; }
 struct Preview { int def = -1; int tx = 0, ty = 0; bool rot = false, ok = false; };
 class Scene {
 public:
+  bool calm = false;   // kein Aufblitzen bei Gewitter
   void reset(const sim::World* w, Renderer* r, int viewer); void beforeStep(); void afterStep();          // um jeden Simulationsschritt
   void draw(float alpha, float dt, const std::vector<sim::Id>& sel, sim::Id hover, const std::vector<Preview>& pv, const Quality& q, int viewer);
   V3 at(const sim::Ent& e) const; void marker(V3 p, uint32_t rgba) { marks.push_back({p, .7f, rgba}); } int modelOf(int player, int def) const; float height(const sim::Ent& e) const;

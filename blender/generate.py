@@ -18,7 +18,7 @@ import buildings; BUILDINGS = {n.split("_", 1)[1] for n in buildings.JOBS}
 only = opt("--only"); t = time.time(); done = []
 for name, fn in jobs.items():
     if only and not any(fnmatch.fnmatch(name, pat) for pat in only.split(",")): continue
-    kit.DENSE = dense[name]; kit.TRIM = name.split("_", 1)[-1] in BUILDINGS and not name.endswith("_bridge")
+    kit.DENSE = dense[name]; kit.TRIM = name.split("_", 1)[-1] in BUILDINGS and not name.endswith(("_bridge", "_bridgefort"))
     if not name.startswith(("icon_", "emblem_")): kit.LOD = 1; fn(name)       # zuerst die ferne Fassung
     kit.LOD = 0; fn(name); done.append(name)
 print(f"{len(done)} Modelle in {time.time() - t:.1f}s")

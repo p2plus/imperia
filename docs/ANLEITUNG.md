@@ -34,6 +34,8 @@ Alle Tasten lassen sich unter *Einstellungen → Tastenbelegung* ändern. Das Sp
 | R T Y U I / F G H J K / V B N M , | Befehlsfeld unten rechts |
 | P, [ und ] | Pause, langsamer, schneller |
 | . und / | Nächster untätiger Dorfbewohner, nächste untätige Truppe |
+| **R** Patrouille, **T** Gehen, **U** Angriffsbewegung | Obere Reihe bei Soldaten |
+| **F** Angriff bei Sichtweite, **G** Verteidigen, **H** Stellung halten, **J** Nicht angreifen, **K** Anhalten | Mittlere Reihe bei Soldaten |
 | C, Z, Leertaste | Dorfzentrum, ganzes Heer, letztes Ereignis |
 | X | Gebäude beim Platzieren drehen |
 | O, L | Technologiebaum, Missionsziele |
@@ -41,6 +43,30 @@ Alle Tasten lassen sich unter *Einstellungen → Tastenbelegung* ändern. Das Sp
 | Rücktaste | Auswahl abreißen oder entlassen |
 | Eingabetaste | Geheimcode eingeben |
 | Esc | Abbrechen, Auswahl aufheben, Menü |
+
+### Haltungen und Patrouille
+
+| Befehl | Wirkung |
+|---|---|
+| Angriff bei Sichtweite | Greift jeden sichtbaren Feind an, setzt nach und bleibt, wo der Kampf endet |
+| Verteidigen | Greift Feinde in der Nähe an und kehrt danach an seinen Platz zurück. So beginnt jede Einheit |
+| Stellung halten | Kämpft nur, was in Reichweite kommt |
+| Nicht angreifen | Kämpft nur auf Befehl |
+| Patrouille | Läuft zwischen hier und dem Ziel hin und her und greift unterwegs an. Mit Umschalt kommen Wegpunkte dazu |
+
+### Tasten wie im Lieblingsspiel
+
+Unter *Einstellungen → Tastenbelegung → Belegung* gibt es drei Vorlagen. Danach lässt sich jede allgemeine Taste weiter ändern.
+
+| | IMPERIA | Age of Empires II | StarCraft II |
+|---|---|---|---|
+| Befehlsfeld | R T Y U I / F G H J K / V B N M , | Q W E R T / A S D F G / Z X C V B | Anfangsbuchstaben |
+| Angriff, Patrouille | U, R | R, Q | A, P |
+| Halten, Anhalten | H, K | D, G | H, S |
+| Bauen | R, T | Q, W | B, V |
+| Kamera | WASD | Pfeiltasten, Bildschirmrand | Pfeiltasten, Bildschirmrand |
+| Untätige Dorfbewohner, ganzes Heer | . und Z | . und F2 | F1 und F2 |
+| Pause | P | F3 | F3 |
 
 ## Karten und Brücken
 
@@ -93,6 +119,8 @@ Nur Legendär hat einen Vorteil. Alle Stufen sehen nur, was ihre Einheiten sehen
 
 Die Regie zeigt Kämpfe, Überfälle und Märsche, ohne die Kamera zu drehen. Sobald du selbst lenkst (Maus, Minikarte, Pfeiltasten), gehört die Kamera dir. Die Eingabetaste oder der Knopf *Regie* schaltet sie wieder ein.
 
+Nicht jeder Gegner mauert sich ein. Rom befestigt sich meistens sofort, die Wikinger selten, Japan nach Lage. Manche warten, bis ihr Lager entdeckt oder angegriffen wurde, manche verzichten ganz. Wächst ein Dorf über seinen Wall hinaus, entsteht ein weiterer Ring und der innere wird abgetragen.
+
 ## Geheimcodes
 
 Eingabetaste drücken, Code tippen, Eingabetaste. `hilfe` zeigt die Liste im Spiel. Groß- und Kleinschreibung, Leerzeichen und Umlaute sind egal. Codes wirken nur für dich, nie für Gegner oder Verbündete. Der Endbildschirm vermerkt „mit Geheimcodes".
@@ -123,6 +151,7 @@ Jedes Volk spielt sich anders: eigene Truppen, eigene Preise, eigene Lücken.
 | Nur hier | *Legionär*, *Skorpion* (Pfeilgeschütz), Bogenschützen auf allen Mauern | *Berserker*, *Axtwerfer* (ohne Gold) | *Samurai*, *Yabusame* (reitender Schütze) |
 | Stärken | schwere Rüstung, starke und billige Mauern, Gebäude bessern sich selbst aus, Dorfbewohner bauen 30 % schneller | billige Infanterie, kurze Ausbildung, Gold für jeden besiegten Gegner, Holz 20 % schneller | stärkste Einzelkämpfer, größte Bogenreichweite, ertragreiche Felder |
 | Schwächen | langsames Fußvolk, schwache Reiter und Schützen | schwache Gebäude und Türme | teure Truppen, dünne Gebäude, teure Belagerung |
+| Eigene Bauten | Brückenkastell | Spähturm, Hinterhalt am Waldtor | Leuchtfeuer |
 | Fehlt | Verbesserungen für Schützen und Reiter | Bogenschützen, Steinmauern, Katapulte, schwere Reiter | Schwertkämpfer, Reiter der übrigen Völker, schwere Rammen, Ballistik |
 
 Fährst du im Menü mit der Maus über ein Volk, stehen Stärken und Schwächen auch dort.
@@ -144,6 +173,16 @@ Ab dem zweiten Zeitalter bildet das Dorfzentrum einen Helden aus. Du wählst ein
 Steinmauern und Steintore brechen nur Rammen und Katapulte. Palisaden reißt jeder ein, nur Pfeile richten nichts aus. Auf jedem Tor finden drei Bogenschützen Platz: Tor anklicken und *Bogenschützen auf das Tor* wählen, oder Schützen mit Rechtsklick hinschicken. Oben schießen sie zwei Kacheln weiter und sind geschützt, bis das Tor fällt.
 
 **Rom** besetzt zusätzlich jede Mauer, auch hölzerne Palisaden: ein Bogenschütze je Stück. Wähle eine Gruppe Schützen und klicke mit rechts auf die Mauer, dann verteilen sie sich auf die Stücke ringsum.
+
+**Türme** tragen oben ein Katapult, einen Skorpion oder drei Bogenschützen. Turm anklicken und *Geschütz auf den Turm* wählen, oder die Einheit mit Rechtsklick hinschicken. Ein Geschütz schießt von oben drei Kacheln weiter, Bogenschützen zwei. Der Turm selbst sieht und schießt ebenfalls weiter.
+
+**Brückenkastell** (Rom, ab dem zweiten Zeitalter): ein Torturm auf dem ersten oder letzten Stück einer eigenen Brücke. Feinde kommen nicht hindurch. Fällt er, fehlt der Brücke dort ein Stück.
+
+**Hinterhalt** (Wikinger): Steht ein Palisadentor so, dass links und rechts Wald anschließt, lauern dort Berserker. Rücken mindestens drei Krieger an, brechen auf jeder Seite fünf hervor. Sie kämpfen von selbst, zählen nicht zur Bevölkerung und verschwinden, sobald der Feind fort ist. Danach dauert es 120 bis 180 Sekunden bis zum nächsten Mal. Das Tor zeigt an, ob es bereit ist. Bogenschützen stehen bei den Wikingern nur auf Toren.
+
+**Spähturm** (Wikinger): unbewaffnet, sieht 17 Kacheln weit, entdeckt Getarnte und gibt ein Hornsignal, wenn drei oder mehr Krieger nahen.
+
+**Leuchtfeuer** (Japaner, ab dem zweiten Zeitalter): Entdeckt der Wächter Feinde, springt das Signal von Feuer zu Feuer, bis zu 48 Kacheln weit. 30 Sekunden lang laufen alle Truppen 20 % schneller. Bei Regen, Schnee und Sturm brennt es nicht.
 
 ### Wetter
 

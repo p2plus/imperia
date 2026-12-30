@@ -32,7 +32,10 @@ const FORT = { tower: 2.5, towncenter: 3, castle: 7 };                          
 const MARCH = { roman: 6, viking: 1, japan: 6 }, CHARGE = { roman: 6, viking: 6, japan: 5 }, STAND = { roman: 5, viking: 5, japan: 5 };
 const HEROES = ["_1", "_2", "_3", "_4"];                                                   // Helden je Volk: hero_<volk>_1 … 4
 const RIDER = { cavalry: 1, yabusame: 1, thunderwagon: 1 };
-const BARRIER = ["wall", "gate", "palisade", "palisadegate"];
+const BARRIER = ["wall", "gate", "palisade", "palisadegate", "bridgefort"];
+const LOOKOUT = ["watchtower", "beacon"], CAMPS = ["lumbercamp", "mine", "quarry", "tower", "bridge", "farm", ...LOOKOUT], GUNS = ["catapult", "scorpio"];
+// Wann ein Volk sich befestigt: gleich, sobald ein Feind sein Lager entdeckt hat, erst nach einem Angriff oder gar nicht (Anteile)
+const GUARD = { roman: [0.75, 0.15, 0.1, 0], viking: [0.1, 0.2, 0.35, 0.35], japan: [0.25, 0.25, 0.35, 0.15] }, MOOD = ["immer", "wenn entdeckt", "nach einem Angriff", "nie"];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const nearest = (list, p) => { let b = null, bd = 1e9; for (const e of list) { const d = dist(e, p); if (d < bd) { bd = d; b = e; } } return b; };
 const ids = l => l.map(u => u.id);
@@ -50,7 +53,7 @@ ai((me, cmd) => {
   if (!m.seen) { m.seen = {}; m.wave = 0; m.state = "build"; m.lastAttack = 0; m.bad = {}; }
 
   // ---- Lage ----
-  const foes = me.enemies.filter(e => e.visible && !e.building), core = me.buildings.filter(b => !["wall", "gate", "palisade", "palisadegate", "bridge"].includes(b.type));
+  const foes = me.enemies.filter(e => e.visible && !e.building), core = me.buildings.filter(b => b.type !== "bridge" && !BARRIER.includes(b.type) && !LOOKOUT.includes(b.type));
   if (m.n % 5 === 0) { for (const k in m.seen) m.seen[k] *= 0.97; for (const e of foes) if (e.military) m.seen[e.type] = Math.min(12, (m.seen[e.type] || 0) + 0.2); }
   const threat = foes.filter(e => e.military && core.some(b => dist(b, e) < 11));
   // Gefahrengedächtnis: Orte, an denen eben noch Feinde standen. Dort wird nicht gebaut und nicht gearbeitet, bis Ruhe ist.
@@ -144,12 +147,40 @@ ai((me, cmd) => {
   const toward = front0 ? { x: front0.ix, y: front0.iy } : { x: home.x + (me.W / 2 - home.x) * 0.25, y: home.y + (me.H / 2 - home.y) * 0.25 };
   const military = (type, n) => { if (B(type).length < n && !sites.some(s => s.type === type)) return ["market", "temple"].includes(type) && put(type, back, 0, 13, 2, 3) || put(type, toward, 0, 18, 2, 3) || put(type, home, 4, 22, 1, 3); };
   // Türme dorthin, wo sie zählen: hinter die Tore, an die Anmarschwege, dann auf die Feindseite bedrohter Lager. Nie zwei auf einem Fleck.
-  const guardTower = () => { const own = B("tower").concat(B("castle")), c = []; const add = (x, y, w) => { if (!own.some(t => dist(t, { x, y }) < 7)) c.push({ x, y, w }); };
+  const guardTower = () => { if (!m.guard) return false; const own = B("tower").concat(B("castle")), c = []; const add = (x, y, w) => { if (!own.some(t => dist(t, { x, y }) < 7)) c.push({ x, y, w }); };
     if (m.fort && m.fort.gates) for (const g of m.fort.gates) { const x = g.x + (g.v ? 0.5 : 1.5), y = g.y + (g.v ? 1.5 : 0.5), l = dist(home, { x, y }) || 1; add(x + (home.x - x) / l * 3, y + (home.y - y) / l * 3, 4 - (front0 ? dist(front0, { x, y }) * 0.08 : 0)); }
     for (const b of B("bridge")) { const l = dist(b, home) || 1; add(b.x + (home.x - b.x) / l * 4, b.y + (home.y - b.y) / l * 4, 3); }      // Brückenkopf
     m.fronts.forEach((f, i) => add(home.x + (f.x - home.x) * 0.85, home.y + (f.y - home.y) * 0.85, 3.2 - i * 0.7 + Math.min(2, f.w * 0.5)));
     for (const b of me.buildings) if (["mine", "quarry", "lumbercamp", "farmstead"].includes(b.type)) { const f = nearest(m.fronts, b); if (!f) continue; const l = dist(f, b) || 1, k = Math.min(3, l * 0.5); add(b.x + (f.x - b.x) / l * k, b.y + (f.y - b.y) / l * k, 1.6 - l * 0.05 + (m.hit[b.id] || m.scars.some(s => dist(s, b) < 9) ? 2.5 : 0)); }
     for (const p of c.sort((a, b) => b.w - a.w).slice(0, 4)) if (put("tower", p, 0, 4, 0, 2)) { cmd.log("Turm", Math.round(p.x), Math.round(p.y)); return true; } return false; };
+  // Haltung zur Verteidigung: einmal gewählt, danach entscheidet, was geschieht
+  if (m.mood === undefined) { const g = GUARD[me.faction] || GUARD.japan; let r = cmd.random(); m.mood = g.findIndex(p => (r -= p) < 0); if (m.mood < 0) m.mood = 2; cmd.log("Haltung: Befestigung", MOOD[m.mood]); }
+  if (!m.found && foes.some(f => dist(f, home) < 32 || core.some(b => dist(b, f) < 9))) m.found = now;
+  if (!m.struck && (threat.length > 2 || me.buildings.some(b => b.attacked && b.type !== "bridge"))) m.struck = now;
+  if (!m.guard && (m.mood === 0 || m.mood === 1 && m.found || m.mood === 2 && m.struck)) { m.guard = now || 1; if (m.mood) cmd.log("Befestigt sich", m.mood === 1 ? "Lager entdeckt" : "nach Angriff"); }
+  // Rom sichert seine Brücken an beiden Enden, das eigene Ufer zuerst
+  // Der Norden legt einen Hinterhalt: ein Tor in den Wall, wo auf beiden Seiten Wald steht
+  if (m.fort && m.fort.gates && me.faction === "viking" && L.micro && m.n % 12 === 7 && !threat.length && res.wood > 80 && !me.buildings.some(b => b.type === "palisadegate" && b.ambush !== undefined && b.ambush !== -1 && b.ambush !== -2)) { const g = cmd.ambushSpot(); if (g && !m.fort.gates.some(q => dist(q, g) < 4)) { const w = workers(g, 3), c = cmd.cost("palisadegate"); if (w.length && ok(c, true) && cmd.build("palisadegate", g.x, g.y, ids(w), g.v)) { take(c); m.fort.gates.push({ x: g.x, y: g.y, v: g.v }); cmd.log("Tor für den Hinterhalt", g.x, g.y); } } }
+  // Eingemauert? Wer das Dorfzentrum nicht mehr erreicht, bekommt ein Stück der eigenen Palisade geöffnet
+  if (m.n % 8 === 5 && tcs.length && m.fort && m.fort.gates && !threat.length) { const v = vill.find(v => v.job !== "inside" && dist(v, home) < 45 && !cmd.reach(v.x, v.y, tcs[0].id)); m.ring = cmd.ring(); if (!v) m.walled_in = 0; else if (m.ring.inner.length) m.clear = m.clear || "eingeschlossen";
+    else if ((m.walled_in = (m.walled_in || 0) + 1) > 1) { const w = me.buildings.filter(b => (b.type === "palisade" || b.type === "wall") && dist(b, v) < 6).sort((a, b) => dist(a, v) + dist(a, home) * 0.5 - dist(b, v) - dist(b, home) * 0.5)[0]; if (w) { cmd.remove(w.id); m.fort.look = now + 12; m.walled_in = 0; cmd.log("Palisade geöffnet", Math.round(w.x), Math.round(w.y)); } } }
+  // Innere Wälle abtragen: nur Stücke, an die von außen niemand mehr herankommt. So entsteht nie eine Lücke.
+  if (m.clear && m.n % 3 === 0 && !threat.length && m.fort && m.fort.gates) { const q = new Set(cmd.ring().inner), w = me.buildings.filter(b => q.has(b.id)).sort((a, b) => dist(a, home) - dist(b, home)).slice(0, 6);
+    if (!w.length) { cmd.log("Innerer Wall abgetragen", m.clear, m.razed || 0); m.clear = null; m.razed = 0; } else { cmd.remove(ids(w)); m.razed = (m.razed || 0) + w.length; m.fort.gates = m.fort.gates.filter(g => !w.some(b => b.tx === g.x && b.ty === g.y)); } }
+  // Das Dorf ist über den Wall hinausgewachsen: einen weiteren Ring planen, danach verschwindet der alte
+  if (m.fort && m.fort.gates && m.fort.shut && !m.fort.grow && m.ring && m.n % 8 === 6 && me.age >= 2 && !threat.length && !upWish && res.wood > 180 && now > (m.fort.growAt || 0)) { const F = m.fort, o = new Set(m.ring.out), far = me.buildings.filter(b => o.has(b.id) && b.done && !CAMPS.includes(b.type) && dist(b, home) < 34); F.growAt = now + 60;
+    if (far.length > 2) { const r = Math.min(40, Math.max(F.reach + 5, 9 + Math.max(...far.map(b => Math.max(Math.abs(b.x - home.x), Math.abs(b.y - home.y)))))), p = cmd.planWall(12, r, 170, 2, true);
+      if (p && p.walls.length) { F.gates = p.gates.concat(F.gates); F.reach = r; F.walls = p.walls.map(t => [t.x, t.y]); F.keep = (F.keep || []).concat(...F.walls); F.grow = { until: now + 300 }; F.shut = false; F.look = now; cmd.log("Wall wird erweitert", p.walls.length, "Stück, draußen", far.length); } } }
+  // Ausguck: der Norden stellt Spähtürme, Japan eine Kette von Leuchtfeuern, beide weit vor dem Dorf in Richtung Feind
+  if (m.scouts === undefined) m.scouts = cmd.random() < 0.8;
+  if (m.scouts && L.micro && m.n % 9 === 4 && civ > 14 && !threat.length && !upWish) for (const t of LOOKOUT) if (cmd.can(t) && B(t).length < (t === "beacon" ? 3 : 2) && res.wood > 130) {
+    const f = front0 || { x: me.W / 2, y: me.H / 2 }, a = Math.atan2(f.y - home.y, f.x - home.x), k = B(t).length, at = [t === "beacon" ? [12, 0] : [35, 0], t === "beacon" ? [36, 0.35] : [33, 0.9], [36, -0.7]][k], p = { x: Math.max(6, Math.min(me.W - 7, home.x + Math.cos(a + at[1]) * at[0])), y: Math.max(6, Math.min(me.H - 7, home.y + Math.sin(a + at[1]) * at[0])) };
+    if (cmd.explored(p.x, p.y) && cmd.linked(p.x, p.y) && put(t, p, 0, 7, 1, 2)) cmd.log(t === "beacon" ? "Leuchtfeuer" : "Spähturm", Math.round(p.x), Math.round(p.y)); }
+  // Alarm: wer gerade nichts zu tun hat, stellt sich zwischen Dorf und Feind, noch bevor der da ist
+  if (L.micro && m.n % 4 === 2 && !threat.length) for (const b of me.buildings) if (LOOKOUT.includes(b.type) && b.done) { const f = foes.filter(e => e.military && dist(e, b) < 17); if (f.length < 3 || now < (m.alarmAt || 0)) continue; const g = mil.filter(u => u.job === "idle" && !u.fighting && !SIEGE.includes(u.type) && dist(u, home) < 40), l = dist(home, f[0]) || 1; m.alarmAt = now + 25; m.found = m.found || now;
+    if (g.length > 4) { cmd.attackMove(ids(g), home.x + (f[0].x - home.x) / l * Math.min(l, 17), home.y + (f[0].y - home.y) / l * Math.min(l, 17)); cmd.log("Alarm vom Ausguck", f.length, "Feinde"); } break; }
+  if (m.guard && L.micro && m.n % 5 === 4 && cmd.can("bridgefort") && !sites.some(s => s.type === "bridgefort" || s.type === "bridge") && B("bridgefort").length < 4 && threat.length < 3) { const c = cmd.cost("bridgefort"), b = done("bridge").filter(b => cmd.canPlace("bridgefort", b.tx, b.ty) && !danger(b)).sort((a, b) => dist(a, home) - dist(b, home))[0];
+    if (b && ok(c, true)) { const w = workers(b, 3); if (w.length && cmd.build("bridgefort", b.tx, b.ty, ids(w))) { take(c); cmd.log("Brückenkastell", Math.round(b.x), Math.round(b.y)); } } }
   if (vill.length >= 13 * L.vill) military("barracks", 1);
   // Zweite Siedlung: wo daheim etwas zur Neige geht, oder als Ausbau, wenn die Vorräte reichen. Der Platz richtet sich nach dem Zweck.
   if (L.micro && me.age >= 2 && m.n % 5 === 2 && tcs.length && !threat.length && !upWish && vill.length > 19 * L.vill && B("towncenter").length < (me.W > 150 ? 3 : 2) && B("towncenter").every(b => b.done) && now > (m.outAt || 0)) {
@@ -176,22 +207,23 @@ ai((me, cmd) => {
   // Wehranlage: wer sich dazu entschließt (Vorliebe des Volkes oder schlechte Erfahrungen), zieht einen geschlossenen Ring aus
   // Palisaden zwischen Wald, Wasser und Fels, mit Toren an echten Wegen. Nach der Befestigungslehre wird daraus Stein.
   if (L.micro && me.age >= 2) {
-    if (m.fort === undefined) m.fort = cmd.random() < S.fort ? { at: now + 15 + cmd.random() * 60, tries: 0 } : null;
-    if (m.fort === null && m.beaten >= 2) m.fort = { at: now, tries: 0 };
+    if (!m.fort && m.fort !== false && m.guard) m.fort = { at: now + 10 + cmd.random() * 40, tries: 0 };
     const F = m.fort, begun = F && F.gates; spend.wood += wallWood;
     // Anfangen nur in Ruhe und mit genug Leuten; ein begonnener Ring wird auch in unruhigen Zeiten geschlossen, nur nicht dort, wo gerade Feinde stehen
     if (F && now > F.at && m.n % 2 === 0 && (begun ? threat.length < 10 && civ > 8 : !threat.length && !upWish && mil.length > 7 && B("smithy").length && done("barracks").length + done("archery").length > 1 && civ > 17 * L.vill)) {
       const stone = me.techs.fortification === 2, gateAt = g => me.buildings.find(b => b.tx === g.x && b.ty === g.y && (b.type === "gate" || b.type === "palisadegate")), open = sites.filter(b => BARRIER.includes(b.type)).length;
       const raise = (type, g) => { const c = cmd.cost(type); if (!ok(c, true) || danger(g) || !cmd.canPlace(type, g.x, g.y, g.v)) return false; const w = soldiers(g, 4) || workers(g, 3); if (!w.length || !cmd.build(type, g.x, g.y, ids(w), g.v)) return false; take(c); return true; };
-      const reach = Math.min(38, Math.max(25, 7 + me.buildings.reduce((k, b) => { const d = Math.max(Math.abs(b.x - home.x), Math.abs(b.y - home.y)); return BARRIER.includes(b.type) || d > 28 ? k : Math.max(k, d); }, 0)));
+      // Der Umkreis steht mit der ersten Planung fest, sonst entstünde ein zweiter Ring neben dem ersten
+      const reach = F.gates && F.reach ? F.reach : Math.min(38, Math.max(25, 7 + me.buildings.reduce((k, b) => { const d = Math.max(Math.abs(b.x - home.x), Math.abs(b.y - home.y)); return BARRIER.includes(b.type) || d > 28 ? k : Math.max(k, d); }, 0)));
       const adopt = p => { F.walls = p.walls.map(t => [t.x, t.y]); F.keep = [].concat(...F.walls); for (const g of F.gates) for (let k = 0; k < 3; k++) F.keep.push(g.x + (g.v ? 0 : k), g.y + (g.v ? k : 0)); F.i = 0; F.look = now; };
-      if (!F.gates) { const p = cmd.planWall(12, reach, 130, 2); if (p) { F.gates = p.gates; F.mat = 0; F.shut = false; adopt(p); cmd.log("Befestigung", p.walls.length, "Stück", p.gates.length, "Tore"); } else { F.at = now + 45; if (++F.tries > 6) m.fort = false; } }
+      if (!F.gates) { const p = cmd.planWall(12, reach, 130, 2); if (p) { F.gates = p.gates; F.reach = reach; F.mat = 0; F.shut = false; adopt(p); cmd.log("Befestigung", p.walls.length, "Stück", p.gates.length, "Tore"); } else { F.at = now + 45; if (++F.tries > 6) m.fort = false; } }
       else {
         const bare = F.gates.find(g => !gateAt(g)), wood = stone && F.gates.find(g => { const b = gateAt(g); return b && b.done && b.type === "palisadegate"; });
         if (bare && !sites.some(b => b.tx === bare.x && b.ty === bare.y)) {  if (!raise(stone && res.stone > 60 ? "gate" : "palisadegate", bare) && !danger(bare) && ++F.tries > 30) { F.tries = 0; F.gates = null; F.at = now + 20; } }
         if (F.gates && open < 14) {
           // Zuerst muss der Ring dicht sein. Alle 15 Sekunden wird vom Dorf aus nachgesehen, ob es irgendwo hinausgeht: gefällter Wald, eingerissene Stücke, neue Häuser davor
-          if (now - F.look > 15) { const p = cmd.planWall(12, reach, 130, 0); if (p) { if (p.walls.length) { const same = F.walls && F.walls.length === p.walls.length; F.wait = same ? (F.wait || 0) + 1 : 0; adopt(p); if (F.wait > 4 && F.gates.length < 5) { F.wait = 0; const q = cmd.planWall(12, reach, 130, 1); if (q && q.gates.length) { F.gates = F.gates.concat(q.gates); adopt(q); cmd.log("Weiteres Tor"); } } } F.shut = !p.walls.length; F.look = now; if (F.shut && !F.told) { F.told = true; cmd.log("Wall geschlossen"); } } else { F.look = now; if (++F.tries > 12) { F.tries = 0; F.gates = null; } } }
+          if (F.grow) { if (now - F.look > 12) { F.look = now; m.ring = cmd.ring(); const o = new Set(m.ring.out), left = me.buildings.filter(b => o.has(b.id) && b.done && !CAMPS.includes(b.type) && dist(b, home) < 34).length; if (!left || now > F.grow.until) { cmd.log(left ? "Erweiterung aufgegeben" : "Neuer Ring geschlossen"); F.grow = null; F.shut = !left; F.growAt = now + (left ? 420 : 150); if (!left) m.clear = "erweitert"; } } }
+          else if (now - F.look > 15) { const p = cmd.planWall(12, reach, 130, 0); if (p) { if (p.walls.length) { const same = F.walls && F.walls.length === p.walls.length; F.wait = same ? (F.wait || 0) + 1 : 0; adopt(p); if (F.wait > 4 && F.gates.length < 5) { F.wait = 0; const q = cmd.planWall(12, reach, 130, 1); if (q && q.gates.length) { F.gates = F.gates.concat(q.gates); adopt(q); cmd.log("Weiteres Tor"); } } } F.shut = !p.walls.length; F.look = now; if (F.shut && !F.told) { F.told = true; cmd.log("Wall geschlossen"); } } else { F.look = now; if (++F.tries > 12) { F.tries = 0; F.gates = null; } } }
           let crew = null, n = 0; const c = cmd.cost("palisade");
           if (!F.shut && F.gates) for (const [x, y] of F.walls) { if (n > 11 || !ok(c, true)) break; if (!cmd.canPlace("palisade", x, y, false) || danger({ x, y })) continue; crew = crew || soldiers({ x, y }, 4) || workers({ x, y }, 4); if (!crew.length) break; if (cmd.build("palisade", x, y, ids(crew), false, n > 0)) { take(c); n++; } }
           // Erst der dichte Ring wird Stück für Stück zu Stein
@@ -200,11 +232,18 @@ ai((me, cmd) => {
       }
     }
     // Tore besetzen: je drei Bogenschützen
-    if (m.n % 6 === 0) { const bows = mil.filter(u => (u.type === "archer" || u.type === "axethrower") && u.job === "idle" && !u.fighting && dist(u, home) < 30); let spare = bows.length - (threat.length ? 0 : 3); for (const g of me.buildings) if (g.done && g.shelter === 3 && g.guests < 3 && (g.type === "gate" || g.type === "palisadegate") && spare > 0) { const c = bows.sort((a, b) => dist(a, g) - dist(b, g)).splice(0, Math.min(spare, 3 - g.guests)); if (c.length && cmd.shelter(ids(c), g.id)) spare -= c.length; }
+    const rim = m.ring && m.ring.outer.length ? new Set(m.ring.outer) : null;     // nur der äußere Ring wird besetzt
+    if (m.n % 6 === 0) { const bows = mil.filter(u => (u.type === "archer" || u.type === "axethrower") && u.job === "idle" && !u.fighting && dist(u, home) < 30); let spare = bows.length - (threat.length ? 0 : 3); for (const g of me.buildings) if (g.done && g.shelter === 3 && g.guests < 3 && ["gate", "palisadegate"].includes(g.type) && (!rim || rim.has(g.id)) && spare > 0) { const c = bows.sort((a, b) => dist(a, g) - dist(b, g)).splice(0, Math.min(spare, 3 - g.guests)); if (c.length && cmd.shelter(ids(c), g.id)) spare -= c.length; }
       // Rom stellt auch auf Mauern und Palisaden Schützen, dort, wo der Feind steht, sonst neben den Toren
-      const posts = me.buildings.filter(b => b.done && b.shelter === 1 && BARRIER.includes(b.type)); let up = posts.reduce((k, b) => k + b.guests, 0); const cap = threat.length ? 10 : 4;
+      const posts = me.buildings.filter(b => b.done && b.shelter === 1 && BARRIER.includes(b.type) && (!rim || rim.has(b.id))); let up = posts.reduce((k, b) => k + b.guests, 0); const cap = threat.length ? 14 : m.mood === 0 ? 6 : 3;
       if (posts.length && spare > 0 && up < cap) { const gts = me.buildings.filter(b => b.done && (b.type === "gate" || b.type === "palisadegate")), at = threat[0] || front0 && nearest(gts, front0) || front0 || home; for (const p of posts.filter(b => !b.guests).sort((a, b) => dist(a, at) - dist(b, at))) { if (spare <= 0 || up >= cap || !bows.length) break; const u = bows.sort((a, b) => dist(a, p) - dist(b, p)).shift(); if (cmd.shelter([u.id], p.id)) { spare--; up++; } } } }
   }
+  // Türme bestücken: Geschütze zuerst auf den Turm, der dem Feind am nächsten steht; ohne Geschütz steigen bei Gefahr Bogenschützen hinauf
+  if (L.micro && m.n % 6 === 3 && (m.guard || threat.length)) { const tw = me.buildings.filter(b => b.done && b.mounts && b.mount < b.mounts), up = me.buildings.reduce((k, b) => k + (b.engines || 0), 0), at = threat[0] || front0 || home;
+    if (tw.length) { tw.sort((a, b) => dist(a, at) - dist(b, at)); const free = u => u.job === "idle" && !u.fighting && dist(u, home) < 32, guns = mil.filter(u => GUNS.includes(u.type)), g = guns.filter(free), t = tw.find(b => !b.mount);
+      if (t && g.length && up < (me.faction === "roman" ? 3 : 2) && (guns.length > 1 || threat.length || m.mood === 0)) { const u = g.sort((a, b) => dist(a, t) - dist(b, t))[0]; if (cmd.shelter([u.id], t.id)) cmd.log("Geschütz auf den Turm", u.type); }
+      else if (threat.length) { const b = mil.filter(u => (u.type === "archer" || u.type === "axethrower") && free(u)).sort((a, b) => dist(a, tw[0]) - dist(b, tw[0])).slice(0, tw[0].mounts - tw[0].mount); if (b.length) cmd.shelter(ids(b), tw[0].id); } } }
+  if (!threat.length) { if (now - (m.calm || now) > 60 && m.n % 20 === 7) { const t = me.buildings.filter(b => b.mount && !b.engines); if (t.length) cmd.unmount(ids(t)); } m.calm = m.calm || now; } else m.calm = 0;
   // Brücken mit Zweck: zu Rohstoffen, die daheim fehlen, und als Aufmarschweg zum Gegner. Wer sonst gar nicht hinüberkommt, hat es eilig.
   if (L.every < 5 && m.n % 6 === 1 && now > (m.bridgeAt || 90) && threat.length < 3 && vill.length > 8 && !sites.some(s => s.type === "bridge")) { m.bridgeAt = now + 15; m.spans = m.spans || [];
     let p = null, why = ""; if (m.across && res.wood > 200) { p = cmd.planBridge(m.across.x, m.across.y); why = "Siedlung"; if (p) p.goal = m.across; m.across = null; }
@@ -275,7 +314,7 @@ ai((me, cmd) => {
   const rally = m.rally || toward;
 
   // ---- Kundschafter und Lagebild ----
-  const known = me.enemies.filter(e => e.building && !["wall", "gate", "palisade", "palisadegate", "bridge"].includes(e.type) && !me.rivals.some(r => r.id === e.owner && r.defeated));
+  const known = me.enemies.filter(e => e.building && e.type !== "bridge" && !BARRIER.includes(e.type) && !me.rivals.some(r => r.id === e.owner && r.defeated));
   // Was wissen wir über die Stärke der anderen? Gesehenes bleibt im Gedächtnis und verblasst langsam.
   m.intel = m.intel || {}; const force = l => l.reduce((a, u) => a + (POWER[u.type] || (u.type.startsWith("hero_") ? 3.5 : 1)) * (0.4 + 0.6 * u.hp), 0);
   { const v = {}; for (const e of foes) if (e.military) (v[e.owner] = v[e.owner] || []).push(e); for (const o in v) { const p = force(v[o]), q = m.intel[o] = m.intel[o] || { p: 0, t: 0 }; if (p >= q.p) { q.p = p; q.t = now; } } for (const o in m.intel) m.intel[o].p *= 0.9975; }

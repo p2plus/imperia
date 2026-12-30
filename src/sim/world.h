@@ -23,7 +23,7 @@ struct Node {
   int16_t tx = 0, ty = 0; V2 pos, dest, dir{0, ONE}; int amount = 0, maxAmount = 0, hp = 0; int timer = 0; int gatherers = 0;
 };
 
-enum class Ord : uint8_t { None, Move, AttackMove, Attack, Gather, Build, Deposit, Shelter, Explore };
+enum class Ord : uint8_t { None, Move, AttackMove, Attack, Gather, Build, Deposit, Shelter, Explore, Patrol };
 struct Order { Ord type = Ord::None; Id target = 0; V2 pos; int16_t def = -1; };
 
 enum class Act : uint8_t { Idle, Walk, Attack, Chop, Mine, Farm, Pick, Hammer, Hunt };              // nur Darstellung
@@ -56,6 +56,10 @@ struct Ent {
   uint8_t spotted = 0;  // Bit je Spieler: hat den Getarnten entdeckt
   int16_t kills = 0;    // besiegte Einheiten, siehe World::veteran
   int16_t stance = 0;   // Volksformation: Technologie + 1, 0 = keine
+  int8_t zeal = 0;              // Haltung: 0 verteidigen (kehrt zurück), 1 Angriff bei Sichtweite, 2 nicht von selbst angreifen
+  int litUntil = 0;             // Leuchtfeuer brennt bis zu diesem Schritt
+  int mount = 0, engines = 0;   // Turm: belegtes Gewicht auf der Plattform und Zahl der Geschütze darauf
+  Id lair = 0;          // Einheit: Tor, dessen Hinterhalt sie bildet; Tor: gerade im Einsatz
  
   int cx() const { return pos.x / ONE; } int cy() const { return pos.y / ONE; }
 };
@@ -86,11 +90,11 @@ struct Player {
   int have(int r) const { return res[r] / 1000; }
 };
 
-enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat, Arm, Disarm, Shelter, Release, Explore, Ability };   // Move/AttackMove: def = Formation (-1 frei, 0 Block, 1 Linie, 2 Kolonne, 3 Keil, 4 locker, 5 Volksformation), Arm/Disarm: Dorfbewohner <-> Miliz
+enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat, Arm, Disarm, Shelter, Release, Explore, Ability, Patrol, Stance };   // Move/AttackMove: def = Formation (-1 frei, 0 Block, 1 Linie, 2 Kolonne, 3 Keil, 4 locker, 5 Volksformation), Arm/Disarm: Dorfbewohner <-> Miliz
      // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
-enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted };
+enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted, Ambush, Alarm };
 struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def = -1; int a = 0; std::string text; };
 
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
@@ -167,12 +171,25 @@ struct World {
   // Brückenstelle: gerade Querung vom eigenen Ufer aus. gain = gesparter Weg in Kacheln, 9999 = Ziel ist sonst nicht erreichbar
   struct Crossing { V2 at; bool vert = false; int len = 0, gain = 0; };
   bool planBridge(int p, V2 target, Crossing& out);         // Ziel als Kachel
+  // Hinterhalt: -2 dieses Tor kann keinen, -1 ihm fehlt der Wald auf beiden Seiten, 0 bereit, >0 Sekunden bis dahin, -3 im Einsatz
+  // Türme mit Plattform: ein Geschütz (Gewicht 3) oder drei Bogenschützen (je 1). Beide sehen und schießen von oben weiter.
+  int mountOf(const Ent& e) const { const Def& d = def(e); return e.building || e.lair ? 0 : d.tags & defs->tagBit("siege") ? (d.range > 0 ? 3 : 0) : d.tags & defs->tagBit("archer") ? 1 : 0; }
+  bool mounted(const Ent& e) const { const Ent* b = get(e.inside); return b && !guardOf(*b) && e.def != defs->villager; }
+  bool posted(const Ent& e) const { const Ent* b = get(e.inside); return b && (guardOf(*b) || e.def != defs->villager); }
+  bool fits(const Ent& e, const Ent& b) const { if (uint32_t g = guardOf(b)) return (def(e).tags & g) && b.guests < roomOf(b); if (e.def == defs->villager) return b.guests < roomOf(b); int m = mountOf(e); return m && b.mount + m <= def(b).mounts; }
+  int postReach(const Ent& e) const { return mounted(e) && mountOf(e) > 2 ? 3 * ONE : 2 * ONE; }
+  int sightOf(const Ent& e) const { return stats(e).los + (e.engines ? 4 : e.mount ? 2 : 0); }
+  uint32_t haste = 0;           // je Spieler ein Bit: sein Leuchtfeuer brennt (jeden Schritt neu bestimmt)
+  void unpost(Ent& e); void keepWatch(Ent& e);             // Spähturm und Leuchtfeuer melden anrückende Krieger
+  struct Ring { std::vector<Id> inner, outer, out; }; void ring(int p, Ring& r) const;
+  int ambushState(const Ent& gate) const; bool woods(const Ent& gate, V2 toward, std::vector<V2>& left, std::vector<V2>& right) const; void tickAmbush();
+  bool ambushSpot(int p, V2& at, bool& rot) const;          // drei eigene Palisaden in einer Reihe mit Wald links und rechts
   bool linked(int p, int x, int y);                         // Fußweg vom Startplatz in die Nähe dieser Kachel?
   Id farNode(int p, int kind);                              // nächstes erkundetes Vorkommen, zu dem noch kein Weg führt
   std::vector<Squad> squads;
   V2 squadSpot(const Squad& s, const Ent& e, int* room = nullptr) const;         // wo dieser Platz gerade auf der Karte liegt
   std::vector<V2> route(V2 from, V2 to) const;   // Anmarschweg über Land in Kacheln, Gebäude zählen nicht als Hindernis
-  bool planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out);   // kürzester geschlossener Ring um das Dorf, nutzt Wald, Wasser und Fels; Tore nur an Wege nach draußen
+  bool planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out, bool fresh = false);   // kürzester geschlossener Ring um das Dorf, nutzt Wald, Wasser und Fels; Tore nur an Wege nach draußen
   bool reaches(int p, V2 from, Id building);                 // kommt man heran, ohne etwas einzureißen?
   bool sealsOff(int p, int tx, int ty, int w, int h);        // trennt ein Bau hier ein größeres Gebiet ab? (ganze Karte)
   bool keepsOpen(int def, int tx, int ty, bool rot) const;   // lässt der Bau alle Wege ringsum offen?
@@ -182,7 +199,7 @@ struct World {
   static constexpr int IN_REACH = 768;            // Arbeits-/Nahkampfreichweite zu Rechtecken (0.75 Kachel)
   Id nearestNode(int p, int kind, V2 pos, int maxTiles, bool needReach, Id skip = 0, const V2* from = nullptr) const;   // kind = GatherKind (außer Farm)
   Id nearestDrop(int p, int res, V2 pos) const;
-  void leave(Ent& e); void releaseAll(Ent& b);             // Schutzgebäude verlassen
+  void leave(Ent& e); void releaseAll(Ent& b, int which = 0);             // Schutzgebäude verlassen
   uint32_t component(int p, int x, int y);        // Zusammenhangsgebiet für Spieler p (0 = blockiert)
 
   static Config missionConfig(const Defs& d, int mission);
@@ -198,7 +215,8 @@ struct World {
   bool hasHero(int p) const;                                  // lebt oder wird gerade ausgebildet
   bool panics(const Ent& e) const { return tick < e.panicUntil; }
   void bolt(V2 at, Id first); void tickHeroes(); void tickVeins();
-  int rangeOf(const Ent& e) const { int r = stats(e).range; return r > 0 ? std::max(ONE, r + int(sky().range * ONE)) : 0; }
+  int rangeOf(const Ent& e) const { int r = stats(e).range; if (r > 0) r += e.engines ? ONE * 3 / 2 : e.mount ? ONE : 0;   // besetzte Türme reichen weiter
+    return r > 0 ? std::max(ONE, r + int(sky().range * ONE)) : 0; }
   int goalProgress(int g) const;                  // Zählerstand eines Missionsziels (Spieler 0)
 
   // --- intern, aber für Tests zugänglich ---
@@ -211,7 +229,7 @@ struct World {
 private:
   friend struct SimTest;
   void tickUnit(Ent& e); void tickBuilding(Ent& e); void tickProjectiles(); void tickDeer(); void separate(); void servePaths(); void checkVictory(); void buildGrid(); void tickWeather(); void tickMission(); bool unjam(Ent& e);
-  void setOrder(Ent& e, const Order& o, bool queue); void nextOrder(Ent& e); void clearPath(Ent& e);
+  void setOrder(Ent& e, const Order& o, bool queue); void nextOrder(Ent& e); void patrolOn(Ent& e); void clearPath(Ent& e);
   bool goTo(Ent& e, Id target, V2 pos, int range);                    // true = in Reichweite
   bool advance(Ent& e); void requestPath(Ent& e, Id target, V2 goal, int range);
   void findPath(Ent& e); void doGather(Ent& e, Order& o); void doBuild(Ent& e, Order& o); bool doAttack(Ent& e, Id target);

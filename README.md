@@ -16,6 +16,9 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 - kampagne (9 missionen), freies spiel mit bis zu 8 reichen, zuschauermodus
 - computergegner in fünf stufen. schummeln nicht, nur die höchste sammelt 25 % schneller
 - nebel des krieges, wetter mit auswirkung, mauern, tore mit schützen drauf
+- hinterhalt: stellen wikinger ihr tor zwischen bäume, springen zehn berserker aus dem wald
+- rom setzt kastelle auf seine brücken und katapulte auf seine türme. wikinger haben spähtürme, japan leuchtfeuer
+- patrouille, vier haltungen, tasten wahlweise wie in age of empires 2 oder starcraft 2
 - acht kartentypen. auf zweien kommst du ohne brücke nicht weiter: beim einen sitzt der gegner überm fluss, beim anderen liegt das gold auf der insel
 - kartenvorschau vor dem start. was du siehst, wird gespielt
 - einstellungen für farben (auch bei rot-grün-schwäche), minikarte, tempo, helligkeit, speichern, tasten
@@ -27,6 +30,8 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 | ![rom](docs/bilder/rom.jpg) rom | ![wikinger](docs/bilder/wikinger.jpg) wikinger |
 | ![japan](docs/bilder/japan.jpg) japan | ![menü](docs/bilder/menue.jpg) menü |
 | ![brücke](docs/bilder/bruecke.jpg) zwei brücken, ein wachturm, viel ärger | ![karten](docs/bilder/karten.jpg) kartenvorschau |
+| ![hinterhalt](docs/bilder/hinterhalt.jpg) hinterhalt am waldtor | ![kastell](docs/bilder/kastell.jpg) hier kommt keiner rüber |
+| ![leuchtfeuer](docs/bilder/leuchtfeuer.jpg) leuchtfeuer. gleich wird's laut | ![türme](docs/bilder/geschuetzturm.jpg) katapult auf dem turm |
 | ![tor](docs/bilder/tor.jpg) tor mit bogenschützen | ![gewitter](docs/bilder/gewitter.jpg) gewitter. metall ist keine gute idee |
 
 ## bauen
@@ -44,10 +49,11 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 ## was passt
 
 - partien laufen durch, von der ersten hütte bis zum letzten turm
-- simulation ist deterministisch, gleicher seed gleiches spiel. 64 tests grün
+- simulation ist deterministisch, gleicher seed gleiches spiel. 71 tests grün
 - spielstände, kampagne, mods, tastenbelegung
 - helden, wetter, belagerung mit rammen und katapulten
 - formationen, die auch unterwegs halten
+- computergegner bauen nicht mehr stur mauern. manche immer, manche erst nach dem ersten überfall, manche nie. wird das dorf zu groß, kommt ein neuer ring und der alte weg
 - brücken: computergegner bauen sie zum angreifen, zum erkunden und um an gold zu kommen. auf der eigenen läuft man schneller
 
 ![formation](docs/bilder/formation.jpg)
@@ -66,7 +72,9 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 
 ## was kommt
 
-- [ ] viertes volk
+- [ ] viertes volk: mongolen
+- [ ] fünftes volk: azteken
+- [ ] danach, wenn der rest steht: karthago mit elefanten, perser, kelten
 - [ ] völker weiter auseinanderziehen, rom als angriffsmacht statt häuslebauer
 - [x] computergegner: belagerung, zange, lockvogel, zweites lager
 - [x] karten, auf denen man brücken wirklich braucht

@@ -379,6 +379,26 @@ def d_cranewing(p):       # Flügel nach vorn, Mitte zurück
     disc(p, 0, -.26, .075, GOLD_L, 2)
 
 
+def d_patrol(p):          # Hin und her
+    arrow(p, (-.36, .16), (.36, .16), GOLD_I, GOLD_L, hl=.2, hw=.15, rad=.05); arrow(p, (.36, -.16), (-.36, -.16), GOLD_I, GOLD_L, hl=.2, hw=.15, rad=.05)
+
+
+def d_move(p):
+    arrow(p, (-.36, -.36), (.36, .36), GOLD_I, GOLD_L, hl=.22, hw=.17, rad=.06)
+
+
+def d_aggressive(p):      # Auge mit roter Iris: greift an, was es sieht
+    stroke(p, arc(0, -.28, .46, 35, 145, 12), .045, STEEL_I); stroke(p, arc(0, .28, .46, 215, 325, 12), .045, STEEL_I); disc(p, 0, 0, .16, RED, 2); disc(p, 0, 0, .07, IRON_I, 4)
+
+
+def d_defend(p):          # Schild
+    poly2(p, [(-.3, .32), (.3, .32), (.3, 0), (.18, -.24), (0, -.38), (-.18, -.24), (-.3, 0)], STEEL_I); poly2(p, [(-.22, .24), (.22, .24), (.22, 0), (.13, -.18), (0, -.28), (-.13, -.18), (-.22, 0)], RED, 2)
+
+
+def d_passive(p):         # Weiße Fahne
+    stroke(p, [(-.24, .4), (-.24, -.4)], .035, LEATHER_I); poly2(p, [(-.22, .38), (.34, .3), (.24, .14), (.34, -.04), (-.22, .02)], WHITE, 2)
+
+
 def d_explore(p):         # Kompass
     disc(p, 0, 0, .37, GOLD_I, 0, seg=24)
     disc(p, 0, 0, .31, LEATHER_I, 1, seg=24)
@@ -507,6 +527,7 @@ JOBS = {
     "icon_delete": _plated(NEU, d_delete),
     "icon_ungarrison": _plated(BLU, d_ungarrison),
     "icon_hold": _plated(BLU, d_hold),
+    "icon_patrol": _plated(BLU, d_patrol), "icon_move": _plated(NEU, d_move), "icon_aggressive": _plated(NEU, d_aggressive), "icon_defend": _plated(BLU, d_defend), "icon_passive": _plated(NEU, d_passive),
     "icon_loom": _plated(ECO, d_loom),
     "icon_wheelbarrow": _plated(ECO, d_wheelbarrow),
     "icon_plow": _plated(ECO, d_plow),

@@ -1,0 +1,25 @@
+# Wikingertor im Wald: anrückende Feinde lösen den Hinterhalt aus
+wait 5
+skirmish 2 1 1 0 3 5
+wait 5
+age 2
+weather clear
+waldtor
+near 0 -1
+zoom 17
+wait 40
+expect count berserker = 0
+spawn legionary 1 6 -1.5 -5
+wait 5
+sim 45
+wait 20
+expect count berserker > 5
+shot build/tmp/s/h1.png
+wait 3
+sim 60
+wait 20
+shot build/tmp/s/h2.png
+wait 3
+sim 1400
+wait 5
+expect count berserker = 0

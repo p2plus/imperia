@@ -1,0 +1,36 @@
+# Rom setzt über die Oberfläche ein Kastell auf das Brückenende
+wait 5
+skirmish 1 2 1 0 5 21
+wait 5
+give 3000 3000 3000 3000
+age 2
+weather clear
+river
+near 3 1
+raise bridge -1 0
+raise bridge 1 0
+raise bridge 3 0
+spawn villager 0 4 -5 -1
+zoom 22
+wait 60
+dunit villager
+wait 20
+ui Bauen: Militär
+wait 5
+ui Brückenkastell
+wait 5
+ground 0 1 9
+wait 8
+shot build/tmp/s/c1.png
+wait 3
+ground 0 1 0
+wait 10
+sim 900
+wait 30
+expect count bridgefort = 1
+spawn spearman 1 5 -9 0
+wait 5
+sim 60
+wait 20
+shot build/tmp/s/c2.png
+wait 3

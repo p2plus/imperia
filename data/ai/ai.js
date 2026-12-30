@@ -233,7 +233,7 @@ ai((me, cmd) => {
   // ---- Held ----
   const hero = me.units.find(u => u.hero);
   if (hero) { m.heroT = now;
-    if (hero.ready) { const hurt = me.units.filter(u => u.hp < 0.65 && dist(u, hero) < hero.healRange); if (hurt.length >= 4 || hero.hp < 0.4) { if (cmd.ability(hero.id)) cmd.log("Heilruf", hurt.length); } }
+    if (hero.ready) { const hurt = me.units.filter(u => u.hp < 0.5 && dist(u, hero) < hero.healRange); if (hurt.length >= 6 || hero.hp < 0.3) { if (cmd.ability(hero.id)) cmd.log("Heilruf", hurt.length); } }
     if (L.micro && hero.hp < 0.3 && hero.job !== "move" && dist(hero, home) > 10) cmd.move(hero.id, home.x, home.y); }
   else if (heroWish) {
     if (m.pick === undefined || m.fell !== m.heroT) { m.pick = Math.floor(cmd.random() * 4); m.fell = m.heroT; }     // jede Partie, und nach jedem Tod, eine neue Wahl

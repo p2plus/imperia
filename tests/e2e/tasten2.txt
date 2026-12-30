@@ -1,0 +1,41 @@
+# Tastenbelegung 2: Felder zeigen die richtigen Tasten und reagieren darauf
+wait 5
+scheme 2
+skirmish 1 2 1 0 0 21
+wait 5
+give 3000 3000 3000 3000
+age 3
+weather clear
+clear 0 12 13
+raise barracks 5 11
+spawn swordsman 0 5 -2 13
+spawn villager 0 1 0 15
+near 3 12
+zoom 15
+wait 20
+unit barracks
+wait 5
+shot build/tmp/s/t2a.png
+wait 3
+unit swordsman
+wait 5
+shot build/tmp/s/t2b.png
+wait 3
+tap P
+wait 3
+ground 8 14 0
+wait 8
+expect order patrol > 0
+tap S
+wait 8
+expect order patrol = 0
+key esc
+wait 3
+unit villager
+wait 5
+shot build/tmp/s/t2c.png
+wait 3
+tap V
+wait 8
+shot build/tmp/s/t2d.png
+wait 3

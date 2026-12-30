@@ -1,4 +1,4 @@
-faction("viking", { name: "Wikinger", adjective: "Nordmänner", motto: "Masse, Tempo, Beute",
+faction("viking", { order: 2, name: "Wikinger", adjective: "Nordmänner", motto: "Masse, Tempo, Beute",
   desc: "Viele, schnell und billig. Der Norden lebt vom Überfall: Jeder besiegte Feind bringt Gold. Wer stehen bleibt, verliert.",
   strong: ["Spähtürme warnen früh", "Billige, schnell ausgebildete Infanterie", "Beute: Gold für jeden Sieg", "Fußvolk steckt Gebäude in Brand", "Axtwerfer brauchen kein Gold", "Wehrhafte Dorfbewohner, schneller Holzschlag", "Hinterhalt: Palisadentor zwischen Bäumen"],
   weak: ["Nur Palisaden, Schützen nur auf dem Tor", "Keine Katapulte", "Schwache Gebäude und Türme"],

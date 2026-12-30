@@ -67,6 +67,8 @@ Unter *Einstellungen → Tastenbelegung → Belegung* gibt es drei Vorlagen. Dan
 | Kamera | WASD | Pfeiltasten, Bildschirmrand | Pfeiltasten, Bildschirmrand |
 | Untätige Dorfbewohner, ganzes Heer | . und Z | . und F2 | F1 und F2 |
 | Pause | P | F3 | F3 |
+| Letztes Ereignis, Dorfzentrum | Leertaste, C | Leertaste, H | Leertaste, Rücktaste |
+| Abreißen, Entlassen | Rücktaste | Rücktaste | Entf (MacBook: fn + Rücktaste) |
 
 ## Karten und Brücken
 

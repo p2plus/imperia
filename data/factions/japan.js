@@ -1,4 +1,4 @@
-faction("japan", { name: "Japaner", adjective: "Shōgunat", motto: "Wenige, aber die Besten",
+faction("japan", { order: 0, name: "Japaner", adjective: "Shōgunat", motto: "Wenige, aber die Besten",
   desc: "Teure Meister statt großer Masse. Ihre Bögen reichen am weitesten, ihre Reiter schießen aus dem Galopp. Jeder Verlust schmerzt.",
   strong: ["Leuchtfeuer rufen die Truppen herbei", "Stärkste Einzelkämpfer", "Größte Bogenreichweite", "Reitende Bogenschützen (Yabusame)", "Shinobi: unsichtbar bis zum ersten Hieb", "Ertragreiche Felder"],
   weak: ["Teure Truppen, kleines Heer", "Dünne Gebäude, schwache Belagerung"],
@@ -8,7 +8,7 @@ faction("japan", { name: "Japaner", adjective: "Shōgunat", motto: "Wenige, aber
   costs: { infantry: 1.08, archer: 1.05, siege: 1.1 },
   effects: [
     { stat: "gather.farm", sel: "villager", mul: 1.15 }, { stat: "gather.food", sel: "villager", mul: 1.12 },
-    { stat: "attack", sel: "infantry", add: 1 }, { stat: "hp", sel: "infantry", mul: 1.18 },
-    { stat: "attack", sel: "archer", add: 1 }, { stat: "range", sel: "archer", add: 0.75 },
+    { stat: "attack", sel: "infantry", add: 1 }, { stat: "hp", sel: "infantry", mul: 1.08 },
+    { stat: "attack", sel: "archer", add: 1 }, { stat: "range", sel: "archer", add: 0.5 },
     { stat: "hp", sel: "building", mul: 0.95 },
   ] });

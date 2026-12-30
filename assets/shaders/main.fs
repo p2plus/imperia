@@ -1,6 +1,6 @@
 in vec3 vWorld; in vec3 vLocal; in vec3 vNormal; in vec4 vColor; flat in float vKind; in float vTeam; flat in vec3 vTeamCol; flat in float vMark; flat in float vOpacity; flat in float vSeed;
 uniform sampler2D uShadow; uniform sampler2D uFow; uniform sampler2D uRefl; uniform mat4 uLightVP; uniform vec3 uEye; uniform vec2 uMap; uniform vec2 uRes;
-uniform float uWet; uniform float uSnow; uniform float uWater; uniform float uClip; uniform float uIcon; uniform float uShadowOn; uniform float uHaze; uniform float uReflOn; uniform float uDetail; uniform float uXray;
+uniform float uWet; uniform float uSnow; uniform float uWater; uniform float uClip; uniform float uIcon; uniform float uShadowOn; uniform float uHaze; uniform float uReflOn; uniform float uDetail; uniform float uXray; uniform vec3 uGrass;
 out vec4 fragColor;
 // Bump aus prozeduraler Höhe: ersetzt Normal-Map-Dateien
 vec3 bump(vec3 P, vec3 N, float h, float k){ vec3 x=dFdx(P), y=dFdy(P), a=cross(y,N), b=cross(N,x); float d=dot(x,a); vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b); return normalize(abs(d)*N-k*g+N*1e-9); }
@@ -34,15 +34,18 @@ void main(){
   else if(k==13){ float g=fbm(q*8.); alb*=.7+.6*g; h=g; bk=.05; rough=.97; }
   else if(k==14){ N=vec3(0.,1.,0.); G=N; alb*=mix(.70,1.45,clamp(q.y/.42,0.,1.))*(.85+.3*vSeed); rough=1.; sss=.5; ao=1.; }   // Halme: Licht vom Boden, unten dunkel
   else if(k==20){ // Gelände: Vertexfarbe + mehrskaliges Rauschen, Alpha = Grasanteil
-    vec3 w=vWorld; float a=fbm(vec3(w.xz*.55,1.)), b=noise(vec3(w.xz*4.2,2.)), c=noise(vec3(w.x*17.,3.,w.z*17.)), g=vColor.a; ao=1.; alb=mix(vec3(dot(alb,vec3(.3,.59,.11))),alb,.88)*.95;
+    vec3 w=vWorld; float a=fbm(vec3(w.xz*.55,1.)), b=noise(vec3(w.xz*4.2,2.)), c=noise(vec3(w.x*17.,3.,w.z*17.)), g=vColor.a; ao=1.;
+    // Gras und Boden getrennt: an den Rändern greifen Büschel und Erde scharf ineinander, statt zu verlaufen
+    float g0=min(g,.92); vec3 soil=clamp((vColor.rgb-g0*uGrass)/(1.-g0),vec3(.12),vec3(.9)); float g1=smoothstep(.38,.62,g+(b-.5)*.55+(c-.5)*.22*fd); g1=mix(g,g1,.85); alb=pow(mix(mix(soil,vColor.rgb,smoothstep(.80,.92,g)),uGrass,g1),vec3(2.2)); g=g1;
+    float big=fbm(vec3(w.xz*.085,7.)), rim=g*(1.-g)*4.; alb*=mix(1.,.78,rim*fd); alb=mix(vec3(dot(alb,vec3(.3,.59,.11))),alb,.92)*.95; alb*=mix(vec3(1.),mix(vec3(.74,.90,.80),vec3(1.22,1.10,.84),smoothstep(.30,.70,big)),g*.85+.15);
     alb*=.66+.38*a+.24*b*mix(.7,1.,g)+.22*c*fd; alb=mix(alb,alb*vec3(1.22,1.10,.62),g*smoothstep(.5,.75,a)*.55); h=b*.6+c*.25; bk=.026; rough=.95; sss=g*.15;
-    float st=1.-smoothstep(.55,.86,N.y); alb=mix(alb,pow(vec3(.44,.41,.37),vec3(2.2))*(.55+.8*fbm(w*2.6)),st); float lip=smoothstep(uWater+.30,uWater+.02,w.y); alb*=mix(1.,.55,lip); rough=mix(rough,.35,lip); }
+    float st=1.-smoothstep(.55,.86,N.y); float ly=w.y*7.+fbm(vec3(w.xz*.7,5.))*3.2, bed=fract(ly); vec3 rock=pow(mix(vec3(.47,.43,.37),vec3(.38,.36,.35),hash(vec3(floor(ly),2.,5.))),vec3(2.2))*(.55+.8*fbm(w*2.6))*mix(.55,1.,smoothstep(0.,.18,bed)); alb=mix(alb,rock,st); h=mix(h,bed*.7+b*.4,st); bk=mix(bk,.07,st); float lip=smoothstep(uWater+.30,uWater+.02,w.y); alb*=mix(1.,.55,lip); rough=mix(rough,.35,lip); }
   if(k==21){ // Wasser: planare Reflexion, Fresnel, Schaum
     vec2 p=vWorld.xz; float t=uTime; vec2 d=vec2(noise(vec3(p*1.7+t*.25,t*.35))-.5,noise(vec3(p*1.7-t*.22+9.,t*.33))-.5)+.45*vec2(noise(vec3(p*5.3-t*.5,t*.8))-.5,noise(vec3(p*5.3+t*.45,t*.7+4.))-.5);
     d*=1.+uWet; vec3 n=normalize(vec3(d.x*.34,1.,d.y*.34)); float F=.03+.97*pow(1.-max(dot(n,V),0.),5.); vec3 R=reflect(-V,n); R.y=abs(R.y); vec3 rf=sky(R,1.);
     if(uReflOn>.5){ vec2 s=gl_FragCoord.xy/uRes; vec4 r=texture(uRefl,clamp(vec2(s.x,s.y)+d*.045,.002,.998)); rf=mix(rf,r.rgb,r.a); }
-    float dep=vColor.a, sh=shadow(vWorld,vec3(0,1,0)); vec3 deep=mix(vec3(.030,.135,.150),vec3(.012,.055,.095),dep); deep=mix(deep,vec3(.05,.09,.10),uCloud*.4); vec3 c=deep*(.55+.75*sh*max(L.y,0.)); c=mix(c,rf,clamp(F*1.5+.10,0.,.85));
-    c+=uSunCol*ggx(max(dot(n,normalize(L+V)),0.),.13)*.10*sh; float fo=smoothstep(.22,.0,dep+(noise(vec3(p*3.5,t*.6))-.5)*.30+.06*sin(t*1.4+dep*24.)); c=mix(c,vec3(.75,.8,.8)*(.45+.55*sh),fo*.55); if(uSnow>.5) c=mix(c,vec3(.55,.66,.74)*(.5+.5*sh),smoothstep(.30,.05,dep)*.7);
+    float dep=vColor.a, sh=shadow(vWorld,vec3(0,1,0)); vec3 deep=mix(vec3(.060,.235,.215),vec3(.012,.070,.115),smoothstep(0.,.62,dep)); deep=mix(deep,vec3(.05,.09,.10),uCloud*.4); vec3 c=deep*(.55+.75*sh*max(L.y,0.)); c=mix(c,rf,clamp(F*1.5+.10,0.,.85));
+    c+=uSunCol*ggx(max(dot(n,normalize(L+V)),0.),.13)*.10*sh; float fo=smoothstep(.22,.0,dep+(noise(vec3(p*3.5,t*.6))-.5)*.30+.06*sin(t*1.4+dep*24.)); c=mix(c,vec3(.75,.8,.8)*(.45+.55*sh),fo*.55); { float wv=dep*15.+t*.55+noise(vec3(p*.6,t*.08))*2.4, ln=smoothstep(.82,.97,sin(wv)*.5+.5)*smoothstep(.42,.05,dep)*smoothstep(.30,.62,noise(vec3(p*2.6,t*.3))); c=mix(c,vec3(.80,.87,.86)*(.45+.55*sh),ln*.55); }   // Wellenkämme laufen auf das Ufer zu if(uSnow>.5) c=mix(c,vec3(.55,.66,.74)*(.5+.5*sh),smoothstep(.30,.05,dep)*.7);
     float vis=texture(uFow,p/uMap).r; c=mix(vec3(.010,.013,.018),c,smoothstep(.02,1.,vis)); fragColor=vec4(c,mix(.62,.97,smoothstep(0.,.5,dep))); return; }
   if(uSnow>.01 && uIcon<.5 && k!=6 && k!=10){ float s=smoothstep(.45,.75,N.y+(noise(vWorld*3.)-.5)*.35)*uSnow; if(vTeam>.5) s*=.25; if(k==20) s*=smoothstep(uWater+.05,uWater+.4,vWorld.y)*mix(.12,.93,smoothstep(.1,.9,vColor.a)); alb=mix(alb,vec3(.80,.85,.92)*(.88+.12*n1),s); metal*=1.-s; rough=mix(rough,.7,s); }
   if(bk>0.&&fd>.01) N=bump(vWorld,N,h,bk*fd);

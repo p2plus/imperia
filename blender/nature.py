@@ -149,7 +149,7 @@ def flower_a(name):
 
 
 BLOOM = [Mat("BloomW", "#f3efe2", PLAIN), Mat("BloomV", "#8a6fd0", PLAIN), Mat("BloomR", "#d8473a", PLAIN)]
-FERN = Mat("Fern", "#4f7a35", LEAF)
+FERN = Mat("Fern", "#6f9a48", LEAF)
 MOSS = Mat("Moss", "#6f8a3c", LEAF)
 LITTER = Mat("Litter", "#8a6233", PLAIN)
 

@@ -12,3 +12,9 @@
 - **Die KI wägt ab.** Sie merkt sich gesehene Truppen, vergleicht Kampfkraft und wird mit der Wartezeit mutiger, damit keine Partie einfriert. Bei deutlicher Überlegenheit greift sie jederzeit an.
 - **Wetter wirkt im Kern.** Windrichtung und Blitz kommen aus dem Zufallsgenerator der Partie und werden gespeichert, Partien bleiben also reproduzierbar.
 - **Neue Vorkommen statt endloser Vorräte.** So enden lange Partien nicht im Stillstand, und Kundschafter behalten eine Aufgabe.
+
+## Völker, Veteranen und Mauerposten
+
+- **Ungleiche Völker:** Eigene Einheiten allein machten die Völker nicht verschieden genug. Deshalb kann ein Volk jetzt gemeinsame Einheiten und Technologien entbehren (`lacks`), eigene Preise haben (`costs`), Beute machen (`loot`) und Mauern besetzen (`wallPosts`). Alles steht in `data/factions/*.js`, nichts im Programmkern.
+- **Veteranen:** Drei Ränge wie in Command & Conquer. Sie belohnen, Truppen am Leben zu lassen, und die Boni bleiben mit 10 % je Stufe klein genug, um kein Spiel allein zu entscheiden.
+- **Mauerposten:** Nur Rom besetzt Mauern und Palisaden, je Stück ein Schütze. Sind mehr geschickt als Platz ist, suchen sie sich selbst das nächste freie Stück.

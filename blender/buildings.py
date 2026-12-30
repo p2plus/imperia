@@ -527,6 +527,10 @@ def palisade(name):
             a = -.375 + i * .25; h = m.rng.uniform(.82, .98); x, y = (a, m.rng.uniform(-.03, .03)) if k == 0 else (m.rng.uniform(-.03, .03), a)
             p.cyl(.105, .1, h - .12, (x, y, (h - .12) / 2), W.tint(m.rng.uniform(.9, 1.1)), seg=7); p.cyl(.1, .01, .18, (x, y, h - .04), LOG_END, seg=7)
     for z in (.3, .62): p.box((1, .1, .05), (0, .09, z), WOOD_DARK); p.box((.1, 1, .05), (.09, 0, z), WOOD_DARK)
+    if f == "roman":        # Wehrgang, nur zu sehen, wenn ein Schütze oben steht
+        q = m.part("post"); q.box((.92, .92, .05), (0, 0, .775), WOOD); q.box((.96, .06, .05), (0, .45, .74), WOOD_DARK); q.box((.96, .06, .05), (0, -.45, .74), WOOD_DARK)
+        for sx in (-1, 1):
+            for sy in (-1, 1): q.cyl(.035, .035, .76, (sx * .42, sy * .42, .38), WOOD_DARK, seg=6)
     return m.finish()
 
 

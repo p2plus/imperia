@@ -1,0 +1,33 @@
+# Rom besetzt Mauern und Palisaden mit Bogenschützen
+wait 5
+skirmish 1 2 1 0 0 21
+wait 5
+give 5000 5000 5000 5000
+age 3
+weather clear
+clear 9 11 14
+sim 3
+raise wall 4 12
+raise wall 5 12
+raise wall 6 12
+raise gate 7 12
+raise palisade 12 12
+raise palisade 13 12
+raise palisade 14 12
+spawn archer 0 6 7 9
+wait 20
+near 9 11
+zoom 13
+wait 70
+unit palisade
+wait 4
+ui Bogenschützen auf die Mauer
+wait 4
+sim 300
+expect inside = 6
+spawn axethrower 1 4 4 18
+spawn berserker 1 4 12 18
+near 9 13
+wait 60
+shot build/tmp/s/mauer.png
+wait 3

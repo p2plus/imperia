@@ -138,6 +138,8 @@ struct World {
   int distTo(const Ent& u, Id target) const;      // Abstand Einheit -> Rand des Ziels, 1/1024 Kachel; INT32_MAX wenn weg
   V2 targetPos(Id target) const;
   Cost costOf(int p, int def) const { return defs->costFor(players[p].faction, def); }   // Preis für dieses Volk
+  int roomOf(const Ent& b) const { return defs->room(players[b.owner].faction, b.def); } uint32_t guardOf(const Ent& b) const { return defs->guard(players[b.owner].faction, b.def); }
+  Id freePost(const Ent& from) const;       // nächster freier Mauerposten in der Nähe, 0 = keiner
   static int veteran(const Ent& e) { return e.kills >= 8 ? 2 : e.kills >= 3 ? 1 : 0; }   // Rang aus besiegten Gegnern: je Stufe +10 % Angriff, 8 % weniger Schaden, Stufe 2 heilt langsam
   bool available(int p, int def) const;           // Volk + Zeitalter
   bool techAvailable(int p, int tech, std::string* why = nullptr) const;

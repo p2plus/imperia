@@ -83,7 +83,7 @@ ai((me, cmd) => {
     for (const h of me.buildings.filter(b => b.done && b.shelter > b.guests && b.hp > 0.3 && !BARRIER.includes(b.type))) { let room = h.shelter - h.guests - vill.filter(v => v.job === "shelter" && v.target === h.id).length; const c = list.filter(v => dist(v, h) < 26).sort((a, b) => dist(a, h) - dist(b, h)).slice(0, Math.max(0, room)); if (c.length) { cmd.shelter(ids(c), h.id); c.forEach(v => busy.add(v.id)); list = list.filter(v => !c.includes(v)); } }
     if (!list.length) return; const e = nearest(foes.filter(f => f.military), list[0]) || { x: me.W / 2, y: me.H / 2 }, dx = home.x - e.x, dy = home.y - e.y, l = Math.hypot(dx, dy) || 1; cmd.move(ids(list), home.x + dx / l * 4.5, home.y + dy / l * 4.5); list.forEach(v => busy.add(v.id)); };
   // Entwarnung: hinaus an die Arbeit, sobald rundum Ruhe ist; Arbeit weit weg vom Kampf läuft die ganze Zeit weiter
-  m.quiet = m.quiet || {}; for (const h of me.buildings) if (h.guests && h.type !== "gate" && h.type !== "palisadegate") { if (near(h, 13)) m.quiet[h.id] = now; else if (now - (m.quiet[h.id] || 0) > 5) cmd.release([h.id]); }
+  m.quiet = m.quiet || {}; for (const h of me.buildings) if (h.guests && !BARRIER.includes(h.type)) { if (near(h, 13)) m.quiet[h.id] = now; else if (now - (m.quiet[h.id] || 0) > 5) cmd.release([h.id]); }
   // Wer an einem umkämpften oder beschossenen Gebäude repariert, lässt es stehen, solange dort Feinde sind
   { const g = vill.filter(v => { if (v.job !== "build") return false; const b = me.buildings.find(x => x.id === v.target); return b && b.done && (near(b, 11) || danger(b)); }); if (g.length) { flee(g); } }
   for (const s of sites) {
@@ -153,7 +153,10 @@ ai((me, cmd) => {
       }
     }
     // Tore besetzen: je drei Bogenschützen
-    if (m.n % 6 === 0) { const bows = mil.filter(u => (u.type === "archer" || u.type === "axethrower") && u.job === "idle" && !u.fighting && dist(u, home) < 30); let spare = bows.length - (threat.length ? 0 : 3); for (const g of me.buildings) if (g.done && g.shelter === 3 && g.guests < 3 && (g.type === "gate" || g.type === "palisadegate") && spare > 0) { const c = bows.sort((a, b) => dist(a, g) - dist(b, g)).splice(0, Math.min(spare, 3 - g.guests)); if (c.length && cmd.shelter(ids(c), g.id)) spare -= c.length; } }
+    if (m.n % 6 === 0) { const bows = mil.filter(u => (u.type === "archer" || u.type === "axethrower") && u.job === "idle" && !u.fighting && dist(u, home) < 30); let spare = bows.length - (threat.length ? 0 : 3); for (const g of me.buildings) if (g.done && g.shelter === 3 && g.guests < 3 && (g.type === "gate" || g.type === "palisadegate") && spare > 0) { const c = bows.sort((a, b) => dist(a, g) - dist(b, g)).splice(0, Math.min(spare, 3 - g.guests)); if (c.length && cmd.shelter(ids(c), g.id)) spare -= c.length; }
+      // Rom stellt auch auf Mauern und Palisaden Schützen, dort, wo der Feind steht, sonst neben den Toren
+      const posts = me.buildings.filter(b => b.done && b.shelter === 1 && BARRIER.includes(b.type)); let up = posts.reduce((k, b) => k + b.guests, 0); const cap = threat.length ? 10 : 4;
+      if (posts.length && spare > 0 && up < cap) { const at = threat[0] || me.buildings.find(b => b.done && (b.type === "gate" || b.type === "palisadegate")) || home; for (const p of posts.filter(b => !b.guests).sort((a, b) => dist(a, at) - dist(b, at))) { if (spare <= 0 || up >= cap || !bows.length) break; const u = bows.sort((a, b) => dist(a, p) - dist(b, p)).shift(); if (cmd.shelter([u.id], p.id)) { spare--; up++; } } } }
   }
   // Brücke: kürzeste Stelle über einen langen Wasserlauf in der Nähe
   if (L.micro && me.age >= 2 && res.wood > 420 && !threat.length && !upWish && !B("bridge").length && now > (m.bridgeAt || 0)) { m.bridgeAt = now + 90; const T = (x, y) => cmd.terrain(x, y), land = t => t && t !== "water" && t !== "mountain", hx = Math.round(home.x), hy = Math.round(home.y); let best = null;

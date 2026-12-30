@@ -82,9 +82,17 @@ Eingabetaste drücken, Code tippen, Eingabetaste. `hilfe` zeigt die Liste im Spi
 
 ## Völker
 
-- **Römer:** Baumeister mit schwerer Infanterie. Bauen 30 % schneller, Mauern und Türme sind stärker. Spezialeinheit *Legionär*, Technologie *Testudo*.
-- **Wikinger:** früher Druck. Holz 20 % schneller, Infanterie mit 16 % mehr Leben. Spezialeinheit *Berserker* heilt sich selbst, *Plünderei* bringt Gold für zerstörte Gebäude.
-- **Japaner:** Präzision und Tempo. Felder und Beeren +5 %, stärkere Bogenschützen. Spezialeinheit *Samurai*, Technologie *Bushido*.
+Jedes Volk spielt sich anders: eigene Truppen, eigene Preise, eigene Lücken.
+
+| | Römer | Wikinger | Japaner |
+|---|---|---|---|
+| Spielweise | Einbauen, dann geschlossen vorrücken | Viele, schnell, ständig auf Raubzug | Wenige Meister, jeder zählt |
+| Nur hier | *Legionär*, *Skorpion* (Pfeilgeschütz), Bogenschützen auf allen Mauern | *Berserker*, *Axtwerfer* (ohne Gold) | *Samurai*, *Yabusame* (reitender Schütze) |
+| Stärken | schwere Rüstung, starke und billige Mauern, Gebäude bessern sich selbst aus, Dorfbewohner bauen 30 % schneller | billige Infanterie, kurze Ausbildung, Gold für jeden besiegten Gegner, Holz 20 % schneller | stärkste Einzelkämpfer, größte Bogenreichweite, ertragreiche Felder |
+| Schwächen | langsames Fußvolk, schwache Reiter und Schützen | schwache Gebäude und Türme | teure Truppen, dünne Gebäude, teure Belagerung |
+| Fehlt | Verbesserungen für Schützen und Reiter | Bogenschützen, Steinmauern, Katapulte, schwere Reiter | Schwertkämpfer, Reiter der übrigen Völker, schwere Rammen, Ballistik |
+
+Fährst du im Menü mit der Maus über ein Volk, stehen Stärken und Schwächen auch dort.
 
 Jedes Volk erforscht im dritten Zeitalter in der Kaserne eine eigene Formation: *Testudo* (Römer, kaum Pfeilschaden), *Schildwall* (Wikinger, ein Drittel weniger Schaden) und *Kranichflügel*, Kakuyoku no jin (Japaner, die Flügel umfassen den Feind, 20 % mehr Angriff). Sie wirken ab fünf Mann. Linie, Kolonne und Keil gibt es ab dem zweiten Zeitalter.
 
@@ -101,6 +109,8 @@ Ab dem zweiten Zeitalter bildet das Dorfzentrum einen Helden aus. Du wählst ein
 ### Befestigung
 
 Steinmauern und Steintore brechen nur Rammen und Katapulte. Palisaden reißt jeder ein, nur Pfeile richten nichts aus. Auf jedem Tor finden drei Bogenschützen Platz: Tor anklicken und *Bogenschützen auf das Tor* wählen, oder Schützen mit Rechtsklick hinschicken. Oben schießen sie zwei Kacheln weiter und sind geschützt, bis das Tor fällt.
+
+**Rom** besetzt zusätzlich jede Mauer, auch hölzerne Palisaden: ein Bogenschütze je Stück. Wähle eine Gruppe Schützen und klicke mit rechts auf die Mauer, dann verteilen sie sich auf die Stücke ringsum.
 
 ### Wetter
 
@@ -120,6 +130,8 @@ Jedes Volk beginnt mit einem Kundschafter. *Erkunden* lässt ihn selbstständig 
 ### Kampf
 
 Speere schlagen Reiter, Reiter schlagen Bogenschützen und Belagerung, Bogenschützen schlagen langsame Infanterie, Schwerter schlagen Speere. Rammen und Katapulte brechen Gebäude. Von oben nach unten richten Angriffe mehr Schaden an.
+
+Kampferprobte Truppen steigen auf: Nach 3 besiegten Gegnern werden sie Veteranen, nach 8 Elite. Jede Stufe bringt 10 % mehr Angriff und 8 % weniger Schaden, Elite heilt sich langsam selbst. Goldene Winkel über der Einheit zeigen den Rang.
 
 ## Eigene Mods
 

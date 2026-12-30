@@ -1,10 +1,42 @@
 wait 5
-watch 4712 3 2 5
+skirmish 1 2 1 0 5 21
 wait 5
+give 3000 3000 3000 3000
+age 2
 weather clear
-sim 16000
-wait 5
-zoom 40
+river
+near 3 1
+spawn villager 0 4 -5 -1
+zoom 26
 wait 60
+dunit villager
+wait 20
+expect selected villager = 4
+ui Bauen: Wirtschaft
+wait 5
+ui Brücke
+wait 5
+expect place = 1
+ground 0 0 9
+wait 2
+down_here
+wait 3
+ground 6 0 9
+wait 5
 shot build/tmp/s/br1.png
+wait 3
+up_here
+wait 8
+expect count bridge > 1
+sim 1600
+wait 20
+shot build/tmp/s/br2.png
+wait 3
+spawn spearman 0 8 -4 -4
+wait 5
+dunit spearman
+wait 20
+ground 11 0 1
+wait 150
+shot build/tmp/s/br3.png
 wait 3

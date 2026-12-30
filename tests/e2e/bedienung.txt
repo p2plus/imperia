@@ -34,7 +34,7 @@ key 49
 wait 3
 ui Bauen: Militär
 wait 5
-ui Mauer
+ui Palisade
 wait 5
 expect place = 1
 ground -5 4.5 9
@@ -47,7 +47,7 @@ shot build/tmp/s/k1.png
 wait 3
 up_here
 wait 8
-expect count wall > 5
+expect count palisade > 5
 key esc
 wait 3
 # Sammelpunkt per Rechtsklick

@@ -61,7 +61,7 @@ uint64_t Defs::signature() const {
   auto b = [&](const void* p, size_t n) { auto c = static_cast<const unsigned char*>(p); for (size_t i = 0; i < n; i++) { h ^= c[i]; h *= 1099511628211ull; } };
   auto s = [&](const std::string& x) { b(x.data(), x.size() + 1); };
   auto f = [&](double x) { b(&x, sizeof x); };
-  for (auto& d : defs) { s(d.id); f(d.hp); f(d.attack); f(d.range); f(d.reload); f(d.armorM); f(d.armorP); f(d.speed); f(d.los); f(d.time); b(d.cost.r, sizeof d.cost.r); f(d.w * 16 + d.h); f(d.heal); f(d.healRange); f(d.market); s(d.trainAtId); s(d.trainAlsoId); s(d.needsId); s(d.boostId); s(d.techId); s(d.armsId); f(d.needsRange); f(d.boostRate); f(d.bridge); for (double g : d.gather) f(g); }
+  for (auto& d : defs) { s(d.id); f(d.hp); f(d.attack); f(d.range); f(d.reload); f(d.armorM); f(d.armorP); f(d.speed); f(d.los); f(d.time); b(d.cost.r, sizeof d.cost.r); f(d.w * 16 + d.h); f(d.heal); f(d.healRange); f(d.shelter); f(d.market); s(d.trainAtId); s(d.trainAlsoId); s(d.needsId); s(d.boostId); s(d.techId); s(d.armsId); f(d.needsRange); f(d.boostRate); f(d.bridge); for (double g : d.gather) f(g); }
   for (auto& t : techs) { s(t.id); f(t.time); b(t.cost.r, sizeof t.cost.r); for (auto& e : t.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
   for (auto& x : factions) { s(x.id); for (auto& e : x.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
   for (auto& w : weathers) { s(w.id); f(w.speed); f(w.farm); f(w.range); f(w.los); }

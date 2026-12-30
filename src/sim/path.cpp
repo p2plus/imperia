@@ -36,6 +36,19 @@ uint32_t World::component(int p, int x, int y) {
   return c[idx(x, y)];
 }
 
+bool World::sealsOff(int p, int tx, int ty, int w, int h) {
+  auto in = [&](int x, int y) { return x >= tx && x < tx + w && y >= ty && y < ty + h; };
+  auto site = [&](int i) { const Ent* o = get(occ[size_t(i)]); return o && o->building && !o->started && def(*o).line && !def(*o).gate && !def(*o).bridge; };   // geplante Mauerstücke zählen schon mit
+  uint32_t my = 0; int s = -1, tiles = 0; for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) if (uint32_t c = component(p, x, y)) { my = c; tiles++; }
+  if (!my) return false;                        // Fläche ist schon gesperrt (Mauer ersetzt Palisade): ändert nichts
+  // größtes Reststück suchen: von jedem freien Nachbarn aus fluten, bis eines (fast) das ganze Gebiet erfasst
+  std::vector<uint8_t> seen(size_t(W) * H, 0); std::vector<int> st; const int need = int(compSize[size_t(p)][my]) - tiles - 40;
+  for (int y = ty - 1; y <= ty + h; y++) for (int x = tx - 1; x <= tx + w; x++) { if (in(x, y) || component(p, x, y) != my || seen[size_t(s = idx(x, y))] || site(s)) continue;
+    int n = 0; seen[size_t(s)] = 1; st.assign(1, s); while (!st.empty()) { int k = st.back(); st.pop_back(); n++; for (int d = 0; d < 4; d++) { int a = k % W + DX[d], b = k / W + DY[d]; if (!inMap(a, b) || in(a, b) || seen[size_t(idx(a, b))] || component(p, a, b) != my || site(idx(a, b))) continue; seen[size_t(idx(a, b))] = 1; st.push_back(idx(a, b)); } }
+    if (n >= need) return false; }
+  return true;
+}
+
 void World::requestPath(Ent& e, Id target, V2 goal, int range) {
   e.pathTarget = target; e.pathGoal = goal; e.pathRange = range;
   if (!e.wantPath) { e.wantPath = true; pathQueue.push_back(e.id); }
@@ -71,6 +84,9 @@ void World::findPath(Ent& e) {
     int m = range / ONE + 1; int x0 = std::max(0, r.x0 / ONE - m), x1 = std::min(W - 1, r.x1 / ONE + m), y0 = std::max(0, r.y0 / ONE - m), y1 = std::min(H - 1, r.y1 / ONE + m);
     for (int y = y0; y <= y1 && !reach; y++) for (int x = x0; x <= x1; x++) if (component(P, x, y) == my && isGoal(x, y)) { reach = true; break; }
   }
+  // Angreifer vor einem abgeriegelten Lager: der Weg darf durch bekannte Feindbauten führen (teuer) und endet am ersten Hindernis
+  const bool breach = !reach && !e.orders.empty() && (e.orders[0].type == Ord::AttackMove || e.orders[0].type == Ord::Attack);
+  auto foeWall = [&](int x, int y) { if (!breach || !inMap(x, y) || passable(x, y, P)) return false; const Ent* o = get(occ[size_t(idx(x, y))]); return o && o->building && hostile(P, o->owner) && (o->seenBy >> P & 1) && !def(*o).bridge; };
   size_t N = size_t(W) * H;
   if (S.g.size() < N) { S.g.assign(N, 0); S.from.assign(N, 0); S.mark.assign(N, 0); S.closed.assign(N, 0); S.stamp = 0; }
   if (++S.stamp == 0) { std::fill(S.mark.begin(), S.mark.end(), 0); std::fill(S.closed.begin(), S.closed.end(), 0); S.stamp = 1; }
@@ -79,7 +95,7 @@ void World::findPath(Ent& e) {
     int a = std::max(dx, dy), b = std::min(dx, dy); return std::max(0, int((int64_t(a) * 10 + int64_t(b) * 4) / ONE) - range * 14 / ONE); };
   auto push = [&](int f, int i) { S.heap.push_back({(uint64_t(uint32_t(f)) << 32) | uint32_t(i), i}); std::push_heap(S.heap.begin(), S.heap.end(), std::greater<>()); };
   int start = idx(sx, sy); S.g[start] = 0; S.from[start] = -1; S.mark[start] = S.stamp; push(h(sx, sy), start);
-  int best = start, bestH = h(sx, sy), found = -1; const int cap = reach ? INT_MAX : 2500;
+  int best = start, bestH = h(sx, sy), found = -1; const int cap = reach || breach ? INT_MAX : 2500;
   while (!S.heap.empty()) {
     int cur = S.heap.front().second; std::pop_heap(S.heap.begin(), S.heap.end(), std::greater<>()); S.heap.pop_back();
     if (S.closed[cur] == S.stamp) continue;
@@ -89,10 +105,10 @@ void World::findPath(Ent& e) {
     if (++expanded > cap) break;
     bool curBlocked = !passable(x, y, P);
     for (int d = 0; d < 8; d++) {
-      int a = x + DX[d], b = y + DY[d]; if (!passable(a, b, P)) continue;
+      int a = x + DX[d], b = y + DY[d], toll = 0; if (!passable(a, b, P)) { if (d >= 4 || !foeWall(a, b)) continue; toll = 80; }
       if (d >= 4 && !curBlocked && (!passable(a, y, P) || !passable(x, b, P))) continue;
       int i = idx(a, b); if (S.closed[i] == S.stamp) continue;
-      int ng = S.g[cur] + (d < 4 ? 10 : 14);
+      int ng = S.g[cur] + (d < 4 ? 10 : 14) + toll;
       if (S.mark[i] != S.stamp || ng < S.g[i]) { S.mark[i] = S.stamp; S.g[i] = ng; S.from[i] = cur; push(ng + h(a, b), i); }
     }
   }
@@ -100,6 +116,7 @@ void World::findPath(Ent& e) {
   if (found < 0) { e.pathPartial = true; found = best; }
   std::vector<V2> raw; for (int i = found; i >= 0 && i != start; i = S.from[i]) raw.push_back(centre(i % W, i / W));
   std::reverse(raw.begin(), raw.end());
+  if (breach && !e.pathPartial) { e.pathPartial = true; for (size_t i = 0; i < raw.size(); i++) if (!passable(raw[i].x / ONE, raw[i].y / ONE, P)) { raw.resize(i); break; } }
   if (raw.empty()) return;
   if (exact && !e.pathPartial && range < 740) raw.back() = e.pathGoal;
   V2 a = e.pos; size_t k = 0;

@@ -45,6 +45,8 @@ ai((me, cmd) => {
   const eco = vill.concat(me.buildings.filter(b => b.type !== "wall" && b.type !== "palisade"));
   for (const e of foes) if (e.military && eco.some(v => dist(v, e) < 9)) { const guard = mil.filter(u => dist(u, e) < 9).length, pack = foes.filter(o => o.military && dist(o, e) < 6).length; if (guard >= pack * 1.3) continue; const h = m.hot.find(k => dist(k, e) < 5); if (h) { h.t = now; h.x = e.x; h.y = e.y; } else if (m.hot.length < 10) m.hot.push({ x: Math.round(e.x), y: Math.round(e.y), t: now }); }
   const forts = me.enemies.filter(e => e.building && ["tower", "castle", "towncenter"].includes(e.type));
+  const near = (p, r) => foes.some(e => e.military && dist(e, p) < r);
+  m.hit = m.hit || {}; for (const b of me.buildings) if (b.attacked) m.hit[b.id] = now; for (const k in m.hit) if (now - m.hit[k] > 60) delete m.hit[k];
   const danger = p => m.hot.some(h => dist(h, p) < 9) || forts.some(f => dist(f, p) < 11);
 
   // ---- Reserven: für Aufstieg sparen ----
@@ -60,12 +62,21 @@ ai((me, cmd) => {
   const take = c => { for (const r in c) spend[r] -= c[r]; };
 
   // ---- Bauen ----
-  const busy = new Set(), workers = (p, n) => { const f = vill.filter(v => !busy.has(v.id) && v.job !== "build").sort((a, b) => (dist(a, p) + (a.job === "idle" ? -6 : 0) + (a.carry > 5 ? 3 : 0)) - (dist(b, p) + (b.job === "idle" ? -6 : 0) + (b.carry > 5 ? 3 : 0))).slice(0, n); f.forEach(v => busy.add(v.id)); return f; };
+  const busy = new Set(), workers = (p, n) => { const f = vill.filter(v => !busy.has(v.id) && !["build", "inside", "shelter"].includes(v.job)).sort((a, b) => (dist(a, p) + (a.job === "idle" ? -6 : 0) + (a.carry > 5 ? 3 : 0)) - (dist(b, p) + (b.job === "idle" ? -6 : 0) + (b.carry > 5 ? 3 : 0))).slice(0, n); f.forEach(v => busy.add(v.id)); return f; };
   const sites = me.buildings.filter(b => !b.done);
+  // Zuflucht: die dem Feind abgewandte Seite des Dorfzentrums; alle gemeinsam, damit jeder einen eigenen Platz bekommt
+  const flee = list => { list = list.filter(v => v.job !== "move" && v.job !== "shelter" && v.job !== "inside"); if (!list.length) return;
+    // zuerst in ein Gebäude (Dorfzentrum, Festung, Turm), das näher liegt als der Feind; nur wer keinen Platz findet, läuft
+    for (const h of me.buildings.filter(b => b.done && b.shelter > b.guests && b.hp > 0.3)) { let room = h.shelter - h.guests - vill.filter(v => v.job === "shelter" && v.target === h.id).length; const c = list.filter(v => dist(v, h) < 26).sort((a, b) => dist(a, h) - dist(b, h)).slice(0, Math.max(0, room)); if (c.length) { cmd.shelter(ids(c), h.id); c.forEach(v => busy.add(v.id)); list = list.filter(v => !c.includes(v)); } }
+    if (!list.length) return; const e = nearest(foes.filter(f => f.military), list[0]) || { x: me.W / 2, y: me.H / 2 }, dx = home.x - e.x, dy = home.y - e.y, l = Math.hypot(dx, dy) || 1; cmd.move(ids(list), home.x + dx / l * 4.5, home.y + dy / l * 4.5); list.forEach(v => busy.add(v.id)); };
+  // Entwarnung: hinaus an die Arbeit, sobald rundum Ruhe ist; Arbeit weit weg vom Kampf läuft die ganze Zeit weiter
+  m.quiet = m.quiet || {}; for (const h of me.buildings) if (h.guests) { if (near(h, 13)) m.quiet[h.id] = now; else if (now - (m.quiet[h.id] || 0) > 5) cmd.release([h.id]); }
+  // Wer an einem umkämpften oder beschossenen Gebäude repariert, lässt es stehen, solange dort Feinde sind
+  { const g = vill.filter(v => { if (v.job !== "build") return false; const b = me.buildings.find(x => x.id === v.target); return b && b.done && (near(b, 11) || danger(b)); }); if (g.length) { flee(g); } }
   for (const s of sites) {
     const crew = vill.filter(v => v.job === "build" && v.target === s.id);
     if (danger(s)) {        // unter Beschuss baut niemand weiter: Trupp abziehen, hoffnungslose Baustellen aufgeben (Rohstoffe zurück)
-      if (crew.length && dist(s, home) > 5) { cmd.move(ids(crew), home.x + 3, home.y + 3); crew.forEach(v => busy.add(v.id)); }
+      if (crew.length && dist(s, home) > 5) flee(crew);
       if (s.type !== "towncenter" && dist(s, home) > 12 && m.hot.some(h => dist(h, s) < 5)) { cmd.remove(s.id); m.bad[s.type] = now + 40; }
       continue; }
     const on = vill.filter(v => v.job === "build" && v.target === s.id).length, want = s.type === "towncenter" ? 5 : s.w >= 3 && s.type !== "farm" ? 3 : 1; if (on < want) { const w = workers(s, want - on); if (w.length) cmd.work(ids(w), s.id); } }
@@ -120,7 +131,7 @@ ai((me, cmd) => {
     for (let y = hy - 24; y <= hy + 24; y += 2) for (let x = hx - 24; x <= hx + 24; x += 2) for (const v of [false, true]) { const at = (a, b) => v ? T(x + b, y + a) : T(x + a, y + b); if (at(0, 0) !== "water" || !land(at(-1, 0)) || !land(at(-1, 1))) continue; let len = 1; while (len < 9 && at(len, 0) === "water") len++; if (len > 7 || !land(at(len, 0)) || !land(at(len, 1))) continue; let long = true; for (const s of [-1, 1]) for (let k = 2; k < 8; k += 2) { let wet = false; for (let a = -4; a < len + 4; a++) if (at(a, s * k) === "water") { wet = true; break; } if (!wet) long = false; } if (!long || danger({ x, y })) continue; const d = dist({ x, y }, home) + len * 2; if (!best || d < best.d) best = { x, y, v, len, d }; }
     if (best) { const c = workers(best, 3); if (c.length) { for (let a = -1, n = 0; a < best.len; a += 2, n++) cmd.build("bridge", best.v ? best.x : best.x + a, best.v ? best.y + a : best.y, ids(c), false, n > 0); take({ wood: 30 * Math.ceil((best.len + 1) / 2) }); cmd.log("Brücke", best.x, best.y, best.len); } } }
   // Reparieren, wo keine Gefahr droht
-  if (m.n % 6 === 0) { const b = me.buildings.find(x => x.done && x.hp < 0.75 && x.type !== "wall" && x.type !== "palisade" && x.type !== "farm" && !danger(x)); if (b && !vill.some(v => v.job === "build" && v.target === b.id) && res.wood > 60) cmd.work(ids(workers(b, 2)), b.id); }
+  if (m.n % 6 === 0 && !threat.length) { const b = me.buildings.find(x => x.done && x.hp < 0.75 && !m.hit[x.id] && !near(x, 16) && x.type !== "wall" && x.type !== "palisade" && x.type !== "farm" && !danger(x)); if (b && !vill.some(v => v.job === "build" && v.target === b.id) && res.wood > 60) cmd.work(ids(workers(b, 2)), b.id); }
 
   // ---- Dorfbewohner ----
   for (const t of tcs) if (civ + t.items.filter(i => i === "villager").length < target && t.items.length < (vill.length > 12 ? 2 : 1) && spend.food >= 50 && !(keep.food && vill.length > 24)) { if (cmd.train("villager", [t.id])) spend.food -= 50; }
@@ -151,11 +162,11 @@ ai((me, cmd) => {
   const strong = mil.filter(u => dist(u, home) < 25).length, raid = threat.filter(e => e.type !== "ram" && e.type !== "catapult");
   if (raid.length) m.alarm = now;
   if (raid.length > strong * 0.8 && raid.length < civ && me.techs.conscription === 2) {
-    const need = Math.min(Math.ceil(raid.length * 1.6) - strong - militia.length, Math.floor(vill.length * 0.6)), e = nearest(raid, home);
+    const need = Math.min(Math.floor(res.wood / 10), Math.ceil(raid.length * 1.6) - strong - militia.length, Math.floor(vill.length * 0.6)), e = nearest(raid, home);
     if (need > 0) { const c = vill.filter(v => dist(v, e) < 24 && v.hp > 0.5).sort((a, b) => dist(a, e) - dist(b, e)).slice(0, need); if (c.length) { cmd.arm(ids(c)); c.forEach(v => busy.add(v.id)); cmd.log("Miliz", c.length); } }
   }
   if (militia.length) { const e = raid.length ? nearest(raid, militia[0]) : null; if (e) { const f = militia.filter(u => !u.fighting); if (f.length && m.n % 2 === 0) cmd.attackMove(ids(f), e.x, e.y); } else if (now - (m.alarm || 0) > 12) { const stay = mil.length < 6 && now - m.alarm < 60 ? 4 : 0; if (militia.length > stay) cmd.disarm(ids(militia.slice(stay))); } }   // Gefahr vorbei: zurück an die Arbeit, bei schwachem Heer bleibt kurz eine Wache
-  if (tcs.length) for (const v of vill) if (!busy.has(v.id) && dist(v, home) > 6 && v.job !== "move" && (v.attacked || (L.micro && danger(v))) && foes.some(e => e.military && dist(e, v) < (L.micro ? 7 : 4))) { cmd.move(v.id, home.x + 3, home.y + 3); busy.add(v.id); }
+  if (tcs.length) flee(vill.filter(v => !busy.has(v.id) && dist(v, home) > 6 && (v.attacked || (L.micro && danger(v))) && near(v, L.micro ? 7 : 4)));
 
   // ---- Forschung ----
   if (goal) { const c = cmd.cost(goal); let have = true; for (const r in c) if (spend[r] < c[r]) have = false; if (have && cmd.research(goal)) { for (const r in c) keep[r] -= c[r]; take(c); m.techAt = now + (me.age === 1 ? 30 : 14); } }
@@ -187,13 +198,21 @@ ai((me, cmd) => {
   if (m.raid) { const g = mil.filter(u => m.raid.ids.includes(u.id)), near = g.length ? foes.filter(e => e.military && dist(e, g[0]) < 8).length : 0; if (g.length < 2 || now > m.raid.end || near > g.length || threat.length > 3) { if (g.length) cmd.move(ids(g), rally.x, rally.y); m.raid = null; m.raidAt = now + 130; } else if (m.n % 3 === 0) { const t = foes.filter(e => e.type === "villager" && dist(e, g[0]) < 9)[0], idle = g.filter(u => !u.fighting); if (t) cmd.attack(ids(g.filter(u => u.target !== t.id)), t.id); else if (idle.length) cmd.attackMove(ids(idle), m.raid.x, m.raid.y); } }
   else if (L.micro && me.age >= 2 && now > me.peace && now > (m.raidAt || L.firstAttack) && !threat.length && m.state === "build") { const cav = mil.filter(u => u.type === "cavalry" && u.hp > 0.6 && u.id !== m.scout); if (cav.length >= 3) { const soft = known.filter(e => ["lumbercamp", "mine", "quarry", "mill", "farmstead", "farm"].includes(e.type) && !forts.some(f => f.type !== "towncenter" && dist(f, e) < 9)); const t = nearest(soft, home); if (t) { m.raid = { ids: ids(cav.slice(0, 7)), x: t.x, y: t.y, end: now + 75 }; cmd.move(m.raid.ids, t.x, t.y); cmd.log("Überfall", t.type); } } }
   const away = m.raid ? m.raid.ids : [];
+  if (m.recall) m.recall.ids = m.recall.ids.filter(i => mil.some(u => u.id === i));
+  const flying = m.recall ? m.recall.ids : [];
   const army = mil.filter(u => u.id !== m.scout && !away.includes(u.id)), pop = army.length;
   const goAll = (list, p) => { const f = list.filter(u => !u.fighting); if (f.length) cmd.attackMove(ids(f), p.x, p.y); };
-  if (threat.length && !(m.state === "attack" && threat.length < 4)) {
-    const e = nearest(threat, home), near = m.state === "attack" ? army.filter(u => dist(u, home) < 30) : army; if (m.n % 2 === 0) goAll(near, e); if (m.state === "attack" && threat.length > pop) { m.state = "build"; m.lastAttack = now; }
+  // Das eigene Dorf geht vor: reichen die Verteidiger nicht, eilt so viel vom Angriffsheer heim wie nötig (die Nächsten zuerst)
+  if (threat.length) {
+    const e = nearest(threat, home), guard = army.filter(u => !flying.includes(u.id) && dist(u, e) < 24), far = army.filter(u => !guard.includes(u) && !flying.includes(u.id)).sort((a, b) => dist(a, e) - dist(b, e));
+    const lack = Math.ceil(threat.length * 1.5) + 1 - guard.length - militia.length - flying.length;
+    if (lack > 0 && far.length && (threat.length > 1 || core.some(b => b.attacked))) { const go = far.slice(0, far.length - lack < 6 ? far.length : lack); m.recall = { ids: flying.concat(ids(go)), t: now }; if (go.length === far.length && m.state === "attack") { m.state = "build"; m.lastAttack = now - L.gap * 0.6; m.flank = null; } cmd.log("Rückruf", go.length, "gegen", threat.length); }
+    const back = m.recall ? army.filter(u => m.recall.ids.includes(u.id)) : []; if (m.recall) m.recall.t = now;
+    const run = back.filter(u => dist(u, e) > 16 && (u.job !== "move" || m.n % 8 === 0)); if (run.length) cmd.move(ids(run), e.x, e.y);
+    if (m.n % 2 === 0) goAll(guard.concat(back.filter(u => dist(u, e) <= 16)), e);
     if (pop < threat.length && threat.length <= 4 && me.age === 1) cmd.attack(ids(vill.filter(v => dist(v, e) < 7).slice(0, 5)), e.id);
-    return;
-  }
+    if (m.state !== "attack") return;
+  } else if (m.recall && now - m.recall.t > 8) m.recall = null;
   const size = Math.round((me.age === 1 ? 7 : me.age === 2 ? 13 : 22) * L.wave) + Math.min(14, m.wave * 2), full = me.pop > me.popLimit - 8;
   const aim = () => { // bekanntes Gebäude des nächstgelegenen Rivalen, Militär zuerst wenn nah beieinander
     if (known.length) { let own = m.foe; if (!known.some(e => e.owner === own)) { own = nearest(known, home).owner; m.foe = own; } const k = known.filter(e => e.owner === own), c = army.length ? army[army.length >> 1] : home; return nearest(k, c); }
@@ -213,7 +232,7 @@ ai((me, cmd) => {
     // Zangenangriff: ein Drittel des Heeres umgeht das Ziel und fällt ihm in die Seite
     if (m.split && m.n % 3 === 0) { const t = aim(), f = army.filter(u => u.type !== "ram" && u.type !== "catapult"); if (t && f.length > 9 && dist(f[0], t) > 24) { const dx = t.x - f[0].x, dy = t.y - f[0].y, l = Math.hypot(dx, dy), s = m.wave % 2 ? 1 : -1, c = v => Math.max(4, Math.min(me.W - 5, v)); const g = f.filter((u, i) => i % 3 === 0); m.flank = { ids: ids(g), x: c(t.x - dx / l * 5 - dy / l * 16 * s), y: c(t.y - dy / l * 5 + dx / l * 16 * s), end: now + 55 }; cmd.move(m.flank.ids, m.flank.x, m.flank.y, 0); cmd.log("Zange", g.length); } if (t) m.split = false; }
     if (m.flank) { const g = army.filter(u => m.flank.ids.includes(u.id)); if (!g.length || now > m.flank.end || g.some(u => u.attacked || dist(u, m.flank) < 5)) m.flank = null; }
-    const flank = m.flank ? m.flank.ids : [];
+    const flank = (m.flank ? m.flank.ids : []).concat(m.recall ? m.recall.ids : []), homeGuard = threat.length ? nearest(threat, home) : null; if (homeGuard) for (const u of army) if (dist(u, homeGuard) < 24) flank.push(u.id);
     if (m.n % 3 === 0) { const t = aim(); if (t) { const main = army.filter(u => !flank.includes(u.id)), lead = main.filter(u => u.type !== "ram" && u.type !== "catapult"), sl = main.filter(u => u.type === "ram" || u.type === "catapult");
       const fresh = main.filter(u => dist(u, rally) < 10 && u.job === "idle"); const grp = main.filter(u => !fresh.includes(u)); const go = grp.length > 3 && fresh.length < 5 ? grp : main;
       // Belagerung hält Anschluss: Spitze wartet, wenn sie zu weit voraus ist

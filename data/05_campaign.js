@@ -43,7 +43,7 @@ mission("japan1", { campaign: "japan", title: "Die stillen Felder", seed: 71, si
   victory: "Die Felder stehen in voller Reife. Das Tal lebt.",
   players: [{ faction: "japan", name: "Tomoe Hayashi" }, { faction: "viking", name: "Plünderer", difficulty: 1, peace: 1500 }],
   goals: [{ type: "build", what: "farm", count: 6, text: "Lege 6 Felder an" }, { type: "tech", what: "plow", text: "Erforsche den Pflug" }, { type: "gather", what: "food", count: 1800, text: "Ernte 1800 Nahrung" }],
-  events: [{ at: 5, text: "Tipp: Felder am besten rund um Mühle und Dorfzentrum anlegen." }, { at: 400, text: "Plünderer wollen eure Ernte!", player: 1, units: { spearman: 4 }, attack: true }, { at: 700, text: "Die Plünderer kehren zurück!", player: 1, units: { spearman: 7 }, attack: true }] });
+  events: [{ at: 5, text: "Tipp: Baue zuerst einen Bauernhof und lege die Felder rundherum an. Eine Mühle daneben bringt 15 % mehr Ertrag." }, { at: 400, text: "Plünderer wollen eure Ernte!", player: 1, units: { spearman: 4 }, attack: true }, { at: 700, text: "Die Plünderer kehren zurück!", player: 1, units: { spearman: 7 }, attack: true }] });
 mission("japan2", { campaign: "japan", title: "Pfeile im Nebel", seed: 86, size: 96, climate: 0, weather: "fog",
   briefing: "Dichter Nebel liegt über den Hügeln. Besetze die Anhöhen, denn wer von oben kämpft, trifft härter. Schlage 40 Angreifer zurück.",
   victory: "Als der Nebel sich hebt, steht nur noch dein Banner.",

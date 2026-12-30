@@ -1,6 +1,6 @@
 // IMPERIA – Gebäude. size [Breite, Tiefe] in Kacheln. drop: hier darf abgeliefert werden.
 const RES = ["food", "wood", "gold", "stone"];
-building("towncenter", { name: "Dorfzentrum", desc: "Herz der Siedlung. Bildet Dorfbewohner aus, lagert alles, schießt auf Feinde.", size: [4, 4], age: 2, cost: { wood: 300, stone: 150 }, time: 90,
+building("towncenter", { shelter: 15, name: "Dorfzentrum", desc: "Herz der Siedlung. Bildet Dorfbewohner aus, lagert alles, schießt auf Feinde.", size: [4, 4], age: 2, cost: { wood: 300, stone: 150 }, time: 90,
   hp: 2400, armor: { melee: 2, pierce: 9 }, los: 10, pop: 10, drop: RES, attack: 7, type: "pierce", range: 6.5, reload: 1.3, projectile: "arrow", tags: ["building", "core"] });
 building("house", { name: "Haus", desc: "Erhöht die Bevölkerungsgrenze um 10.", size: [2, 2], age: 1, cost: { wood: 50 }, time: 18, hp: 550, armor: { melee: 0, pierce: 7 }, los: 4, pop: 10, tags: ["building"] });
 building("farmstead", { name: "Bauernhof", desc: "Ohne Bauernhof kein Ackerbau: Felder brauchen einen Hof im Umkreis von 7 Kacheln. Lager für Nahrung, erforscht die Landwirtschaft.", size: [3, 3], age: 1, cost: { wood: 90 }, time: 24, hp: 750, armor: { pierce: 7 }, los: 5, drop: ["food"], tags: ["building", "eco"] });
@@ -14,7 +14,7 @@ building("archery", { name: "Schießstand", desc: "Bildet Bogenschützen aus.", 
 building("stable", { name: "Stall", desc: "Bildet Reiter aus.", size: [3, 3], age: 2, cost: { wood: 150 }, time: 32, hp: 1200, armor: { melee: 1, pierce: 8 }, los: 6, tags: ["building", "core"] });
 building("siegeworks", { name: "Belagerungswerkstatt", desc: "Baut Rammen und Katapulte.", size: [3, 3], age: 2, cost: { wood: 180, gold: 40 }, time: 36, hp: 1300, armor: { melee: 1, pierce: 8 }, los: 6, tags: ["building", "core"] });
 building("smithy", { name: "Schmiede", desc: "Verbessert Waffen und Rüstungen.", size: [3, 3], age: 1, cost: { wood: 130 }, time: 30, hp: 1200, armor: { melee: 1, pierce: 8 }, los: 6, tags: ["building"] });
-building("tower", { name: "Turm", desc: "Schießt auf Feinde in Reichweite.", size: [1, 1], age: 2, cost: { wood: 40, stone: 110 }, time: 34, hp: 900, armor: { melee: 2, pierce: 9 }, los: 10,
+building("tower", { shelter: 5, name: "Turm", desc: "Schießt auf Feinde in Reichweite.", size: [1, 1], age: 2, cost: { wood: 40, stone: 110 }, time: 34, hp: 900, armor: { melee: 2, pierce: 9 }, los: 10,
   attack: 8, type: "pierce", range: 7.5, reload: 1.5, projectile: "arrow", bonus: { cavalry: 2 }, tags: ["building", "tower", "fort"] });
 building("palisade", { name: "Palisade", desc: "Pfahlwand aus Holz. Schnell gebaut, hält nicht lange. Ziehen, um eine Reihe zu bauen.", size: [1, 1], age: 1, cost: { wood: 4 }, time: 4, hp: 260, armor: { melee: 2, pierce: 8 }, los: 2, line: true, tags: ["building", "wall", "fort"] });
 building("palisadegate", { name: "Palisadentor", desc: "Lässt nur eigene Einheiten durch. Kann auf eine eigene Palisade gesetzt werden.", size: [3, 1], age: 1, cost: { wood: 30 }, time: 10, hp: 420, armor: { melee: 2, pierce: 8 }, los: 4, gate: true, tags: ["building", "wall", "fort"] });
@@ -23,5 +23,5 @@ building("wall", { name: "Mauer", desc: "Hält Feinde auf. Ziehen, um eine Reihe
 building("gate", { name: "Tor", desc: "Lässt nur eigene Einheiten durch. Kann auf eine eigene Mauer gesetzt werden.", size: [3, 1], age: 2, requires: "fortification", cost: { stone: 30 }, time: 16, hp: 1100, armor: { melee: 5, pierce: 10 }, los: 4, gate: true, tags: ["building", "wall", "fort"] });
 building("market", { name: "Markt", desc: "Tauscht Rohstoffe gegen Gold. Die Preise folgen Angebot und Nachfrage. Erforscht den Handel.", size: [3, 3], age: 2, cost: { wood: 160 }, time: 30, hp: 1100, armor: { pierce: 7 }, los: 6, market: true, tags: ["building", "eco"] });
 building("temple", { name: "Tempel", desc: "Heilt eigene Einheiten im Umkreis von 7 Kacheln. Erforscht die Heilkunst.", size: [3, 3], age: 2, cost: { wood: 120, stone: 90 }, time: 36, hp: 1300, armor: { melee: 1, pierce: 8 }, los: 8, heal: 2, healRange: 7, tags: ["building"] });
-building("castle", { name: "Festung", desc: "Stärkstes Bauwerk: beschießt Feinde und bildet die Spezialeinheit deines Volkes aus und auf.", size: [4, 4], age: 3, cost: { wood: 200, stone: 420 }, time: 95, hp: 3600, armor: { melee: 4, pierce: 11 }, los: 12, pop: 10,
+building("castle", { shelter: 20, name: "Festung", desc: "Stärkstes Bauwerk: beschießt Feinde und bildet die Spezialeinheit deines Volkes aus und auf.", size: [4, 4], age: 3, cost: { wood: 200, stone: 420 }, time: 95, hp: 3600, armor: { melee: 4, pierce: 11 }, los: 12, pop: 10,
   attack: 13, type: "pierce", range: 8.5, reload: 0.9, projectile: "arrow", bonus: { cavalry: 2 }, tags: ["building", "core", "tower", "fort"] });

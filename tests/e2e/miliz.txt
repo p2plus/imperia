@@ -1,0 +1,70 @@
+wait 5
+skirmish 1 2 1 0 0 11
+wait 5
+give 3000 3000 3000 3000
+weather clear
+tech conscription
+# Dorfbewohner zu den Waffen und zurück
+dunit villager
+wait 20
+expect selected villager = 5
+ui Zu den Waffen
+wait 20
+expect count militia = 5
+expect count villager = 0
+zoom 24
+wait 40
+shot build/tmp/s/mil1.png
+wait 3
+ui An die Arbeit
+wait 20
+expect count militia = 0
+expect count villager = 5
+# Sturmglocke am Dorfzentrum
+key esc
+wait 3
+unit towncenter
+wait 20
+expect selected towncenter = 1
+ui Sturmglocke: zu den Waffen
+wait 20
+expect count militia = 5
+ui Entwarnung: an die Arbeit
+wait 20
+expect count villager = 5
+# Formation wechseln und marschieren
+key esc
+spawn spearman 0 12 5 6
+wait 10
+dunit spearman
+wait 20
+expect selected spearman > 7
+ui Formation: Block
+wait 5
+zoom 34
+wait 40
+ground -8 6 1
+wait 400
+shot build/tmp/s/mil2.png
+wait 3
+ui Formation: Linie
+wait 3
+ui Formation: Kolonne
+wait 3
+ground 8 8 1
+wait 400
+shot build/tmp/s/mil3.png
+wait 3
+# In Deckung und Entwarnung
+key esc
+unit towncenter
+wait 20
+ui Glocke: in Deckung
+wait 300
+expect inside > 3
+shot build/tmp/s/mil4.png
+wait 3
+ui Entwarnung: hinaus
+wait 20
+expect inside = 0
+expect count villager = 5

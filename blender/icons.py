@@ -439,6 +439,10 @@ def d_work(p):        # Hacke und Ähre
     for k in range(4): disc(p, .24 - k * .045, -.3 + k * .09, .05, GOLD_L, 1)
 
 
+def d_shelter(p):     # Glocke
+    poly2(p, [(-.24, -.16), (-.15, -.02), (-.13, .18), (0, .28), (.13, .18), (.15, -.02), (.24, -.16)], GOLD_L, 1); p.box((.54, .12, .06), (0, Y, -.18), GOLD_L); disc(p, 0, -.27, .07, IRON_I, 1); disc(p, 0, .31, .05, IRON_I, 0)
+
+
 def _dots(l):
     return lambda p: [disc(p, x, z, .062, GOLD_L, 1) for x, z in l]
 
@@ -459,7 +463,7 @@ GRN = "#1f4d2a"
 BLU = "#1b2c4c"
 
 JOBS = {
-    "icon_fortify": _plated(NEU, d_fortify), "icon_arm": _plated(MIL, d_arm), "icon_work": _plated(ECO, d_work),
+    "icon_fortify": _plated(NEU, d_fortify), "icon_arm": _plated(MIL, d_arm), "icon_shelter": _plated(ECO, d_shelter), "icon_work": _plated(ECO, d_work),
     **{f"icon_form{i}": _plated(BLU, _dots(l)) for i, l in enumerate(FORM)},
     "icon_food": _plated(ECO, d_food),
     "icon_wood": _plated(GRN, d_wood),

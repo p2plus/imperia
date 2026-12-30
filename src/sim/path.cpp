@@ -43,10 +43,11 @@ bool World::sealsOff(int p, int tx, int ty, int w, int h) {
   uint32_t my = 0; int s = -1, tiles = 0; for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) if (uint32_t c = component(p, x, y)) { my = c; tiles++; }
   if (!my) return false;                        // Fläche ist schon gesperrt (Mauer ersetzt Palisade): ändert nichts
   // größtes Reststück suchen: von jedem freien Nachbarn aus fluten, bis eines (fast) das ganze Gebiet erfasst
-  std::vector<uint8_t> seen(size_t(W) * H, 0); std::vector<int> st; const int need = int(compSize[size_t(p)][my]) - tiles - 700;
+  std::vector<uint8_t> seen(size_t(W) * H, 0); std::vector<int> st; uint8_t mark = 0; const int need = int(compSize[size_t(p)][my]) - tiles - 700;
   for (int y = ty - 1; y <= ty + h; y++) for (int x = tx - 1; x <= tx + w; x++) { if (in(x, y) || component(p, x, y) != my || seen[size_t(s = idx(x, y))] || site(s)) continue;
-    int n = 0; seen[size_t(s)] = 1; st.assign(1, s); while (!st.empty()) { int k = st.back(); st.pop_back(); n++; for (int d = 0; d < 4; d++) { int a = k % W + DX[d], b = k / W + DY[d]; if (!inMap(a, b) || in(a, b) || seen[size_t(idx(a, b))] || component(p, a, b) != my || site(idx(a, b))) continue; seen[size_t(idx(a, b))] = 1; st.push_back(idx(a, b)); } }
-    if (n >= need) return false; }
+    int n = 0; mark++; seen[size_t(s)] = mark; st.assign(1, s); while (!st.empty()) { int k = st.back(); st.pop_back(); n++; for (int d = 0; d < 4; d++) { int a = k % W + DX[d], b = k / W + DY[d]; if (!inMap(a, b) || in(a, b) || seen[size_t(idx(a, b))] || component(p, a, b) != my || site(idx(a, b))) continue; seen[size_t(idx(a, b))] = mark; st.push_back(idx(a, b)); } }
+    if (n >= need) { for (auto& e : ents) if (e.alive && !e.building && !e.inside && e.owner == p && !in(e.cx(), e.cy()) && component(p, e.cx(), e.cy()) == my && seen[size_t(idx(e.cx(), e.cy()))] != mark && !site(idx(e.cx(), e.cy()))) return true;   // niemand bleibt in der Nische zurück
+      return false; } }
   return true;
 }
 
@@ -65,6 +66,15 @@ std::vector<V2> World::route(V2 from, V2 to) const {
     for (int d = 0; d < 8; d++) { int u = x + X[d], v = y + Y[d]; if (!inMap(u, v) || prev[size_t(idx(u, v))] >= 0 || !open(idx(u, v)) || (d > 3 && (!open(idx(u, y)) || !open(idx(x, v))))) continue; prev[size_t(idx(u, v))] = k; q.push_back(idx(u, v)); } }
   if (prev[size_t(a)] < 0) return out; for (int k = a;; k = prev[size_t(k)]) { out.push_back({k % W, k / W}); if (k == b) break; }
   return out;
+}
+
+// Marschweg eines Verbandes: wie route(), aber um Gebäude herum und durch eigene Tore
+std::vector<V2> World::marchPath(int p, V2 from, V2 to) const {
+  std::vector<V2> out; int a = idx(from.x / ONE, from.y / ONE), b = idx(to.x / ONE, to.y / ONE); auto open = [&](int x, int y) { return inMap(x, y) && passable(x, y, p); }; if (!open(a % W, a / W) || !open(b % W, b / W)) return out;
+  std::vector<int> prev(size_t(W) * H, -1), q{b}; prev[size_t(b)] = b;
+  for (size_t h = 0; h < q.size() && prev[size_t(a)] < 0; h++) { int k = q[h], x = k % W, y = k / W; static const int X[8] = {1, -1, 0, 0, 1, 1, -1, -1}, Y[8] = {0, 0, 1, -1, 1, -1, 1, -1};
+    for (int d = 0; d < 8; d++) { int u = x + X[d], v = y + Y[d]; if (!open(u, v) || prev[size_t(idx(u, v))] >= 0 || (d > 3 && (!open(u, y) || !open(x, v)))) continue; prev[size_t(idx(u, v))] = k; q.push_back(idx(u, v)); } }
+  if (prev[size_t(a)] < 0) return out; for (int k = a; k != b; k = prev[size_t(k)]) out.push_back({(k % W) * ONE + ONE / 2, (k / W) * ONE + ONE / 2}); out.push_back(to); return out;
 }
 
 // Ring um das Dorf als kleinster Schnitt: jede freie Kachel kostet ein Mauerstück, Wald, Wasser und Fels sind umsonst.

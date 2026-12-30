@@ -36,7 +36,7 @@ struct Stats {
 struct Bonus { uint32_t tag; int dmg; };
 
 struct Def {                        // Einheit oder Gebäude
-  std::string id, name, desc, icon;
+  std::string id, name, desc, icon, model;            // model: abweichender Modellname (Mods)
   bool isBuilding = false;
   int faction = -1;                 // -1 = alle
   int age = 1, time = 0;            // time in Schritten

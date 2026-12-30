@@ -25,7 +25,7 @@ target_compile_definitions(imperia_headless PRIVATE IMPERIA_DATA="${CMAKE_SOURCE
 
 add_executable(imperia_tests tests/tests.cpp)
 target_link_libraries(imperia_tests imperia_core)
-target_compile_definitions(imperia_tests PRIVATE IMPERIA_DATA="${CMAKE_SOURCE_DIR}/data")
+target_compile_definitions(imperia_tests PRIVATE IMPERIA_DATA="${CMAKE_SOURCE_DIR}/data" IMPERIA_MODS="${CMAKE_SOURCE_DIR}/mods")
 enable_testing()
 add_test(NAME imperia COMMAND imperia_tests)
 

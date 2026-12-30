@@ -1,0 +1,43 @@
+wait 20
+shot build/tmp/s/m1.png
+wait 3
+ui Schnelles Spiel
+wait 5
+expect screen = 1
+shot build/tmp/s/m2.png
+wait 3
+ui Zurück
+wait 5
+expect screen = 0
+ui Kampagne
+wait 5
+expect screen = 2
+shot build/tmp/s/m3.png
+wait 3
+ui Zurück
+wait 5
+ui Einstellungen
+wait 5
+expect screen = 5
+shot build/tmp/s/m4.png
+wait 3
+ui Tastenbelegung
+wait 5
+shot build/tmp/s/m5.png
+wait 3
+ui Zurück
+wait 5
+ui Technologiebaum
+wait 5
+expect screen = 7
+shot build/tmp/s/m6.png
+wait 3
+ui Zurück
+wait 5
+ui Anleitung
+wait 5
+shot build/tmp/s/m7.png
+wait 3
+ui Zurück
+wait 5
+expect screen = 0

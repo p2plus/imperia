@@ -111,11 +111,20 @@ bool World::canPlace(int p, int k, int tx, int ty, bool rot, bool needExplored) 
     if (occ[i]) { const Ent* o = get(occ[i]); if (!(d.gate && o && o->owner == p && o->def == defs->wall)) return false; } }
   return true;
 }
-Id World::nearestNode(int p, int kind, V2 pos, int maxTiles, bool needReach) const {
-  Id best = 0; int64_t bd = int64_t(maxTiles) * ONE * maxTiles * ONE; auto* self = const_cast<World*>(this); uint32_t my = needReach ? self->component(p, pos.x / ONE, pos.y / ONE) : 0;
-  for (size_t i = 0; i < nodes.size(); i++) { const Node& n = nodes[i]; if (!n.alive || nodeKind(n.type) != kind) continue; int64_t d = len2(n.pos - pos); if (d >= bd || !explored(p, n.tx, n.ty)) continue;
+bool World::keepsOpen(int k, int tx, int ty, bool rot) const {
+  const Def& d = defs->defs[k]; if (d.walkable) return true; int w = rot ? d.h : d.w, h = rot ? d.w : d.h; constexpr int M = 12; int x0 = tx - M, y0 = ty - M, bw = w + 2 * M, bh = h + 2 * M;
+  auto open = [&](int x, int y) { return inMap(x, y) && !(block[idx(x, y)] & 3); }; auto in = [&](int x, int y) { return x >= tx && y >= ty && x < tx + w && y < ty + h; };
+  // vorher verbundene Randfelder müssen es nachher auch sein: erst mit freiem, dann mit belegtem Bauplatz fluten
+  std::vector<uint8_t> was(size_t(bw * bh), 0), now = was; std::vector<int> st; auto flood = [&](std::vector<uint8_t>& m, int sx, int sy, bool built) { st.assign(1, (sy - y0) * bw + sx - x0); m[size_t(st[0])] = 1; while (!st.empty()) { int c = st.back(); st.pop_back(); int cx = c % bw, cy = c / bw; static const int D4[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}; for (auto& o : D4) { int nx = cx + o[0], ny = cy + o[1]; if (nx < 0 || ny < 0 || nx >= bw || ny >= bh) continue; int i = ny * bw + nx; if (m[size_t(i)] || !open(nx + x0, ny + y0) || (built && in(nx + x0, ny + y0))) continue; m[size_t(i)] = 1; st.push_back(i); } } };
+  flood(was, tx, ty, false); bool first = true; for (int y = ty - 1; y <= ty + h; y++) for (int x = tx - 1; x <= tx + w; x++) { if (in(x, y) || !open(x, y)) continue; size_t i = size_t((y - y0) * bw + x - x0); if (!was[i]) continue; if (first) { flood(now, x, y, true); first = false; } else if (!now[i]) return false; }
+  return !first;
+}
+Id World::nearestNode(int p, int kind, V2 pos, int maxTiles, bool needReach, Id skip, const V2* from) const {   // from = Standort der Einheit für die Erreichbarkeit
+  Id best = 0; int64_t bd = int64_t(maxTiles) * ONE * maxTiles * ONE; auto* self = const_cast<World*>(this); V2 o = from ? *from : pos; uint32_t my = needReach ? self->component(p, o.x / ONE, o.y / ONE) : 0;
+  if (needReach && !my) { int sz = 0; for (int dy = -4; dy <= 4; dy++) for (int dx = -4; dx <= 4; dx++) { uint32_t c = self->component(p, o.x / ONE + dx, o.y / ONE + dy); if (c && compSize[size_t(p)][c] > sz) { sz = int(compSize[size_t(p)][c]); my = c; } } }   // Standort ist bebaut: größtes Gebiet daneben
+  for (size_t i = 0; i < nodes.size(); i++) { const Node& n = nodes[i]; if (!n.alive || (NODE | uint32_t(i)) == skip || nodeKind(n.type) != kind) continue; int64_t d = len2(n.pos - pos); if (d >= bd || !explored(p, n.tx, n.ty)) continue;
     int lim = n.type == NodeType::Tree ? 2 : n.type == NodeType::Deer ? 5 : 4; if (n.gatherers >= lim) continue;
-    if (needReach && my && n.type != NodeType::Deer) { bool ok = false; for (int dy = -1; dy <= 1 && !ok; dy++) for (int dx = -1; dx <= 1; dx++) if ((dx || dy) && self->component(p, n.tx + dx, n.ty + dy) == my) { ok = true; break; } if (!ok) continue; }
+    if (needReach && my && !n.walking) { bool ok = false; for (int dy = -1; dy <= 1 && !ok; dy++) for (int dx = -1; dx <= 1; dx++) if (self->component(p, n.tx + dx, n.ty + dy) == my) { ok = true; break; } if (!ok) continue; }
     bd = d; best = NODE | uint32_t(i); }
   return best;
 }
@@ -189,7 +198,7 @@ bool World::advance(Ent& e) {                       // true = Weg zu Ende
   bool last = L <= sp; V2 m = last ? d : withLen(d, sp); V2 np = e.pos + m; if (L > 20) e.dir = withLen(d, ONE);
   bool inside = !passable(e.cx(), e.cy(), e.owner);
   if (!inside && !passable(np.x / ONE, np.y / ONE, e.owner)) {   // etwas wurde in den Weg gebaut
-    if (passable(np.x / ONE, e.cy(), e.owner) && std::abs(m.x) > 8) np.y = e.pos.y; else if (passable(e.cx(), np.y / ONE, e.owner) && std::abs(m.y) > 8) np.x = e.pos.x; else { e.path.clear(); e.pathIdx = 0; e.pathGoal = {-1, -1}; return false; }
+    if (passable(np.x / ONE, e.cy(), e.owner) && std::abs(m.x) > 8) np.y = e.pos.y; else if (passable(e.cx(), np.y / ONE, e.owner) && std::abs(m.y) > 8) np.x = e.pos.x; else { V2 c{e.cx() * ONE + ONE / 2, e.cy() * ONE + ONE / 2}, k = c - e.pos; e.pos = len(k) <= sp ? c : e.pos + withLen(k, sp); e.path.clear(); e.pathIdx = 0; e.pathGoal = {-1, -1}; return false; }   // an einer Ecke hängen geblieben: zur Kachelmitte rücken und neu planen
   }
   e.pos = np; if (last) { e.pathIdx++; return e.pathIdx >= int(e.path.size()); } return false;
 }
@@ -270,7 +279,7 @@ void World::deposit(Ent& e) { if (e.carry <= 0) return; players[e.owner].res[e.c
 bool World::afterGather(Ent& e, Order& o) {          // nächstes gleichartiges Vorkommen suchen
   int k = e.gatherKind; V2 at = e.workPos.x ? e.workPos : e.pos; Id n = 0;
   if (k == G_FARM) { int64_t bd = int64_t(12 * ONE) * 12 * ONE; for (auto& b : ents) if (b.alive && b.building && b.owner == e.owner && b.done && def(b).food > 0) { Ent* f = get(b.farmer); if (f && f != &e && !f->orders.empty() && f->orders[0].target == b.id) continue; int64_t d = len2(b.pos - at); if (d < bd && b.id != o.target) { bd = d; n = b.id; } } }
-  else { n = nearestNode(e.owner, k, at, 13, true); if (!n && (k == G_FOOD || k == G_HUNT)) n = nearestNode(e.owner, k == G_FOOD ? G_HUNT : G_FOOD, at, 10, true); }
+  else { n = nearestNode(e.owner, k, at, 13, true, e.skip, &e.pos); if (!n && (k == G_FOOD || k == G_HUNT)) n = nearestNode(e.owner, k == G_FOOD ? G_HUNT : G_FOOD, at, 10, true, e.skip, &e.pos); }
   if (!n) return false; o.target = n; o.pos = targetPos(n); clearPath(e); e.stuck = 0; if (Node* q = node(n)) q->gatherers++; return true;
 }
 void World::doGather(Ent& e, Order& o) {
@@ -291,7 +300,7 @@ void World::doGather(Ent& e, Order& o) {
       if (goTo(e, o.target, {}, 3 * ONE)) { e.act = Act::Hunt; e.dir = withLen(n->pos - e.pos, ONE); if (e.cooldown <= 0) { e.cooldown = 30; e.swingAt = tick; n->hp -= 4; n->timer = 40; n->dest = n->pos + withLen(n->pos - e.pos, 3 * ONE); events.push_back({EvType::Shoot, e.owner, e.pos, e.id, e.def, 9, {}}); Proj p; p.from = p.pos = e.pos; p.to = n->pos; p.owner = e.owner; p.def = e.def; p.attack = 0; p.total = std::max(3, len(n->pos - e.pos) / 620); projs.push_back(p); if (n->hp <= 0) { n->walking = false; n->tx = int16_t(n->pos.x / ONE); n->ty = int16_t(n->pos.y / ONE); } } }
       else if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) { if (!afterGather(e, o)) nextOrder(e); }
       return; }
-    if (!goTo(e, o.target, {}, n->type == NodeType::Deer ? 580 : IN_REACH)) { if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) { e.gatherKind = uint8_t(kind); n->gatherers += 9; if (!afterGather(e, o)) nextOrder(e); } return; }
+    if (!goTo(e, o.target, {}, n->type == NodeType::Deer ? 580 : IN_REACH)) { if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) { e.gatherKind = uint8_t(kind); e.skip = o.target; n->gatherers += 9; if (!afterGather(e, o)) nextOrder(e); } return; }
     e.dir = withLen(n->pos - e.pos, ONE); if (!e.dir.x && !e.dir.y) e.dir = {0, ONE};
   }
   // ernten

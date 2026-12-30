@@ -9,8 +9,8 @@ const LEVEL = [
 // Vorlieben je Volk: Gewichte der Truppen und wie früh angegriffen wird
 const STYLE = {
   roman: { spearman: 1, swordsman: 1, legionary: 3.2, archer: 1.6, cavalry: 0.8, towers: 3, rush: 0 },
-  viking: { spearman: 0.8, swordsman: 0.6, berserker: 3.6, archer: 1.4, cavalry: 0.9, towers: 1, rush: 1 },
-  japan: { spearman: 1, swordsman: 0.8, samurai: 2.6, archer: 2.6, cavalry: 0.8, towers: 1, rush: 0 },
+  viking: { spearman: 0.8, swordsman: 0.6, berserker: 2.8, archer: 1.9, cavalry: 0.9, towers: 1, rush: 1 },
+  japan: { spearman: 1, swordsman: 0.8, samurai: 2.6, archer: 2.0, cavalry: 0.8, towers: 1, rush: 0 },
 };
 const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "plunder", "spearman2", "coinage", "bowsaw", "croprotation", "arrows1", "legionary2", "berserker2", "samurai2", "testudo", "bushido", "swordsman2", "archer2", "conscription", "cavalry2", "medicine", "blades2", "armor2", "arrows2", "leather1", "horseshoe", "masonry", "ballistics", "ram2", "stonemining"];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -45,6 +45,9 @@ ai((me, cmd) => {
   const upWish = ageTech && !me.techs[ageTech] && vill.length >= Math.round([0, 15, 27][me.age] * L.vill) && !(threat.length > 3 && threat.length > mil.length);
   let keep = { food: 0, wood: 0, gold: 0, stone: 0 };
   if (upWish) { if (cmd.can(ageTech)) { if (cmd.research(ageTech)) cmd.log("Aufstieg", ageTech); else keep = { ...ageCost }; } }
+  // Forschung: die nächste wichtige Technologie auswählen und dafür ansparen, sonst frisst die Ausbildung alles auf
+  const ECO = ["loom", "doubleaxe", "plow", "goldmining", "wheelbarrow", "bowsaw", "croprotation", "coinage"];
+  let goal = null; if (L.techs && !upWish && !threat.length && now > (m.techAt || 0)) { goal = TECHS.find(t => !me.techs[t] && (ECO.includes(t) ? vill.length > 12 : mil.length > 7) && cmd.can(t)); if (goal) { const c = cmd.cost(goal); for (const r in c) keep[r] += c[r]; } }
   const spend = { ...res };
   const ok = (c, hard) => { for (const r in c) if (c[r] && spend[r] - (hard ? 0 : keep[r]) < c[r]) return false; return true; };
   const take = c => { for (const r in c) spend[r] -= c[r]; };
@@ -97,7 +100,7 @@ ai((me, cmd) => {
   // Bedarf -> Verteilung
   const W = me.age === 1 ? { food: 0.52, wood: 0.4, gold: vill.length > 9 ? 0.16 : 0, stone: 0 } : me.age === 2 ? { food: 0.42, wood: 0.27, gold: 0.29, stone: 0.05 } : { food: 0.4, wood: 0.22, gold: 0.34, stone: B("castle").length ? 0.05 : 0.1 };
   if (upWish) { if (res.food < ageCost.food) W.food += 0.15; if (res.gold < ageCost.gold) W.gold += 0.15; }
-  for (const r in W) { if (res[r] > 500 + (keep[r] || 0)) W[r] *= 0.55; if (res[r] > 1200) W[r] *= 0.4; if (res[r] < 60 && W[r]) W[r] *= 1.25; }
+  for (const r in W) W[r] *= Math.max(0.12, Math.min(1.35, 1.35 - (res[r] - (keep[r] || 0)) / (r === "stone" ? 450 : 520)));   // Überfluss bremst, Mangel zieht Arbeiter an
   if (m.none) for (const r in m.none) if (m.none[r] > now) W[r] = 0;
   const count = { food: 0, wood: 0, gold: 0, stone: 0 }; for (const v of vill) if (v.job === "gather" || v.job === "deposit") count[v.res || "food"]++;
   const sum = Object.values(W).reduce((a, b) => a + b, 0) || 1, lack = r => W[r] / sum * vill.length - count[r];
@@ -121,7 +124,7 @@ ai((me, cmd) => {
   if (L.micro) for (const v of vill) if (v.attacked && v.job !== "move" && tcs.length && dist(v, home) > 6 && foes.some(e => e.military && dist(e, v) < 4)) cmd.move(v.id, home.x + 3, home.y + 3);
 
   // ---- Forschung ----
-  if (L.techs && m.n % 4 === 0 && (!upWish || me.age > 1)) for (const t of TECHS) if (!me.techs[t] && cmd.can(t)) { const c = cmd.cost(t); const eco = ["loom", "doubleaxe", "plow", "goldmining", "wheelbarrow", "bowsaw", "croprotation", "coinage"].includes(t); if ((eco ? vill.length > 12 : mil.length > 5) && ok(c) && spend.food - c.food > 80) { if (cmd.research(t)) { take(c); break; } } }
+  if (goal) { const c = cmd.cost(goal); let have = true; for (const r in c) if (spend[r] < c[r]) have = false; if (have && cmd.research(goal)) { for (const r in c) keep[r] -= c[r]; take(c); m.techAt = now + (me.age === 1 ? 30 : 14); } }
 
   // ---- Truppen: Zusammensetzung nach Vorliebe und Gegner ----
   const n = {}; for (const u of mil) n[u.type] = (n[u.type] || 0) + 1; for (const b of me.buildings) for (const i of b.items) n[i] = (n[i] || 0) + 1;

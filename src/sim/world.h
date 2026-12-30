@@ -79,6 +79,7 @@ struct Config { uint64_t seed = 1; int size = 96; int climate = 0; bool weather 
   std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe
 constexpr int NMAPS = 5;
 
+struct SimTest;   // Zugriff der Komponententests
 struct Brain { virtual ~Brain() = default; virtual void think(struct World& w, int player) = 0; };
 
 struct World {
@@ -126,11 +127,12 @@ struct World {
   bool techAvailable(int p, int tech, std::string* why = nullptr) const;
   bool canAfford(int p, const Cost& c, int* missing = nullptr) const;
   bool canPlace(int p, int def, int tx, int ty, bool rot, bool needExplored = true) const;
+  bool keepsOpen(int def, int tx, int ty, bool rot) const;   // lässt der Bau alle Wege ringsum offen?
   int countDone(int p, int def) const;
   int tradeGold(int res, bool buy) const { return price[res] * (buy ? 120 : 75) / 1000; }   // Gold je 100 Stück
   bool canTrade(int p) const; int rank(int p, int def) const; const std::string& nameOf(int p, int def) const;   // Rang und Name nach Aufwertungen
   static constexpr int IN_REACH = 768;            // Arbeits-/Nahkampfreichweite zu Rechtecken (0.75 Kachel)
-  Id nearestNode(int p, int kind, V2 pos, int maxTiles, bool needReach) const;   // kind = GatherKind (außer Farm)
+  Id nearestNode(int p, int kind, V2 pos, int maxTiles, bool needReach, Id skip = 0, const V2* from = nullptr) const;   // kind = GatherKind (außer Farm)
   Id nearestDrop(int p, int res, V2 pos) const;
   uint32_t component(int p, int x, int y);        // Zusammenhangsgebiet für Spieler p (0 = blockiert)
 
@@ -150,6 +152,7 @@ struct World {
   void removeNode(int i); bool generateMap(const Config& c, std::string& err);
 
 private:
+  friend struct SimTest;
   void tickUnit(Ent& e); void tickBuilding(Ent& e); void tickProjectiles(); void tickDeer(); void separate(); void servePaths(); void checkVictory(); void buildGrid(); void tickWeather(); void tickMission(); bool unjam(Ent& e);
   void setOrder(Ent& e, const Order& o, bool queue); void nextOrder(Ent& e); void clearPath(Ent& e);
   bool goTo(Ent& e, Id target, V2 pos, int range);                    // true = in Reichweite

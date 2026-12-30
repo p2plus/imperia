@@ -45,6 +45,11 @@ private:
   struct Chunk { unsigned vao = 0, vbo = 0, ibo = 0, wvao = 0, wvbo = 0, wibo = 0; int n = 0, wn = 0; bool dirty = true; };
   struct OV { V3 p; uint8_t c[4]; }; struct Batch { int model, part; bool unit; std::vector<float> inst; };
   bool program(Prog& p, const char* vs, const char* fs, std::string& err, bool main); std::string read(const std::string& f) const; void target(Target& t, int w, int h, int fmt, bool depth); void drop(Target& t);
+  std::vector<float> worn, wornShown; float wearT = 0;
+public:
+  void tread(float x, float z, float a); void wearStep(float dt);   // Trampelpfade: Tritte sammeln, geänderte Stücke nach und nach neu zeichnen
+  float wornAt(float x, float z) const { return W ? worn[size_t(std::clamp(int(z), 0, H - 1)) * W + std::clamp(int(x), 0, W - 1)] : 0; }
+private:
   void buildChunk(int cx, int cy); void corners(int x0, int y0, int x1, int y1); void common(Prog& p, const Sky& s, float time); void batches(bool upload, int which = -1);   // which: -1 alles, 0 Umgebung, 1 Einheiten
   void terrain(bool water); void full(Prog& p, unsigned tex, Target* to, int w, int h);
   std::string dir; const sim::World* world = nullptr; uint32_t seed = 0; int W = 0, H = 0; std::vector<float> corner, fog, deck; std::vector<uint8_t> fogPix; std::vector<Chunk> chunks; int cw = 0, ch = 0;

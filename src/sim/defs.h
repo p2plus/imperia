@@ -7,7 +7,7 @@
 namespace sim {
 constexpr int ONE = 1024;          // 1 Kachel
 constexpr int TPS = 20;            // Simulationsschritte pro Sekunde
-constexpr int MAXP = 4;
+constexpr int MAXP = 8;
 
 struct V2 { int x = 0, y = 0;
   V2 operator+(V2 o) const { return {x + o.x, y + o.y}; }

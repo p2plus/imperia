@@ -26,14 +26,15 @@ void main(){
   else if(k==5){ metal=1.; rough=.30+.25*n1; alb*=.85+.25*n2; h=n2*.3; bk=.006; }
   else if(k==6){ float g=sin(u.x*170.)*sin(u.y*170.); alb*=.92+.08*g*fd+.10*n1; rough=.92; sss=.45; h=n1; bk=.02; }
   else if(k==7){ float g=fbm(q*5.+vSeed*9.); alb*=.84+.26*g; h=n2*.4+g; bk=.014; rough=.9; alb*=mix(.80,1.,smoothstep(0.,.35,q.y)); }
-  else if(k==8){ float g=noise(vWorld*7.); alb*=.62+.75*g; h=g; bk=.10; rough=.72; sss=.8; alb=mix(alb,alb*vec3(1.25,1.08,.7),vSeed*.55); }
+  else if(k==8){ float g=noise(vWorld*7.); alb*=.62+.75*g; h=g; bk=.10; rough=.72; sss=.8; alb=mix(alb,alb*vec3(1.18,1.04,.74),vSeed*.45); alb=mix(alb,vec3(dot(alb,vec3(.3,.59,.11)))*vec3(.80,.98,.92),min(uSnow*1.9,.72)); }
   else if(k==9){ float g=noise(vec3(q.x*24.,q.y*5.,q.z*24.)); alb*=.62+.6*g; h=g; bk=.04; rough=.92; }
   else if(k==10){ rough=.55; sss=.6; }
   else if(k==11){ float f=.8+.35*noise(vec3(q.xz*6.,uTime*5.)); fragColor=vec4(alb*5.5*f,1.); if(uIcon<.5){ float vis=texture(uFow,vWorld.xz/uMap).r; fragColor.rgb*=smoothstep(.1,.9,vis); } return; }
   else if(k==12){ float g=fbm(vWorld*3.); alb*=.62+.72*g; h=g+n2*.25; bk=.09; rough=.86; }
   else if(k==13){ float g=fbm(q*8.); alb*=.7+.6*g; h=g; bk=.05; rough=.97; }
+  else if(k==14){ N=vec3(0.,1.,0.); G=N; alb*=mix(.70,1.45,clamp(q.y/.42,0.,1.))*(.85+.3*vSeed); rough=1.; sss=.5; ao=1.; }   // Halme: Licht vom Boden, unten dunkel
   else if(k==20){ // Gelände: Vertexfarbe + mehrskaliges Rauschen, Alpha = Grasanteil
-    vec3 w=vWorld; float a=fbm(vec3(w.xz*.55,1.)), b=noise(vec3(w.xz*4.2,2.)), c=noise(vec3(w.x*17.,3.,w.z*17.)), g=vColor.a; ao=1.;
+    vec3 w=vWorld; float a=fbm(vec3(w.xz*.55,1.)), b=noise(vec3(w.xz*4.2,2.)), c=noise(vec3(w.x*17.,3.,w.z*17.)), g=vColor.a; ao=1.; alb=mix(vec3(dot(alb,vec3(.3,.59,.11))),alb,.88)*.95;
     alb*=.66+.38*a+.24*b*mix(.7,1.,g)+.22*c*fd; alb=mix(alb,alb*vec3(1.22,1.10,.62),g*smoothstep(.5,.75,a)*.55); h=b*.6+c*.25; bk=.026; rough=.95; sss=g*.15;
     float st=1.-smoothstep(.55,.86,N.y); alb=mix(alb,pow(vec3(.44,.41,.37),vec3(2.2))*(.55+.8*fbm(w*2.6)),st); float lip=smoothstep(uWater+.30,uWater+.02,w.y); alb*=mix(1.,.55,lip); rough=mix(rough,.35,lip); }
   if(k==21){ // Wasser: planare Reflexion, Fresnel, Schaum
@@ -43,7 +44,7 @@ void main(){
     float dep=vColor.a, sh=shadow(vWorld,vec3(0,1,0)); vec3 deep=mix(vec3(.030,.135,.150),vec3(.012,.055,.095),dep); deep=mix(deep,vec3(.05,.09,.10),uCloud*.4); vec3 c=deep*(.55+.75*sh*max(L.y,0.)); c=mix(c,rf,clamp(F*1.5+.10,0.,.85));
     c+=uSunCol*ggx(max(dot(n,normalize(L+V)),0.),.13)*.10*sh; float fo=smoothstep(.22,.0,dep+(noise(vec3(p*3.5,t*.6))-.5)*.30+.06*sin(t*1.4+dep*24.)); c=mix(c,vec3(.75,.8,.8)*(.45+.55*sh),fo*.55); if(uSnow>.5) c=mix(c,vec3(.55,.66,.74)*(.5+.5*sh),smoothstep(.30,.05,dep)*.7);
     float vis=texture(uFow,p/uMap).r; c=mix(vec3(.010,.013,.018),c,smoothstep(.02,1.,vis)); fragColor=vec4(c,mix(.62,.97,smoothstep(0.,.5,dep))); return; }
-  if(uSnow>.01 && uIcon<.5 && k!=6 && k!=10){ float s=smoothstep(.45,.75,N.y+(noise(vWorld*3.)-.5)*.35)*uSnow; if(vTeam>.5) s*=.25; if(k==20) s*=smoothstep(uWater+.05,uWater+.4,vWorld.y)*.93; alb=mix(alb,vec3(.80,.85,.92)*(.88+.12*n1),s); metal*=1.-s; rough=mix(rough,.7,s); }
+  if(uSnow>.01 && uIcon<.5 && k!=6 && k!=10){ float s=smoothstep(.45,.75,N.y+(noise(vWorld*3.)-.5)*.35)*uSnow; if(vTeam>.5) s*=.25; if(k==20) s*=smoothstep(uWater+.05,uWater+.4,vWorld.y)*mix(.12,.93,smoothstep(.1,.9,vColor.a)); alb=mix(alb,vec3(.80,.85,.92)*(.88+.12*n1),s); metal*=1.-s; rough=mix(rough,.7,s); }
   if(bk>0.&&fd>.01) N=bump(vWorld,N,h,bk*fd);
   float wet=uWet*(k==5?.3:1.)*smoothstep(.1,.8,G.y+.3); rough=mix(rough,.28,wet*.65); alb*=1.-.30*wet;
   float sh=uIcon>.5?1.:shadow(vWorld,G), nl=dot(N,L), dif=max(nl,0.); vec3 sun=uSunCol; float bao=ao*ao*.35+ao*.65;

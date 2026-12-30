@@ -43,7 +43,7 @@ std::string Defs::link() {
     for (auto& r : t.needId) { int k = find(r); if (k < 0) return "Technologie '" + t.id + "': needs '" + r + "' gibt es nicht"; t.needOf.push_back(k); }
   }
   for (auto& m : missions) {
-    if (m.players.empty() || m.players.size() > size_t(MAXP)) return "Mission '" + m.id + "': 1 bis 4 Spieler nötig";
+    if (m.players.empty() || m.players.size() > size_t(MAXP)) return "Mission '" + m.id + "': 1 bis 8 Spieler nötig";
     if (!m.weather.empty() && findWeather(m.weather) < 0) return "Mission '" + m.id + "': Wetter '" + m.weather + "' gibt es nicht";
     auto units = [&](const std::vector<std::pair<std::string, int>>& l) { for (auto& u : l) if (int k = find(u.first); k < 0 || defs[k].isBuilding || u.second < 0 || u.second > 200) return false; return true; };
     for (auto& p : m.players) if (findFaction(p.faction) < 0 || !units(p.units)) return "Mission '" + m.id + "': Volk oder Einheit unbekannt";

@@ -1,0 +1,22 @@
+wait 5
+skirmish 1 2 1 0 0 21
+wait 5
+give 1000 1000 1000 1000
+ai
+weather clear
+sim 9000
+center towncenter 0
+zoom 26
+wait 700
+shot build/tmp/s/pf1.png
+wait 3
+skirmish 2 0 1 1 0 22
+wait 5
+ai
+weather clear
+sim 9000
+center towncenter 0
+zoom 24
+wait 700
+shot build/tmp/s/pf2.png
+wait 3

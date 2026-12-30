@@ -57,7 +57,7 @@ bool World::valid() const {
     for (auto& g : P.ghosts) if (g.def < 0 || g.def >= D || !own(g.owner) || g.tx < 0 || g.ty < 0 || g.tx + g.w > W || g.ty + g.h > H) return false; }
   return true;
 }
-static const uint32_t MAGIC = 0x36504D49;   // "IMP6"
+static const uint32_t MAGIC = 0x37504D49;   // "IMP7"
 std::vector<uint8_t> World::save() const { Archive a{}; a.mode = Archive::Write; uint32_t m = MAGIC; uint64_t sig = defs->signature(); a.all(m, sig); const_cast<World*>(this)->serialize(a); uint64_t h = hash(); a.one(h); return a.out; }
 std::string World::load(const Defs& d, const std::vector<uint8_t>& data) {
   Archive a{}; a.mode = Archive::Read; a.in = data.data(); a.left = data.size(); uint32_t m = 0; uint64_t sig = 0, h = 0; a.all(m, sig);

@@ -12,6 +12,7 @@ PINE = Mat("PineNeedle", "#2d5a3a", LEAF)
 BERRY = Mat("Berry", "#c81e2b", PLAIN)
 REED = Mat("Reed", "#8d9b4f", PLAIN)
 CATTAIL = Mat("Cattail", "#6b4a2b", PLAIN)
+HALM = Mat("Halm", "#6d8a43", 14)      # Grashalme: Licht vom Boden (Shader)
 FLOWER = Mat("Flower", "#f2c230", PLAIN)
 STONE_N = Mat("StoneNat", "#a39f96", ROCK)
 SNOW = Mat("RockPeak", "#d3cfc6", ROCK)
@@ -110,19 +111,19 @@ def _blades(name, blades, mats):
 def grass_a(name):
     _blades(name, [(-.2, 0, .34, .03, .035), (-.1, .04, .42, -.03, .035), (0, -.02, .38, .04, .035),
                    (.1, .03, .44, -.02, .035), (.22, -.03, .32, .03, .035)],
-            [(LEAFM.tint(1.05), {0, 1, 2, 3, 4})])
+            [(HALM.tint(1.05), {0, 1, 2, 3, 4})])
 
 
 def grass_b(name):
     _blades(name, [(-.24, 0, .3, .04, .035), (-.15, .03, .44, -.05, .035), (-.05, -.04, .36, .02, .035),
                    (.05, .02, .46, -.05, .035), (.15, -.02, .34, .05, .035), (.25, .04, .4, -.03, .035),
                    (0, .08, .28, .03, .035)],
-            [(LEAFM.tint(.95), {0, 2, 4, 6}), (LEAFM.tint(1.15), {1, 3, 5})])
+            [(HALM.tint(.95), {0, 2, 4, 6}), (HALM.tint(1.15), {1, 3, 5})])
 
 
 def flower_a(name):
     m = Model(name); p = m.part("base")
-    p.tube([(0, 0, 0), (0, 0, .34)], .012, LEAFM, seg=4)
+    p.tube([(0, 0, 0), (0, 0, .34)], .012, HALM, seg=4)
     p.ball(.07, (0, 0, .38), FLOWER, seg=5, rings=3)
     m.finish()
 

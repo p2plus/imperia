@@ -13,7 +13,7 @@ constexpr size_t MAX_ENTS = 8192;
 std::string World::init(const Defs& d, const Config& c) {
   *this = World(*this);   // Zeiger behalten, Rest wird unten gesetzt
   defs = &d; rng.s = c.seed * 0x9E3779B97F4A7C15ull + 12345; seed = c.seed; tick = 0; popLimit = c.popLimit; reveal = c.reveal; over = false; winner = -1; for (int r = 0; r < NRES; r++) price[r] = r == STONE ? 1300 : 1000; ents.clear(); freeSlots.clear(); projs.clear(); pending.clear(); pathQueue.clear(); events.clear(); mapVersion = 1; statStuck = statPaths = 0; climate = std::clamp(c.climate, 0, 2); weatherOn = c.weather && !d.weathers.empty(); weather = 0; weatherUntil = 60 * TPS; mission = c.mission; goalDone.clear(); fired.clear();
-  nPlayers = int(c.players.size()); if (nPlayers < 1 || nPlayers > MAXP) return "Spielerzahl muss 1 bis 4 sein";
+  nPlayers = int(c.players.size()); if (nPlayers < 1 || nPlayers > MAXP) return "Spielerzahl muss 1 bis 8 sein";
   ents.reserve(MAX_ENTS); players = {};
   std::vector<int> leaderUse(d.factions.size(), 0);
   for (int p = 0; p < nPlayers; p++) { auto& P = players[p]; auto& pc = c.players[p]; P.active = true; P.ai = pc.ai; P.faction = d.findFaction(pc.faction); if (P.faction < 0) return "Volk '" + pc.faction + "' gibt es nicht";

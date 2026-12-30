@@ -29,7 +29,7 @@ static const char* PRELUDE = R"JS(
 
 struct Script::Impl {
   JSRuntime* rt = nullptr; JSContext* ctx = nullptr; JSValue cmd = JS_UNDEFINED, thinkFn = JS_UNDEFINED; bool ready = false;
-  World* w = nullptr; int p = 0; long budget = 0; bool verbose = false;
+  World* w = nullptr; int p = 0; long budget = 0; bool verbose = false; const std::function<void(int, const std::vector<std::string>&)>* sink = nullptr;
   Impl() { open(); }
   ~Impl() { close(); }
   void open() {
@@ -152,7 +152,7 @@ struct Api {
   FN(explored) { auto& I = d(c); return JS_NewBool(c, I.w->explored(I.p, int(num(c, n, a, 0)), int(num(c, n, a, 1)))); }
   FN(visible) { auto& I = d(c); return JS_NewBool(c, I.w->visible(I.p, int(num(c, n, a, 0)), int(num(c, n, a, 1)))); }
   FN(random) { (void)n; (void)a; return JS_NewFloat64(c, d(c).w->rng.unit()); }
-  FN(log) { auto& I = d(c); if (I.verbose) { std::printf("[KI %d %5ds] ", I.p, I.w->tick / TPS); for (int i = 0; i < n; i++) std::printf("%s ", I.str(a[i]).c_str()); std::printf("\n"); } return JS_UNDEFINED; }
+  FN(log) { auto& I = d(c); if (I.sink && *I.sink) { std::vector<std::string> v; for (int i = 0; i < n; i++) v.push_back(I.str(a[i])); (*I.sink)(I.p, v); } if (I.verbose) { std::printf("[KI %d %5ds] ", I.p, I.w->tick / TPS); for (int i = 0; i < n; i++) std::printf("%s ", I.str(a[i]).c_str()); std::printf("\n"); } return JS_UNDEFINED; }
 #undef FN
   static JSValue make(JSContext* c) {
     JSValue o = JS_NewObject(c); struct F { const char* n; JSCFunction* f; int l; }; static const F fs[] = {{"trade", trade, 2}, {"move", move, 3}, {"attackMove", attackMove, 3}, {"arm", arm, 1}, {"disarm", disarm, 1}, {"shelter", shelter, 2}, {"release", release, 1}, {"canPlace", canPlace, 4}, {"terrain", terrain, 2}, {"attack", attack, 2}, {"gather", gather, 2}, {"work", work, 2}, {"rally", rally, 3}, {"remove", remove, 1}, {"train", train, 1}, {"research", research, 1}, {"build", build, 4}, {"can", can, 1}, {"cost", cost, 1}, {"findNode", findNode, 4}, {"placeNear", placeNear, 6}, {"explored", explored, 2}, {"visible", visible, 2}, {"random", random, 0}, {"log", log, 1}};
@@ -164,7 +164,7 @@ Script::~Script() = default;
 
 void Script::think(World& w, int p) {
   if (!d->ready) return;
-  JSContext* c = d->ctx; d->w = &w; d->p = p; d->budget = 3000; d->verbose = verbose; if (JS_IsUndefined(d->cmd)) d->cmd = Api::make(c);
+  JSContext* c = d->ctx; d->w = &w; d->p = p; d->budget = 3000; d->verbose = verbose; d->sink = &sink; if (JS_IsUndefined(d->cmd)) d->cmd = Api::make(c);
   auto& P = w.players[p]; const Defs& D = *w.defs; uint32_t mil = D.tagBit("military");
   auto num = [&](JSValue o, const char* k, double v) { JS_SetPropertyStr(c, o, k, JS_NewFloat64(c, v)); }; auto str = [&](JSValue o, const char* k, const std::string& s) { JS_SetPropertyStr(c, o, k, JS_NewStringLen(c, s.data(), s.size())); }; auto flag = [&](JSValue o, const char* k, bool b) { JS_SetPropertyStr(c, o, k, JS_NewBool(c, b)); };
   JSValue me = JS_NewObject(c); num(me, "id", p); num(me, "tick", w.tick); num(me, "time", double(w.tick) / TPS); num(me, "age", P.age); { JSValue q = JS_NewObject(c); for (int r = 0; r < NRES; r++) if (r != GOLD) { JSValue t = JS_NewObject(c); num(t, "buy", w.tradeGold(r, true)); num(t, "sell", w.tradeGold(r, false)); JS_SetPropertyStr(c, q, RES[r], t); } JS_SetPropertyStr(c, me, "prices", q); } num(me, "difficulty", P.difficulty); num(me, "pop", P.pop); num(me, "popCap", P.popCap); num(me, "popLimit", w.popLimit); num(me, "peace", P.peace); str(me, "weather", w.sky().id); num(me, "W", w.W); num(me, "H", w.H); num(me, "players", w.nPlayers); str(me, "faction", D.factions[P.faction].id); str(me, "unique", D.factions[P.faction].uniqueId); str(me, "uniqueTech", D.factions[P.faction].uniqueTechId);

@@ -4,7 +4,9 @@
 #include "render.h"
 #include <random>
 namespace gfx {
-constexpr uint32_t TEAM[4] = {0x2F6BE0, 0xD23A2E, 0xE3B62B, 0x38A04A};
+inline uint32_t TEAM[8] = {0x2F6BE0, 0xD23A2E, 0xE3B62B, 0x38A04A, 0x8E4FC7, 0xF07F22, 0x2FC2C9, 0xE07BB0};
+// 4 gegen 4: kühle Farben gegen warme, damit man Freund und Feind sofort trennt
+inline void teamColors(bool two) { static const uint32_t a[2][8] = {{0x2F6BE0, 0xD23A2E, 0xE3B62B, 0x38A04A, 0x8E4FC7, 0xF07F22, 0x2FC2C9, 0xE07BB0}, {0x2F6BE0, 0x2FC2C9, 0x38A04A, 0x8E4FC7, 0xD23A2E, 0xF07F22, 0xE3B62B, 0xE07BB0}}; for (int i = 0; i < 8; i++) TEAM[i] = a[two][i]; }
 struct Preview { int def = -1; int tx = 0, ty = 0; bool rot = false, ok = false; };
 class Scene {
 public:

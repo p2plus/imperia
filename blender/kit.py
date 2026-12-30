@@ -19,9 +19,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "models")
 
 # ---- Oberflächenarten: der Spiel-Shader zeichnet dazu passende Muster ----
-PLAIN, STONEWORK, PLANKS, TILES, THATCH, METAL, CLOTH, PLASTER, LEAF, BARK, SKIN, GLOW, ROCK, SOIL = range(14)
+PLAIN, STONEWORK, PLANKS, TILES, THATCH, METAL, CLOTH, PLASTER, LEAF, BARK, SKIN, GLOW, ROCK, SOIL, BLADE = range(15)
 KIND_NAMES = ["Plain", "Stonework", "Planks", "Tiles", "Thatch", "Metal", "Cloth", "Plaster", "Leaf", "Bark",
-              "Skin", "Glow", "Rock", "Soil"]
+              "Skin", "Glow", "Rock", "Soil", "Blade"]
 
 
 class Mat:

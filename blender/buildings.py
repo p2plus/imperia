@@ -497,6 +497,30 @@ def bridge(name):
     return m.finish(ground=False)
 
 
+# ------------------------------------------------------------------ Brückenkastell 2×2 (Rom): Torturm über der Fahrbahn, Durchfahrt entlang X
+def bridgefort(name):
+    m = Model(name); p = m.part("base")
+    p.box((2, 1.9, .16), (0, 0, -.08), STONE, cuts=1); p.box((2, 1.3, .02), (0, 0, .008), STONE_D)
+    for s in (-1, 1): p.box((.5, 1.9, 1.2), (s * .75, 0, -.72), STONE_D, cuts=1)
+    for s in (-1, 1):
+        masonry(p, (1.36, .42, 1.62), (0, s * .84, .81), STONE); masonry(p, (1.5, .5, .2), (0, s * .84, .1), STONE_D); p.box((1.44, .48, .06), (0, s * .84, 1.0), D.MARB, bevel=.01)
+        for x in (-.45, .45): window(p, "roman", x, s * 1.05, 1.28, .11, .22)
+        p.box((2, .16, .2), (0, s * .87, .1), STONE)
+    masonry(p, (1.36, 1.3, .42), (0, 0, 1.45), STONE, course=.17)
+    for s in (-1, 1): p.tube([(s * .69, .62 * math.cos(t * math.pi / 8), .93 + .36 * math.sin(t * math.pi / 8)) for t in range(9)], .06, MARBLE, seg=5)
+    corbels(p, 1.36, 2.1, 1.66, STONE, .16, .06); p.box((1.56, 2.26, .09), (0, 0, 1.75), MARBLE, bevel=.014); p.box((1.46, 2.16, .06), (0, 0, 1.82), STONE_D)
+    for x in (-.68, -.23, .23, .68):
+        for s in (-1, 1): merlon(p, .2, .2, .25, (x, s * 1.02, 1.97), STONE)
+    for y in (-.6, -.2, .2, .6):
+        for s in (-1, 1): merlon(p, .2, .2, .25, (s * .68, y, 1.97), STONE)
+    for s in (-1, 1):
+        with p.at((0, 0, 0), rot(z=90)): banner(p, s * .84, -.76, 1.25, .22, .6); banner(p, s * .84, .76, 1.25, .22, .6)
+    d = m.part("door", pivot=(0, 0, 0))
+    for i in range(6): d.box((.07, .07, 1.2), (.35, -.55 + i * .22, .6), IRON)
+    for z in (.2, .55, .9): d.box((.06, 1.24, .06), (.35, 0, z), IRON)
+    flag(m, 0, 0, 1.85, 2.75, .46, .3); return m.finish(ground=False)
+
+
 # ------------------------------------------------------------------ Feld 3×3 (begehbar)
 def farm(name):
     f = name.split("_")[0]; m = Model(name); p = m.part("base"); C = CROP[f]
@@ -866,3 +890,4 @@ def castle(name):
 
 JOBS = {f"{f}_{k}": fn for f in FACTIONS for k, fn in dict(towncenter=towncenter, house=house, mill=mill, lumbercamp=lumbercamp, mine=mine, farm=farm, barracks=barracks, archery=archery,
         stable=stable, siegeworks=siegeworks, smithy=smithy, tower=tower, wall=wall, gate=gate, market=market, temple=temple, castle=castle, farmstead=farmstead, quarry=quarry, bridge=bridge, palisade=palisade, palisadegate=palisadegate).items()}
+JOBS["roman_bridgefort"] = bridgefort

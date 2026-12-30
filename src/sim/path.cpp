@@ -213,7 +213,7 @@ void World::findPath(Ent& e) {
   }
   // Angreifer vor einem abgeriegelten Lager: der Weg darf durch bekannte Feindbauten führen (teuer) und endet am ersten Hindernis
   const bool breach = !reach && !e.orders.empty() && (e.orders[0].type == Ord::AttackMove || e.orders[0].type == Ord::Attack);
-  auto foeWall = [&](int x, int y) { if (!breach || !inMap(x, y) || passable(x, y, P)) return false; const Ent* o = get(occ[size_t(idx(x, y))]); return o && o->building && hostile(P, o->owner) && (o->seenBy >> P & 1) && !def(*o).bridge && canHurt(def(e), def(*o)); };
+  auto foeWall = [&](int x, int y) { if (!breach || !inMap(x, y) || passable(x, y, P)) return false; const Ent* o = get(occ[size_t(idx(x, y))]); return o && o->building && hostile(P, o->owner) && (o->seenBy >> P & 1) && (!def(*o).bridge || def(*o).gate) && canHurt(def(e), def(*o)); };
   size_t N = size_t(W) * H;
   if (S.g.size() < N) { S.g.assign(N, 0); S.from.assign(N, 0); S.mark.assign(N, 0); S.closed.assign(N, 0); S.stamp = 0; }
   if (++S.stamp == 0) { std::fill(S.mark.begin(), S.mark.end(), 0); std::fill(S.closed.begin(), S.closed.end(), 0); S.stamp = 1; }

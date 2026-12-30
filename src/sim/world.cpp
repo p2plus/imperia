@@ -61,7 +61,7 @@ Ent& World::spawnUnit(int p, int def, V2 pos) {
   return e;
 }
 void World::setTiles(const Ent& b, bool on) {
-  const Def& d = def(b); for (int y = b.ty; y < b.ty + b.h; y++) for (int x = b.tx; x < b.tx + b.w; x++) { int i = idx(x, y); occ[i] = on ? b.id : 0; if (!d.walkable) block[i] = on && b.started ? (d.gate && b.done && b.gateOpen >= 0 ? 4 : 3) : 0; else if (d.bridge) block[i] = terrain[i] == WATER && !(on && b.done) ? 1 : 0; }
+  const Def& d = def(b); for (int y = b.ty; y < b.ty + b.h; y++) for (int x = b.tx; x < b.tx + b.w; x++) { int i = idx(x, y); occ[i] = on ? b.id : 0; if (d.bridge && d.gate) block[i] = terrain[i] == WATER && !(on && b.done) ? 1 : on && b.done ? (b.gateOpen >= 0 ? 4 : 3) : 0; else if (!d.walkable) block[i] = on && b.started ? (d.gate && b.done && b.gateOpen >= 0 ? 4 : 3) : 0; else if (d.bridge) block[i] = terrain[i] == WATER && !(on && b.done) ? 1 : 0; }
   mapVersion++;
 }
 Ent& World::spawnBuilding(int p, int df, int tx, int ty, bool rot, bool done) {
@@ -122,6 +122,9 @@ void World::pay(int p, const Cost& c, int permille) { for (int r = 0; r < NRES; 
 void World::refuse(int p, const char* why, V2 pos) { events.push_back({EvType::Refused, int8_t(p), pos, 0, -1, 0, why}); }
 bool World::canPlace(int p, int k, int tx, int ty, bool rot, bool needExplored) const {
   const Def& d = defs->defs[k]; int w = rot ? d.h : d.w, h = rot ? d.w : d.h; if (tx < 1 || ty < 1 || tx > W - 1 - w || ty > H - 1 - h) return false; int lo = 255, hi = 0, wet = 0;
+  if (d.bridge && d.gate) {   // Brückenkastell: ersetzt das erste oder letzte Stück einer eigenen Brücke
+    const Ent* o = get(occ[idx(tx, ty)]); if (!o || o->owner != p || !o->done || !def(*o).bridge || def(*o).gate || o->tx != tx || o->ty != ty || o->w != w || o->h != h) return false; int land = 0;
+    for (int k = 0; k < w; k++) for (int y : {ty - 1, ty + h}) { int i = idx(tx + k, y); land += terrain[i] != WATER && terrain[i] != MOUNTAIN && !occ[i]; } for (int k = 0; k < h; k++) for (int x : {tx - 1, tx + w}) { int i = idx(x, ty + k); land += terrain[i] != WATER && terrain[i] != MOUNTAIN && !occ[i]; } return land > 1; }
   for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) { int i = idx(x, y); if ((terrain[i] == WATER && !d.bridge) || terrain[i] == MOUNTAIN || nodeAt[i]) return false; if (d.bridge) { wet += terrain[i] == WATER || terrain[i] == FORD; } else if (terrain[i] == FORD) return false; if (needExplored && !explored(p, x, y)) return false;
     lo = std::min(lo, int(height[i])); hi = std::max(hi, int(height[i])); if (hi - lo > 18 && w * h > 1 && !d.bridge) return false;   // zu steil
     if (occ[i]) { const Ent* o = get(occ[i]); // Tor in die eigene Mauer oder Palisade, Mauer anstelle der eigenen Palisade
@@ -173,7 +176,7 @@ void World::nextOrder(Ent& e) { if (!e.orders.empty()) e.orders.erase(e.orders.b
 void World::applyCommand(const Command& c) {
   if (c.player < 0 || c.player >= nPlayers || players[c.player].defeated || over) return;
   auto& P = players[c.player]; std::vector<Ent*> us; for (Id id : c.units) if (Ent* e = get(id); e && e->owner == c.player) us.push_back(e);
-  auto units = [&](auto f) { for (Ent* e : us) if (!e->building) f(*e); };
+  auto units = [&](auto f) { for (Ent* e : us) if (!e->building && !e->lair) f(*e); };
   switch (c.type) {
     case CmdType::Move: case CmdType::AttackMove: {
       std::vector<Ent*> g; units([&](Ent& e) { g.push_back(&e); });
@@ -218,7 +221,7 @@ void World::applyCommand(const Command& c) {
       if (ents.size() >= MAX_ENTS && freeSlots.empty()) break;
       pay(c.player, costOf(c.player, c.def)); int w = c.rotated ? d.h : d.w, h = c.rotated ? d.w : d.h;
       for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) if (Ent* o = get(occ[idx(x, y)])) { if (o->guests) releaseAll(*o); setTiles(*o, false); o->alive = false; freeSlots.push_back(o->id & 0xFFFF); }
-      Ent& s = spawnBuilding(c.player, c.def, tx, ty, c.rotated, false); events.push_back({EvType::Placed, c.player, s.pos, s.id, c.def, 0, {}}); for (Ent* e : b) setOrder(*e, {Ord::Build, s.id, s.pos, -1}, c.queue); break; }
+      Ent& s = spawnBuilding(c.player, c.def, tx, ty, c.rotated, false); if (d.bridge && d.gate) ejectUnits(s); events.push_back({EvType::Placed, c.player, s.pos, s.id, c.def, 0, {}}); for (Ent* e : b) setOrder(*e, {Ord::Build, s.id, s.pos, -1}, c.queue); break; }
     case CmdType::Stop: units([&](Ent& e) { e.hold = false; setOrder(e, {}, false); }); break;
     case CmdType::Hold: units([&](Ent& e) { setOrder(e, {}, false); e.hold = true; }); break;
     case CmdType::Train: { if (c.def < 0 || size_t(c.def) >= defs->defs.size()) break; const Def& d = defs->defs[c.def]; if (d.isBuilding || !available(c.player, c.def)) break; if (d.hero.on && hasHero(c.player)) { refuse(c.player, "Nur ein Held zur selben Zeit"); break; }
@@ -599,6 +602,32 @@ void World::bolt(V2 at, Id first) {
   for (Id i : scared) if (Ent* e = get(i)) { V2 d = e->pos - at; if (len(d) < 40) d = {rng.range(-ONE, ONE), rng.range(-ONE, ONE) | 1}; clearPath(*e); e->target = 0; e->panicUntil = tick + rng.range(3 * TPS, 6 * TPS); V2 to = e->pos + withLen(d, 6 * ONE); to = {std::clamp(to.x, 2 * ONE, (W - 2) * ONE), std::clamp(to.y, 2 * ONE, (H - 2) * ONE)}; for (int k = 6; k > 0 && !passable(to.x / ONE, to.y / ONE, e->owner); k--) to = {e->pos.x + (to.x - e->pos.x) * 3 / 4, e->pos.y + (to.y - e->pos.y) * 3 / 4}; e->path = {to}; e->pathIdx = 0; events.push_back({EvType::Panic, e->owner, e->pos, e->id, e->def, 0, {}}); }
 }
 bool World::hasHero(int p) const { for (auto& e : ents) if (e.alive && e.owner == p) { if (!e.building && def(e).hero.on) return true; for (auto& q : e.queue) if (!q.tech && defs->defs[size_t(q.def)].hero.on) return true; } return false; }
+// ------------------------------------------------------------------ Hinterhalt am Palisadentor
+bool World::woods(const Ent& g, V2 toward, std::vector<V2>& left, std::vector<V2>& right) const {
+  const bool ns = g.h > g.w; const int cx = g.cx(), cy = g.cy(); int trees[2] = {0, 0}; std::vector<std::pair<int, V2>> spot[2]; const V2 f = toward - g.pos;
+  for (int a = -9; a <= 9; a++) for (int b = -5; b <= 5; b++) { if (std::abs(a) < 2) continue; int x = cx + (ns ? b : a), y = cy + (ns ? a : b); if (!inMap(x, y)) continue; const int s = a > 0; auto tree = [&](int u, int v) { int q = inMap(u, v) ? nodeAt[size_t(idx(u, v))] : 0; return q && nodes[size_t(q - 1)].alive && nodes[size_t(q - 1)].type == NodeType::Tree; };
+    if (tree(x, y)) { trees[s]++; continue; } if (!passable(x, y, g.owner)) continue; bool by = false; for (int v = -1; v <= 1; v++) for (int u = -1; u <= 1; u++) by |= tree(x + u, y + v); if (!by) continue;
+    const V2 q{x * ONE + ONE / 2, y * ONE + ONE / 2}, w = q - g.pos; const bool ahead = int64_t(w.x) * f.x + int64_t(w.y) * f.y > 0; spot[s].push_back({len(w) + (ahead ? 0 : 12 * ONE), q}); }
+  for (int s = 0; s < 2; s++) { std::stable_sort(spot[s].begin(), spot[s].end(), [](auto& a, auto& b) { return a.first < b.first; }); for (auto& q : spot[s]) (s ? right : left).push_back(q.second); }
+  return trees[0] > 3 && trees[1] > 3 && !left.empty() && !right.empty();
+}
+int World::ambushState(const Ent& g) const {
+  const auto& F = defs->factions[players[g.owner].faction]; if (F.lairCount < 1 || !g.done || !def(g).gate || def(g).bridge || defs->find(F.lairUnit) < 0) return -2; if (g.lair) return -3; std::vector<V2> l, r; if (!woods(g, g.pos + (g.pos - players[g.owner].start), l, r)) return -1; return g.readyAt > tick ? (g.readyAt - tick) / TPS + 1 : 0;
+}
+void World::tickAmbush() {
+  const uint32_t mil = defs->tagBit("military"); std::vector<Id> gates, men; for (auto& e : ents) if (e.alive) { if (e.building ? def(e).gate && e.done && defs->factions[players[e.owner].faction].lairCount > 0 : e.lair != 0) (e.building ? gates : men).push_back(e.id); }
+  auto foe = [&](int p, V2 at, int r, bool armed, int* n) { Id best = 0; int bd = r + 1; nearby(at, r, [&](const Ent& u, int) { if (!hostile(p, u.owner) || u.inside || (armed && !(def(u).tags & mil)) || !sees(p, u)) return; int l = len(u.pos - at); if (l > r) return; if (n) ++*n; if (l < bd || (l == bd && u.id < best)) { bd = l; best = u.id; } }); return best; };
+  for (Id id : men) { Ent& e = *get(id); const Ent* g = get(e.lair); const V2 post = g ? g->pos : e.workPos; Id t = foe(e.owner, post, 14 * ONE, false, nullptr);
+    if (t) { e.chase = 0; e.readyAt = 0; if (!e.target && (e.orders.empty() || e.orders[0].type == Ord::Move)) setOrder(e, {Ord::AttackMove, 0, get(t)->pos, -1}, false); continue; }
+    // Kein Feind mehr da: zurück in den Wald und verschwinden
+    if (!e.readyAt) e.readyAt = tick + 12 * TPS; if (len(e.pos - e.workPos) > ONE * 3 / 2 && tick < e.readyAt) { if (e.orders.empty() || e.orders[0].type != Ord::Move) setOrder(e, {Ord::Move, 0, e.workPos, -1}, false); continue; }
+    events.push_back({EvType::Ambush, e.owner, e.pos, e.id, e.def, 0, {}}); e.alive = false; freeSlots.push_back(e.id & 0xFFFF); }
+  for (Id id : gates) { Ent& g = *get(id); const auto& F = defs->factions[players[g.owner].faction]; if (def(g).bridge) continue;
+    if (g.lair) { bool any = false; for (auto& u : ents) any |= u.alive && !u.building && u.lair == g.id; if (!any) { g.lair = 0; g.readyAt = tick + F.lairLo + rng.range(0, F.lairHi - F.lairLo); } continue; }
+    if (tick < g.readyAt || ents.size() + size_t(F.lairCount) * 2 >= MAX_ENTS) continue; int n = 0; Id t = foe(g.owner, g.pos, 8 * ONE, true, &n); if (n < 3) continue; const int df = defs->find(F.lairUnit); if (df < 0) continue;
+    std::vector<V2> side[2]; if (!woods(g, get(t)->pos, side[0], side[1])) continue; g.lair = g.id; const V2 at = g.pos, to = get(t)->pos; const int p = g.owner; events.push_back({EvType::Ambush, int8_t(p), at, id, int16_t(df), 1, {}});
+    for (auto& s : side) for (int k = 0; k < F.lairCount; k++) { V2 q = s[size_t(k) % s.size()]; q.x += (k / int(s.size())) * 90; Ent& u = spawnUnit(p, df, q); u.lair = id; u.workPos = u.anchor = q; setOrder(u, {Ord::AttackMove, 0, to, -1}, false); } }   // ab hier ist g ungültig, spawnUnit kann umziehen
+}
 void World::tickHeroes() {                                // Ausstrahlung einmal je Sekunde neu bestimmen
   std::vector<const Ent*> hs; for (auto& e : ents) if (e.alive && !e.building) { if (def(e).hero.on && !e.inside) hs.push_back(&e); e.aura = 0; }
   for (auto* h : hs) { auto& H1 = def(*h).hero; if (H1.auraRange > 0) nearby(h->pos, H1.auraRange, [&](const Ent& o, int k) { if (!o.building && o.id != h->id && players[o.owner].team == players[h->owner].team && len(o.pos - h->pos) <= H1.auraRange && !o.aura) ents[size_t(k)].aura = int16_t(h->def + 1); }); }
@@ -642,7 +671,7 @@ void World::step() {
   if (!pending.empty()) { auto cs = std::move(pending); pending.clear(); for (auto& c : cs) { if (recorder) recorder->push_back(c); applyCommand(c); } }
   // Bevölkerung
   for (int p = 0; p < nPlayers; p++) players[p].pop = players[p].popCap = 0;
-  for (auto& e : ents) if (e.alive) { auto& P = players[e.owner]; if (e.building) { if (e.done && !(def(e).pop == 1)) P.popCap += def(e).pop; } else P.pop += def(e).pop; }
+  for (auto& e : ents) if (e.alive) { auto& P = players[e.owner]; if (e.building) { if (e.done && !(def(e).pop == 1)) P.popCap += def(e).pop; } else if (!e.lair) P.pop += def(e).pop; }
   for (int p = 0; p < nPlayers; p++) { auto& P = players[p]; P.popCap = P.cheat(CH_POP) ? popLimit : std::min(P.popCap, popLimit); P.st.maxPop = std::max(P.st.maxPop, P.pop); }
   if (tick % 20 == 1) { for (auto& n : nodes) n.gatherers = 0; for (auto& e : ents) if (e.alive && !e.building && !e.orders.empty() && e.orders[0].type == Ord::Gather) if (Node* n = node(e.orders[0].target)) n->gatherers++; }
   buildGrid(); servePaths(); tickSquads();
@@ -650,7 +679,7 @@ void World::step() {
   // Reihenfolge wechselt pseudozufällig je Schritt, Nahkampftreffer wirken gleichzeitig: kein Startplatz hat den ersten Schlag
   bool rev = (uint32_t(tick) * 2654435761u) >> 31; for (size_t k = 0; k < cnt; k++) { size_t i = rev ? cnt - 1 - k : k; if (ents[i].alive) { if (ents[i].building) tickBuilding(ents[i]); else tickUnit(ents[i]); } }
   for (auto& h : hits) if (Ent* v = get(h.victim)) damage(*v, h.attack, defs->defs[h.def], h.owner, h.src, h.pct);
-  buildGrid(); separate(); tickProjectiles(); tickDeer(); if (tick % 5 == 0) updateFog(); if (tick % 10 == 0) tickCloak(); if (tick % 20 == 0) { checkVictory(); tickMission(); tickHeroes(); tickVeins(); } tickWeather();
+  buildGrid(); separate(); tickProjectiles(); tickDeer(); if (tick % 5 == 0) updateFog(); if (tick % 10 == 0) tickCloak(); if (tick % 20 == 0) { checkVictory(); tickMission(); tickHeroes(); tickVeins(); tickAmbush(); } tickWeather();
 }
 void World::rebuildDerived() { ents.reserve(MAX_ENTS); compVer.fill(0); mapVersion++; for (auto& c : comp) c.clear(); buildGrid(); }
 }

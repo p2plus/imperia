@@ -25,11 +25,11 @@ uint32_t World::component(int p, int x, int y) {
   if (!inMap(x, y)) return 0;
   auto& c = comp[p];
   if (compVer[p] != mapVersion || c.size() != size_t(W * H)) {
-    c.assign(W * H, 0); compVer[p] = mapVersion; uint32_t n = 0; std::vector<int> st;
+    c.assign(W * H, 0); compVer[p] = mapVersion; uint32_t n = 0; std::vector<int> st; auto& cs = compSize[p]; cs.assign(1, 0);
     for (int i = 0; i < W * H; i++) {
       if (c[i] || !passable(i % W, i / W, p)) continue;
-      c[i] = ++n; st.push_back(i);
-      while (!st.empty()) { int k = st.back(); st.pop_back(); int kx = k % W, ky = k / W;
+      c[i] = ++n; cs.push_back(0); st.push_back(i);
+      while (!st.empty()) { int k = st.back(); st.pop_back(); cs[n]++; int kx = k % W, ky = k / W;
         for (int d = 0; d < 4; d++) { int a = kx + DX[d], b = ky + DY[d]; if (inMap(a, b) && !c[idx(a, b)] && passable(a, b, p)) { c[idx(a, b)] = n; st.push_back(idx(a, b)); } } }
     }
   }

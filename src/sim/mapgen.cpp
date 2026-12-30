@@ -31,7 +31,8 @@ bool World::generateMap(const Config& c, std::string& err) {
   // Verbindung aller Startplätze zur Mitte
   auto flood = [&](int sx, int sy) { std::vector<uint8_t> f(N, 0); std::vector<int> q{idx(sx, sy)}; f[q[0]] = 1; while (!q.empty()) { int k = q.back(); q.pop_back(); int x = k % W, y = k / W;
     const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1}; for (int d = 0; d < 4; d++) { int a = x + dx[d], b = y + dy[d]; if (inMap(a, b) && !f[idx(a, b)] && !solid(idx(a, b))) { f[idx(a, b)] = 1; q.push_back(idx(a, b)); } } } return f; };
-  for (int i = 1; i < n; i++) { auto f = flood(int(st[0].first), int(st[0].second)); if (f[idx(int(st[i].first), int(st[i].second))]) continue;
+  for (int i = 1; i < n; i++) {
+    auto f = flood(int(st[0].first), int(st[0].second)); if (f[idx(int(st[i].first), int(st[i].second))]) continue;
     for (int leg = 0; leg < 2; leg++) { auto a = st[leg ? i : 0]; double tx = W / 2.0, ty = H / 2.0; int L = int(std::hypot(tx - a.first, ty - a.second)) * 2;
       for (int k = 0; k <= L; k++) { double wob = std::sin(k * .13) * 2.0; int cx = int(a.first + (tx - a.first) * k / L + wob), cy = int(a.second + (ty - a.second) * k / L - wob);
         for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy < 7 && inMap(cx + dx, cy + dy)) { int j = idx(cx + dx, cy + dy); if (solid(j)) terrain[j] = terrain[j] == WATER ? SAND : DIRT; } } } }

@@ -71,9 +71,17 @@ struct Faction {
   std::vector<std::string> leaders; std::vector<Effect> effects;
 };
 
+struct WeatherDef { std::string id, name, desc, look; int speed = 1000, farm = 1000; double range = 0; int los = 0; int minTime = 40 * TPS, maxTime = 90 * TPS; int chance[3] = {0, 0, 0}; };   // chance je Klima
+enum class Goal : uint8_t { Conquer, Build, Have, Age, Tech, Gather, Kill, Raze, Survive };
+struct Objective { Goal type = Goal::Conquer; std::string text, what; int ref = -1, count = 1; };
+struct Trigger { int at = 0; std::string text; int owner = -1; std::vector<std::pair<std::string, int>> units; int res[NRES] = {0, 0, 0, 0}; bool attack = false; };
+struct MissionPlayer { std::string faction, name; int difficulty = 0, team = -1, peace = 0, age = 1; int res[NRES] = {200, 250, 100, 100}; std::vector<std::pair<std::string, int>> units; };
+struct Mission { std::string id, campaign, title, briefing, victory; uint64_t seed = 1; int size = 96, climate = 0, timeLimit = 0; std::string weather; std::vector<MissionPlayer> players; std::vector<Objective> goals; std::vector<Trigger> triggers; };
+
 struct Defs {
+  std::vector<WeatherDef> weathers; std::vector<Mission> missions;
   std::vector<Def> defs; std::vector<Tech> techs; std::vector<Faction> factions; std::vector<std::string> tags;
-  int find(const std::string& id) const; int findTech(const std::string& id) const; int findFaction(const std::string& id) const;
+  int find(const std::string& id) const; int findTech(const std::string& id) const; int findFaction(const std::string& id) const; int findWeather(const std::string& id) const; int findMission(const std::string& id) const;
   uint32_t tag(const std::string& t);                 // legt an
   uint32_t tagBit(const std::string& t) const;        // 0, wenn unbekannt
   bool matches(const Def& d, const std::string& sel) const;

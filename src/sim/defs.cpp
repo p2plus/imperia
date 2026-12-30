@@ -13,6 +13,8 @@ int64_t isqrt64(int64_t v) {
 int Defs::find(const std::string& id) const { for (size_t i = 0; i < defs.size(); i++) if (defs[i].id == id) return int(i); return -1; }
 int Defs::findTech(const std::string& id) const { for (size_t i = 0; i < techs.size(); i++) if (techs[i].id == id) return int(i); return -1; }
 int Defs::findFaction(const std::string& id) const { for (size_t i = 0; i < factions.size(); i++) if (factions[i].id == id) return int(i); return -1; }
+int Defs::findWeather(const std::string& id) const { for (size_t i = 0; i < weathers.size(); i++) if (weathers[i].id == id) return int(i); return -1; }
+int Defs::findMission(const std::string& id) const { for (size_t i = 0; i < missions.size(); i++) if (missions[i].id == id) return int(i); return -1; }
 uint32_t Defs::tagBit(const std::string& t) const { for (size_t i = 0; i < tags.size(); i++) if (tags[i] == t) return 1u << i; return 0; }
 uint32_t Defs::tag(const std::string& t) {
   if (uint32_t b = tagBit(t)) return b;
@@ -34,6 +36,15 @@ std::string Defs::link() {
     for (auto& r : t.requiresId) { int k = findTech(r); if (k < 0) return "Technologie '" + t.id + "': requires '" + r + "' gibt es nicht"; t.require.push_back(k); }
     for (auto& r : t.needId) { int k = find(r); if (k < 0) return "Technologie '" + t.id + "': needs '" + r + "' gibt es nicht"; t.needOf.push_back(k); }
   }
+  for (auto& m : missions) {
+    if (m.players.empty() || m.players.size() > size_t(MAXP)) return "Mission '" + m.id + "': 1 bis 4 Spieler nötig";
+    if (!m.weather.empty() && findWeather(m.weather) < 0) return "Mission '" + m.id + "': Wetter '" + m.weather + "' gibt es nicht";
+    auto units = [&](const std::vector<std::pair<std::string, int>>& l) { for (auto& u : l) if (int k = find(u.first); k < 0 || defs[k].isBuilding) return false; return true; };
+    for (auto& p : m.players) if (findFaction(p.faction) < 0 || !units(p.units)) return "Mission '" + m.id + "': Volk oder Einheit unbekannt";
+    for (auto& t : m.triggers) if (t.owner >= int(m.players.size()) || !units(t.units)) return "Mission '" + m.id + "': Ereignis ungültig";
+    if (m.goals.empty()) return "Mission '" + m.id + "': keine Ziele";
+    for (auto& g : m.goals) { if (g.type == Goal::Build || g.type == Goal::Have) g.ref = find(g.what); else if (g.type == Goal::Tech) g.ref = findTech(g.what); else if (g.type == Goal::Gather) { static const char* r[] = {"food", "wood", "gold", "stone"}; for (int i = 0; i < NRES; i++) if (g.what == r[i]) g.ref = i; } else continue; if (g.ref < 0) return "Mission '" + m.id + "': Ziel '" + g.what + "' gibt es nicht"; }
+  }
   if (factions.empty()) return "keine Völker definiert";
   villager = find("villager"); towncenter = find("towncenter"); house = find("house"); farm = find("farm"); wall = find("wall"); gate = find("gate");
   if (villager < 0 || towncenter < 0) return "'villager' und 'towncenter' müssen existieren";
@@ -47,6 +58,8 @@ uint64_t Defs::signature() const {
   for (auto& d : defs) { s(d.id); f(d.hp); f(d.attack); f(d.range); f(d.reload); f(d.armorM); f(d.armorP); f(d.speed); f(d.los); f(d.time); b(d.cost.r, sizeof d.cost.r); f(d.w * 16 + d.h); for (double g : d.gather) f(g); }
   for (auto& t : techs) { s(t.id); f(t.time); b(t.cost.r, sizeof t.cost.r); for (auto& e : t.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
   for (auto& x : factions) { s(x.id); for (auto& e : x.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
+  for (auto& w : weathers) { s(w.id); f(w.speed); f(w.farm); f(w.range); f(w.los); }
+  for (auto& m : missions) { s(m.id); f(double(m.goals.size())); f(double(m.triggers.size())); }
   return h;
 }
 }

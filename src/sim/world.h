@@ -49,7 +49,7 @@ struct Ent {
   int cx() const { return pos.x / ONE; } int cy() const { return pos.y / ONE; }
 };
 
-struct Proj { ProjKind kind = ProjKind::Arrow; V2 from, pos, to; Id target = 0, src = 0; int8_t owner = 0; int16_t def = 0; int attack = 0; int t = 0, total = 1; };
+struct Proj { ProjKind kind = ProjKind::Arrow; V2 from, pos, to; Id target = 0, src = 0; int8_t owner = 0; int16_t def = 0; int attack = 0, pct = 100; int t = 0, total = 1; };
 
 struct Ghost { int16_t def; int8_t owner; int16_t tx, ty; uint8_t w, h; };   // im Nebel gemerktes, inzwischen zerstörtes Gebäude
 
@@ -62,17 +62,20 @@ struct Player {
   std::vector<Stats> stats; V2 start; PlayerStats st; int defeatedAt = 0;
   std::vector<uint8_t> explored; std::vector<uint8_t> visible; std::vector<Ghost> ghosts;
   std::string brain;                 // Gedächtnis der KI (JSON)
+  int homeless = 0;                  // Schritte ohne Gebäude
+  int peace = 0;                     // KI greift vorher nicht an (Sekunden)
   int have(int r) const { return res[r] / 1000; }
 };
 
 enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign };
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
-enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow };
+enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone };
 struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def = -1; int a = 0; std::string text; };
 
-struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 1; std::string name; };
-struct Config { uint64_t seed = 1; int size = 96; std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; };
+struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 1; std::string name; int peace = 0; };
+struct Config { uint64_t seed = 1; int size = 96; int climate = 0; bool weather = true; int mission = -1;   // Klima: 0 gemäßigt, 1 nordisch, 2 südlich
+  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; };
 
 struct Brain { virtual ~Brain() = default; virtual void think(struct World& w, int player) = 0; };
 
@@ -80,7 +83,9 @@ struct World {
   const Defs* defs = nullptr; Brain* brain = nullptr;
   Rng rng; int tick = 0; int W = 0, H = 0; int popLimit = 120; bool reveal = false; uint64_t seed = 0;
   bool over = false; int winner = -1;          // winner = Team
-  std::vector<uint8_t> terrain, height;        // height nur Darstellung
+  int climate = 0, weather = 0, weatherUntil = 0; bool weatherOn = true;
+  int mission = -1; std::vector<uint8_t> goalDone, fired;
+  std::vector<uint8_t> terrain, height;        // height: Hügel bremsen bergauf und geben Kampfvorteil
   std::vector<uint8_t> block;                  // 0 frei, 1 Gelände, 2 Vorkommen, 3 Gebäude, 4 Tor
   std::vector<Id> occ;                         // Gebäude auf der Kachel (auch begehbare und Baustellen)
   std::vector<int> nodeAt;                     // Index+1
@@ -125,6 +130,14 @@ struct World {
   Id nearestDrop(int p, int res, V2 pos) const;
   uint32_t component(int p, int x, int y);        // Zusammenhangsgebiet für Spieler p (0 = blockiert)
 
+  static Config missionConfig(const Defs& d, int mission);
+  const WeatherDef& sky() const { static const WeatherDef clear; return size_t(weather) < defs->weathers.size() ? defs->weathers[weather] : clear; }
+  int heightAt(V2 p) const { int x = p.x / ONE, y = p.y / ONE; return inMap(x, y) ? height[idx(x, y)] : 100; }
+  static constexpr int HILL = 7;                  // ab diesem Höhenunterschied zählt die Lage
+  int hillBonus(V2 from, V2 to) const { int d = heightAt(from) - heightAt(to); return d >= HILL ? 120 : d <= -HILL ? 85 : 100; }   // Schaden in Prozent
+  int rangeOf(const Ent& e) const { int r = stats(e).range; return r > 0 ? std::max(ONE, r + int(sky().range * ONE)) : 0; }
+  int goalProgress(int g) const;                  // Zählerstand eines Missionsziels (Spieler 0)
+
   // --- intern, aber für Tests zugänglich ---
   Ent& spawnUnit(int p, int def, V2 pos); Ent& spawnBuilding(int p, int def, int tx, int ty, bool rot, bool done);
   void kill(Ent& e, int byPlayer); void damage(Ent& victim, int attack, const Def& src, int srcOwner, Id srcId, int percent = 100);
@@ -132,7 +145,7 @@ struct World {
   void removeNode(int i); bool generateMap(const Config& c, std::string& err);
 
 private:
-  void tickUnit(Ent& e); void tickBuilding(Ent& e); void tickProjectiles(); void tickDeer(); void separate(); void servePaths(); void checkVictory(); void buildGrid();
+  void tickUnit(Ent& e); void tickBuilding(Ent& e); void tickProjectiles(); void tickDeer(); void separate(); void servePaths(); void checkVictory(); void buildGrid(); void tickWeather(); void tickMission(); bool unjam(Ent& e);
   void setOrder(Ent& e, const Order& o, bool queue); void nextOrder(Ent& e); void clearPath(Ent& e);
   bool goTo(Ent& e, Id target, V2 pos, int range);                    // true = in Reichweite
   bool advance(Ent& e); void requestPath(Ent& e, Id target, V2 goal, int range);
@@ -140,8 +153,9 @@ private:
   Id acquire(const Ent& e, int rangeTiles, bool buildings) const; void fire(Ent& e, Id target); void completeBuilding(Ent& b); void setTiles(const Ent& b, bool on);
   void ejectUnits(const Ent& b); V2 freeSpotNear(V2 p, int player, int maxR) const; void deposit(Ent& e); void pay(int p, const Cost& c, int permille = -1000);
   void refuse(int p, const char* why, V2 pos = {}); bool afterGather(Ent& e, Order& o); void rebuildDerived(); void startWork(Ent& b); 
+  struct HitQ { Id victim, src; int8_t owner; int16_t def; int attack, pct; }; std::vector<HitQ> hits;   // nur innerhalb eines Schritts
   std::vector<int> gridStart, gridItems; int gridW = 0; template <class F> void nearby(V2 p, int r, F&& f) const;
-  std::array<std::vector<uint32_t>, MAXP> comp; std::array<uint32_t, MAXP> compVer{};
+  std::array<std::vector<uint32_t>, MAXP> comp; std::array<uint32_t, MAXP> compVer{}; std::array<std::vector<int>, MAXP> compSize;
   friend struct Archive; template <class A> void serialize(A& a);
 };
 const char* resName(int r);

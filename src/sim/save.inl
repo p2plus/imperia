@@ -26,7 +26,7 @@ struct Archive {
   void one(Ghost& g) { all(g.def, g.owner, g.tx, g.ty, g.w, g.h); }
   void one(Command& c) { all(c.type, c.player, c.queue, c.rotated, c.units, c.target, c.pos, c.def); }
   void one(Ent& e) { all(e.id, e.alive); if (!e.alive) return; all(e.building, e.def, e.owner, e.pos, e.dir, e.hp, e.cooldown, e.target, e.skip, e.attacker, e.attackedAt, e.seenBy, e.orders, e.path, e.pathIdx, e.wantPath, e.pathPartial, e.hold, e.noPathUntil, e.pathTarget, e.pathGoal, e.pathRange, e.anchor, e.lastPos, e.stuck, e.swingAt,
-    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen, e.served, e.pace, e.chase, e.squad, e.slot, e.inside, e.guests, e.stance, e.burn, e.burnBy, e.panicUntil, e.readyAt, e.aura, e.kills, e.spotted, e.lair); }
+    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen, e.served, e.pace, e.chase, e.squad, e.slot, e.inside, e.guests, e.stance, e.burn, e.burnBy, e.panicUntil, e.readyAt, e.aura, e.kills, e.spotted, e.lair, e.mount, e.engines, e.litUntil); }
   void one(PlayerStats& s) { all(s.gathered, s.killed, s.lost, s.razed, s.trained, s.built, s.ageTick, s.maxPop); }
   void one(Player& p) { all(p.active, p.ai, p.defeated, p.faction, p.team, p.difficulty, p.name, p.res, p.age, p.pop, p.popCap, p.gatherBonus, p.techs, p.techQueued, p.start, p.st, p.defeatedAt, p.explored, p.visible, p.ghosts, p.brain, p.peace, p.homeless, p.cheats, p.cheated); }
   template <class... T> void all(T&... v) { (one(v), ...); }
@@ -56,8 +56,8 @@ bool World::valid() const {
     if (e.building) { auto& b = defs->defs[e.def]; if (!((e.w == b.w && e.h == b.h) || (e.w == b.h && e.h == b.w)) || e.pos.x != e.tx * ONE + e.w * ONE / 2 || e.pos.y != e.ty * ONE + e.h * ONE / 2) return false; }   // Maße und Mitte müssen zur Definition passen
     if (e.building && (e.tx < 0 || e.ty < 0 || e.w < 1 || e.h < 1 || e.tx + e.w > W || e.ty + e.h > H)) return false; for (auto& o : e.orders) if (!order(o)) return false; for (auto& p : e.path) if (!in(p)) return false;
     for (auto& q : e.queue) if (q.def < 0 || q.def >= (q.tech ? T : D) || (!q.tech && defs->defs[q.def].isBuilding)) return false; }
-  std::vector<int> held(ents.size(), 0); for (auto& e : ents) if (e.alive && e.inside) held[e.inside & 0xFFFF]++;
-  for (size_t i = 0; i < ents.size(); i++) if (ents[i].alive && ents[i].guests != held[i]) return false;   // Schutzsuchende müssen wirklich drin sein
+  std::vector<int> held(ents.size(), 0), up = held, eng = held; for (auto& e : ents) if (e.alive && e.inside) { if (mounted(e)) { up[e.inside & 0xFFFF] += mountOf(e); eng[e.inside & 0xFFFF] += mountOf(e) > 2; if (!mountOf(e)) return false; } else held[e.inside & 0xFFFF]++; }
+  for (size_t i = 0; i < ents.size(); i++) if (ents[i].alive && (ents[i].guests != held[i] || ents[i].mount != up[i] || ents[i].engines != eng[i] || up[i] > (ents[i].building ? def(ents[i]).mounts : 0))) return false;   // Schutzsuchende müssen wirklich drin sein
   for (auto& p : projs) if (p.def < 0 || p.def >= D || !own(p.owner) || !in(p.from) || !in(p.pos) || !in(p.to) || p.total < 1 || p.t < 0 || p.kind > ProjKind::Boulder) return false;
   if (squads.size() > 2000) return false; for (auto& s : squads) { if (!own(s.owner) || (s.type != Ord::Move && s.type != Ord::AttackMove) || !in(s.pos) || !in(s.goal) || std::abs(s.face.x) > 2 * ONE || std::abs(s.face.y) > 2 * ONE || s.at < 0 || s.speed < 0 || s.speed > 100000 || s.wait < 0 || s.rest < 0 || s.count < 0) return false; for (auto& p : s.path) if (!in(p)) return false; }
   for (auto& e : ents) if (e.alive && (e.squad < 0 || size_t(e.squad) > squads.size() || std::abs(e.slot.x) > 64 * ONE || std::abs(e.slot.y) > 64 * ONE)) return false;

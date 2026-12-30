@@ -102,14 +102,15 @@ std::vector<V2> World::marchPath(int p, V2 from, V2 to) const {
 }
 
 // Ring um das Dorf als kleinster Schnitt: jede freie Kachel kostet ein Mauerstück, Wald, Wasser und Fels sind umsonst.
-bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out) {
+bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out, bool fresh) {
   out = {}; V2 c = players[p].start; for (auto& e : ents) if (e.alive && e.owner == p && e.def == defs->towncenter) { c = e.pos; break; }
   int cx = c.x / ONE, cy = c.y / ONE, R = rOut + 1, B = 2 * R + 1, x0 = cx - R, y0 = cy - R; size_t N = size_t(B) * B; auto at = [&](int x, int y) { return size_t(y - y0) * B + size_t(x - x0); };
   uint32_t my = 0; for (int r = 2; r < 7 && !my; r++) for (int y = cy - r; y <= cy + r && !my; y++) for (int x = cx - r; x <= cx + r; x++) if ((my = component(p, x, y))) break;
   enum : uint8_t { SOLID, FREE, FIX, SRC, SINK }; std::vector<uint8_t> kind(N, SOLID);
   std::vector<const Ent*> own; for (auto& e : ents) if (e.alive && e.building && e.owner == p && !def(e).line && !def(e).gate && !def(e).bridge && len(e.pos - c) < (rOut - 5) * ONE) own.push_back(&e);
   for (int y = y0; y < y0 + B; y++) for (int x = x0; x < x0 + B; x++) { if (!inMap(x, y)) continue; int i = idx(x, y), cheb = std::max(std::abs(x - cx), std::abs(y - cy)); uint8_t& k = kind[at(x, y)]; const Ent* o = get(occ[i]);
-    if (o && (def(*o).line || def(*o).gate) && !def(*o).bridge && o->owner == p) continue;
+    if (o && (def(*o).line || def(*o).gate) && !def(*o).bridge && o->owner == p) {   // fresh: so planen, als stünde noch kein Wall; vorhandene Stücke dürfen mitbenutzt werden
+      if (!fresh) continue; bool in = cheb <= rIn; for (auto* b : own) in |= x >= b->tx - 3 && y >= b->ty - 3 && x < b->tx + b->w + 3 && y < b->ty + b->h + 3; k = in ? SRC : cheb >= rOut || x < 2 || y < 2 || x > W - 3 || y > H - 3 ? SINK : FREE; continue; }
     // Halt geben nur Wasser, Fels und dichter Wald. Adern, Steine, Beeren und Einzelbäume verschwinden mit der Zeit: die Mauer hält Abstand
     bool gone = false; if (int nd = nodeAt[size_t(i)]) { if (nodes[size_t(nd - 1)].type != NodeType::Tree) gone = true; else { int thick = 0; for (int b = y - 2; b <= y + 2; b++) for (int a = x - 2; a <= x + 2; a++) { if (!inMap(a, b)) { thick++; continue; } int m = nodeAt[size_t(idx(a, b))]; thick += (m && nodes[size_t(m - 1)].type == NodeType::Tree) || terrain[size_t(idx(a, b))] == WATER || terrain[size_t(idx(a, b))] == MOUNTAIN; } gone = thick < 11; } }
     if (!gone && !passable(x, y, p) && !(o && o->owner == p)) continue; if (!gone && !o && my && component(p, x, y) != my) continue; bool by = false; for (int d = 0; d < 8 && !by && !gone; d++) { int a = x + DX[d], b = y + DY[d]; if (!inMap(a, b)) continue; if (int m = nodeAt[size_t(idx(a, b))]; m && nodes[size_t(m - 1)].type != NodeType::Tree) by = true; if (const Ent* q = get(occ[size_t(idx(a, b))]); q && !def(*q).line && !def(*q).gate && !def(*q).bridge) by = true; }

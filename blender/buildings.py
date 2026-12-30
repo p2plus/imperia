@@ -497,6 +497,44 @@ def bridge(name):
     return m.finish(ground=False)
 
 
+# ------------------------------------------------------------------ Spähturm 1×1 (Norden): Ausguck auf vier Stämmen
+def watchtower(name):
+    m = Model(name); p = m.part("base"); H = 3.0; leg = lambda z: .43 - .17 * z / H
+    for sx in (-1, 1):
+        for sy in (-1, 1): p.tube([(sx * leg(0), sy * leg(0), 0), (sx * leg(H), sy * leg(H), H)], .055, LOG, seg=7); p.box((.18, .18, .1), (sx * .43, sy * .43, .05), STONE_D, bevel=.02)
+    for k, z in enumerate((.25, 1.1, 1.95)):
+        for a in range(4):
+            with p.at((0, 0, 0), rot(z=a * 90)): u, v = leg(z), leg(z + .8); p.tube([(-u, -u, z), (v, -v, z + .8)], .024, WOOD, seg=5); p.tube([(u, -u, z), (-v, -v, z + .8)], .024, WOOD, seg=5); p.tube([(-u - .05, -u, z), (u + .05, -u, z)], .03, WOOD_DARK, seg=5)
+    planks(p, .86, .86, (0, 0, H - .02), D.BEAM); p.box((.8, .8, .06), (0, 0, H - .07), WOOD_DARK)
+    for a in range(4):
+        with p.at((0, 0, 0), rot(z=a * 90)): p.tube([(-.42, -.4, H + .36), (.42, -.4, H + .36)], .026, LOG, seg=5); p.box((.8, .03, .14), (0, -.4, H + .17), WOOD); p.box((.8, .025, .1), (0, -.395, H + .05), WOOD_LIGHT)
+    for sx in (-1, 1):
+        for sy in (-1, 1): p.tube([(sx * .37, sy * .37, H), (sx * .34, sy * .34, H + .95)], .032, WOOD_DARK, seg=5)
+    p.roof(.8, .8, .5, (0, 0, H + .92), STRAW, axis='x', rows=4, over=.1, ridge=WOOD_DARK, thick=.08); finials(p, .8, .8, .5, (0, 0, H + .92), 'x', .06)
+    for s in (-1, 1): shield(p, s * .2, -.43, H + .2, .12)
+    for s in (-1, 1): p.tube([(s * .1, -.62, 0), (s * .08, -.4, H)], .018, WOOD_LIGHT, seg=4)
+    for i in range(13): z = .16 + i * .22; p.box((.2, .025, .022), (0, -.62 + .22 * z / H, z), WOOD_LIGHT)
+    p.tube([(.2, .1, H + .44), (.31, -.12, H + .47), (.4, -.34, H + .58), (.42, -.5, H + .76)], .045, D.MARB, seg=7)
+    flag(m, 0, 0, H + 1.4, H + 1.95, .36, .22); return m.finish()
+
+
+# ------------------------------------------------------------------ Leuchtfeuer 1×1 (Japan): Feuerkorb auf Steinsockel und Gerüst
+def beacon(name):
+    m = Model(name); p = m.part("base"); masonry(p, (.98, .98, .7), (0, 0, .35), STONE_J, taper=.8); p.box((.84, .84, .06), (0, 0, .72), D.BEAM_D, bevel=.01)
+    for sx in (-1, 1):
+        for sy in (-1, 1): p.tube([(sx * .34, sy * .34, .7), (sx * .26, sy * .26, 1.85)], .045, RED_LACQ, seg=6)
+    for a in range(4):
+        with p.at((0, 0, 0), rot(z=a * 90)): p.tube([(-.36, -.32, .98), (.36, -.32, .98)], .025, WOOD_DARK, seg=5); p.tube([(-.31, -.31, 1.0), (.27, -.27, 1.72)], .02, WOOD_DARK, seg=5); p.tube([(.31, -.31, 1.0), (-.27, -.27, 1.72)], .02, WOOD_DARK, seg=5)
+    p.box((.8, .8, .06), (0, 0, 1.87), D.BEAM_D, bevel=.01); p.roof(.74, .74, .1, (0, 0, 1.6), ROOF_SLATE, axis='x', curve=.4, hip=.9, rows=2, over=.12)
+    for k in range(8):
+        a = k * math.pi / 4; p.tube([(.16 * math.cos(a), .16 * math.sin(a), 1.9), (.3 * math.cos(a), .3 * math.sin(a), 2.3)], .018, IRON, seg=4)
+    for r, z in ((.2, 2.0), (.3, 2.29)): p.tube([(r * math.cos(k * math.pi / 6), r * math.sin(k * math.pi / 6), z) for k in range(13)], .02, IRON, seg=4)
+    for k in range(7): a = k * .9; p.tube([(.2 * math.cos(a), .2 * math.sin(a), 1.95), (-.12 * math.cos(a), -.12 * math.sin(a), 2.42)], .045, LOG, seg=6)
+    for i in range(6): p.tube([(.42, -.3 + (i % 3) * .1, .8 + (i // 3) * .09), (.42, -.3 + (i % 3) * .1, .8 + (i // 3) * .09), (.1, -.3 + (i % 3) * .1, .8 + (i // 3) * .09)], .04, LOG, seg=6)
+    for i in range(6): p.box((.2, .03, .025), (0, -.5 + i * .02, .1 + i * .12), WOOD_LIGHT)
+    banner(p, 0, -.35, 1.55, .2, .55); return m.finish()
+
+
 # ------------------------------------------------------------------ Brückenkastell 2×2 (Rom): Torturm über der Fahrbahn, Durchfahrt entlang X
 def bridgefort(name):
     m = Model(name); p = m.part("base")
@@ -515,6 +553,7 @@ def bridgefort(name):
         for s in (-1, 1): merlon(p, .2, .2, .25, (s * .68, y, 1.97), STONE)
     for s in (-1, 1):
         with p.at((0, 0, 0), rot(z=90)): banner(p, s * .84, -.76, 1.25, .22, .6); banner(p, s * .84, .76, 1.25, .22, .6)
+    m.part("cap", pivot=(0, 0, 1.86)).box((.5, .5, .05), (0, 0, 1.87), WOOD_DARK)
     d = m.part("door", pivot=(0, 0, 0))
     for i in range(6): d.box((.07, .07, 1.2), (.35, -.55 + i * .22, .6), IRON)
     for z in (.2, .55, .9): d.box((.06, 1.24, .06), (.35, 0, z), IRON)
@@ -673,7 +712,7 @@ def tower(name):
         for x in (-.36, 0, .36):
             for y in (-.36, 0, .36):
                 if x or y: merlon(p, .19, .19, .24, (x, y, 2.5), STONE)
-        p.cyl(.03, .03, .4, (0, 0, 2.6), WOOD_DARK, seg=5); door(p, f, 0, -.42, .3, .24, .38)
+        q = m.part("cap", pivot=(0, 0, 2.41)); q.cyl(.03, .03, .4, (0, 0, 2.6), WOOD_DARK, seg=5); door(p, f, 0, -.42, .3, .24, .38)
         for z in (1.2, 1.75): window(p, f, 0, -.42, z, .1, .2); window(p, f, .42, 0, z, .1, .2, "x"); window(p, f, -.42, 0, z, .1, .2, "x")
         banner(p, -.26, -.43, 1.45, .17, .6); banner(p, .26, -.43, 1.45, .17, .6)
         top = 2.4
@@ -683,10 +722,10 @@ def tower(name):
         for z in (.55, 1.15):
             for a in range(4):
                 with p.at((0, 0, 0), rot(z=a * 90)): p.tube([(-.4 + z * .05, -.4 + z * .05, z - .45), (.4 - z * .05, -.4 + z * .05, z + .1)], .025, WOOD, seg=5); p.box((.78, .05, .06), (0, -.38 + z * .05, z), WOOD_DARK)
-        planks(p, .96, .96, (0, 0, 1.77), D.BEAM); p.box((.94, .94, .06), (0, 0, 1.73), WOOD_DARK); parapet(p, .90, .40, 1.97); p.box((.78, .78, .2), (0, 0, 2.16), DARK)
+        planks(p, .96, .96, (0, 0, 1.77), D.BEAM); p.box((.94, .94, .06), (0, 0, 1.73), WOOD_DARK); parapet(p, .90, .40, 1.97); q = m.part("cap", pivot=(0, 0, 1.84)); q.box((.78, .78, .2), (0, 0, 2.16), DARK)
         for sx in (-1, 1):
-            for sy in (-1, 1): p.box((.07, .07, .5), (sx * .39, sy * .39, 2.3), WOOD_DARK)
-        p.roof(.86, .86, .62, (0, 0, 2.5), STRAW, axis='x', rows=4, over=.09, ridge=WOOD_DARK, thick=.09); finials(p, .86, .86, .62, (0, 0, 2.5), 'x', .06)
+            for sy in (-1, 1): q.box((.07, .07, .5), (sx * .39, sy * .39, 2.3), WOOD_DARK)
+        q.roof(.86, .86, .62, (0, 0, 2.5), STRAW, axis='x', rows=4, over=.09, ridge=WOOD_DARK, thick=.09); finials(q, .86, .86, .62, (0, 0, 2.5), 'x', .06)
         for s in (-1, 1): shield(p, -.22 * s, -.47, 1.97, .13); shield(p, s * .47, 0, 1.97, .13, "x")
         p.tube([(-.1, -.44, 0), (-.06, -.36, 1.75)], .016, WOOD_LIGHT, seg=4); p.tube([(.1, -.44, 0), (.06, -.36, 1.75)], .016, WOOD_LIGHT, seg=4)
         for i in range(8): p.box((.18, .025, .02), (0, -.435 + i * .009, .2 + i * .2), WOOD_LIGHT)
@@ -695,11 +734,11 @@ def tower(name):
         masonry(p, (.96, .96, .75), (0, 0, .375), STONE_J, taper=.8); p.box((.7, .7, .7), (0, 0, 1.1), PLASTER_J, cuts=1); p.box((.76, .76, .05), (0, 0, .80), D.BEAM_D, bevel=.01); p.box((.74, .74, .035), (0, 0, 1.24), D.BEAM_D)
         for sx in (-1, 1):
             for sy in (-1, 1): p.box((.07, .07, .72), (sx * .35, sy * .35, 1.1), WOOD_DARK)
-        p.roof(.72, .72, .26, (0, 0, 1.44), ROOF_SLATE, axis='x', curve=.4, hip=.9, rows=4, over=.14); p.box((.58, .58, .55), (0, 0, 1.88), PLASTER_J, cuts=1); p.box((.66, .66, .05), (0, 0, 1.75), RED_LACQ)
+        p.roof(.72, .72, .26, (0, 0, 1.44), ROOF_SLATE, axis='x', curve=.4, hip=.9, rows=4, over=.14); q = m.part("cap", pivot=(0, 0, 1.79)); q.box((.58, .58, .55), (0, 0, 1.88), PLASTER_J, cuts=1); p.box((.86, .86, .06), (0, 0, 1.75), RED_LACQ); p.box((.62, .62, .22), (0, 0, 1.62), WOOD_DARK)
         for sx in (-1, 1):
-            for sy in (-1, 1): p.box((.05, .05, .56), (sx * .29, sy * .29, 1.88), WOOD_DARK)
-        for z, d in ((1.15, .355), (1.95, .295)): window(p, f, 0, -d, z, .2, .16); window(p, f, d, 0, z, .2, .16, "x"); window(p, f, -d, 0, z, .2, .16, "x")
-        p.roof(.6, .6, .42, (0, 0, 2.15), ROOF_SLATE, axis='x', curve=.42, hip=.5, rows=5, over=.18, ridge=ROOF_SLATE.tint(.65)); banner(p, -.24, -.37, 1.08, .14, .5); banner(p, .24, -.37, 1.08, .14, .5); top = 2.6
+            for sy in (-1, 1): q.box((.05, .05, .56), (sx * .29, sy * .29, 1.88), WOOD_DARK)
+        for z, d, p2 in ((1.15, .355, p), (1.95, .295, q)): window(p2, f, 0, -d, z, .2, .16); window(p2, f, d, 0, z, .2, .16, "x"); window(p2, f, -d, 0, z, .2, .16, "x")
+        q.roof(.6, .6, .42, (0, 0, 2.15), ROOF_SLATE, axis='x', curve=.42, hip=.5, rows=5, over=.18, ridge=ROOF_SLATE.tint(.65)); banner(p, -.24, -.37, 1.08, .14, .5); banner(p, .24, -.37, 1.08, .14, .5); top = 2.6
     flag(m, 0, 0, top, top + .62, .36, .22); return m.finish()
 
 
@@ -890,4 +929,4 @@ def castle(name):
 
 JOBS = {f"{f}_{k}": fn for f in FACTIONS for k, fn in dict(towncenter=towncenter, house=house, mill=mill, lumbercamp=lumbercamp, mine=mine, farm=farm, barracks=barracks, archery=archery,
         stable=stable, siegeworks=siegeworks, smithy=smithy, tower=tower, wall=wall, gate=gate, market=market, temple=temple, castle=castle, farmstead=farmstead, quarry=quarry, bridge=bridge, palisade=palisade, palisadegate=palisadegate).items()}
-JOBS["roman_bridgefort"] = bridgefort
+JOBS.update(roman_bridgefort=bridgefort, viking_watchtower=watchtower, japan_beacon=beacon)

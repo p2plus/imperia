@@ -56,6 +56,8 @@ struct Ent {
   uint8_t spotted = 0;  // Bit je Spieler: hat den Getarnten entdeckt
   int16_t kills = 0;    // besiegte Einheiten, siehe World::veteran
   int16_t stance = 0;   // Volksformation: Technologie + 1, 0 = keine
+  int litUntil = 0;             // Leuchtfeuer brennt bis zu diesem Schritt
+  int mount = 0, engines = 0;   // Turm: belegtes Gewicht auf der Plattform und Zahl der Geschütze darauf
   Id lair = 0;          // Einheit: Tor, dessen Hinterhalt sie bildet; Tor: gerade im Einsatz
  
   int cx() const { return pos.x / ONE; } int cy() const { return pos.y / ONE; }
@@ -91,7 +93,7 @@ enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, D
      // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
-enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted, Ambush };
+enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted, Ambush, Alarm };
 struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def = -1; int a = 0; std::string text; };
 
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
@@ -169,6 +171,16 @@ struct World {
   struct Crossing { V2 at; bool vert = false; int len = 0, gain = 0; };
   bool planBridge(int p, V2 target, Crossing& out);         // Ziel als Kachel
   // Hinterhalt: -2 dieses Tor kann keinen, -1 ihm fehlt der Wald auf beiden Seiten, 0 bereit, >0 Sekunden bis dahin, -3 im Einsatz
+  // Türme mit Plattform: ein Geschütz (Gewicht 3) oder drei Bogenschützen (je 1). Beide sehen und schießen von oben weiter.
+  int mountOf(const Ent& e) const { const Def& d = def(e); return e.building || e.lair ? 0 : d.tags & defs->tagBit("siege") ? (d.range > 0 ? 3 : 0) : d.tags & defs->tagBit("archer") ? 1 : 0; }
+  bool mounted(const Ent& e) const { const Ent* b = get(e.inside); return b && !guardOf(*b) && e.def != defs->villager; }
+  bool posted(const Ent& e) const { const Ent* b = get(e.inside); return b && (guardOf(*b) || e.def != defs->villager); }
+  bool fits(const Ent& e, const Ent& b) const { if (uint32_t g = guardOf(b)) return (def(e).tags & g) && b.guests < roomOf(b); if (e.def == defs->villager) return b.guests < roomOf(b); int m = mountOf(e); return m && b.mount + m <= def(b).mounts; }
+  int postReach(const Ent& e) const { return mounted(e) && mountOf(e) > 2 ? 3 * ONE : 2 * ONE; }
+  int sightOf(const Ent& e) const { return stats(e).los + (e.engines ? 4 : e.mount ? 2 : 0); }
+  uint32_t haste = 0;           // je Spieler ein Bit: sein Leuchtfeuer brennt (jeden Schritt neu bestimmt)
+  void unpost(Ent& e); void keepWatch(Ent& e);             // Spähturm und Leuchtfeuer melden anrückende Krieger
+  struct Ring { std::vector<Id> inner, outer, out; }; void ring(int p, Ring& r) const;
   int ambushState(const Ent& gate) const; bool woods(const Ent& gate, V2 toward, std::vector<V2>& left, std::vector<V2>& right) const; void tickAmbush();
   bool ambushSpot(int p, V2& at, bool& rot) const;          // drei eigene Palisaden in einer Reihe mit Wald links und rechts
   bool linked(int p, int x, int y);                         // Fußweg vom Startplatz in die Nähe dieser Kachel?
@@ -176,7 +188,7 @@ struct World {
   std::vector<Squad> squads;
   V2 squadSpot(const Squad& s, const Ent& e, int* room = nullptr) const;         // wo dieser Platz gerade auf der Karte liegt
   std::vector<V2> route(V2 from, V2 to) const;   // Anmarschweg über Land in Kacheln, Gebäude zählen nicht als Hindernis
-  bool planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out);   // kürzester geschlossener Ring um das Dorf, nutzt Wald, Wasser und Fels; Tore nur an Wege nach draußen
+  bool planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out, bool fresh = false);   // kürzester geschlossener Ring um das Dorf, nutzt Wald, Wasser und Fels; Tore nur an Wege nach draußen
   bool reaches(int p, V2 from, Id building);                 // kommt man heran, ohne etwas einzureißen?
   bool sealsOff(int p, int tx, int ty, int w, int h);        // trennt ein Bau hier ein größeres Gebiet ab? (ganze Karte)
   bool keepsOpen(int def, int tx, int ty, bool rot) const;   // lässt der Bau alle Wege ringsum offen?
@@ -186,7 +198,7 @@ struct World {
   static constexpr int IN_REACH = 768;            // Arbeits-/Nahkampfreichweite zu Rechtecken (0.75 Kachel)
   Id nearestNode(int p, int kind, V2 pos, int maxTiles, bool needReach, Id skip = 0, const V2* from = nullptr) const;   // kind = GatherKind (außer Farm)
   Id nearestDrop(int p, int res, V2 pos) const;
-  void leave(Ent& e); void releaseAll(Ent& b);             // Schutzgebäude verlassen
+  void leave(Ent& e); void releaseAll(Ent& b, int which = 0);             // Schutzgebäude verlassen
   uint32_t component(int p, int x, int y);        // Zusammenhangsgebiet für Spieler p (0 = blockiert)
 
   static Config missionConfig(const Defs& d, int mission);
@@ -202,7 +214,8 @@ struct World {
   bool hasHero(int p) const;                                  // lebt oder wird gerade ausgebildet
   bool panics(const Ent& e) const { return tick < e.panicUntil; }
   void bolt(V2 at, Id first); void tickHeroes(); void tickVeins();
-  int rangeOf(const Ent& e) const { int r = stats(e).range; return r > 0 ? std::max(ONE, r + int(sky().range * ONE)) : 0; }
+  int rangeOf(const Ent& e) const { int r = stats(e).range; if (r > 0) r += e.engines ? ONE * 3 / 2 : e.mount ? ONE : 0;   // besetzte Türme reichen weiter
+    return r > 0 ? std::max(ONE, r + int(sky().range * ONE)) : 0; }
   int goalProgress(int g) const;                  // Zählerstand eines Missionsziels (Spieler 0)
 
   // --- intern, aber für Tests zugänglich ---

@@ -1,0 +1,22 @@
+seed 113  38.8 min  Sieger roman   fest 0 stau 38 | japan  Z3 4:35/19:37 max 75 ges 20951 t79 v177 g0 | roman  Z3 4:17/15:16 max120 ges 37447 t177 v79 g48
+seed 114  44.1 min  Sieger roman   fest 0 stau 104 | roman  Z3 4:26/13:17 max120 ges 44992 t246 v82 g59 | japan  Z3 4:25/13:38 max 80 ges 31838 t82 v246 g0
+seed 115  34.5 min  Sieger roman   fest 0 stau 21 | japan  Z3 5:02/15:47 max 72 ges 21651 t37 v160 g0 | roman  Z3 5:11/16:03 max120 ges 30962 t160 v37 g50
+seed 116  42.9 min  Sieger roman   fest 0 stau 75 | roman  Z3 7:14/20:07 max120 ges 37993 t193 v94 g50 | japan  Z3 4:44/17:58 max 89 ges 23835 t94 v193 g0
+seed 113  41.5 min  Sieger viking  fest 0 stau 11 | japan  Z3 4:52/14:50 max117 ges 28455 t90 v198 g1 | viking Z3 4:05/14:48 max120 ges 42495 t198 v90 g55
+seed 114  35.0 min  Sieger viking  fest 0 stau 37 | viking Z3 4:25/13:51 max120 ges 31564 t168 v71 g54 | japan  Z3 4:25/13:49 max 85 ges 25730 t71 v168 g3
+seed 115  35.2 min  Sieger japan   fest 0 stau 4 | japan  Z3 5:09/19:23 max 86 ges 25942 t147 v125 g44 | viking Z3 5:17/18:08 max 47 ges 19410 t125 v147 g1
+seed 116  21.6 min  Sieger japan   fest 0 stau 0 | viking Z3 5:01/14:08 max 49 ges 13063 t15 v80 g0 | japan  Z3 5:01/14:12 max 80 ges 17499 t80 v15 g41
+seed 113  60.0 min  Sieger KEINER  fest 0 stau 101 | roman  Z3 4:35/15:35 max120 ges 60962 t233 v191 g56 | viking Z3 4:04/13:37 max 92 ges 29076 t191 v233 g1
+seed 114  37.5 min  Sieger viking  fest 0 stau 14 | viking Z3 4:17/13:33 max120 ges 35877 t187 v131 g52 | roman  Z3 4:53/14:38 max 81 ges 25966 t131 v187 g1
+seed 115  31.3 min  Sieger roman   fest 0 stau 4 | roman  Z3 4:29/15:08 max120 ges 25574 t75 v41 g37 | viking Z3 4:39/16:17 max 44 ges 10644 t41 v75 g0
+seed 116  36.0 min  Sieger viking  fest 0 stau 34 | viking Z3 4:50/14:35 max120 ges 33460 t167 v96 g48 | roman  Z3 6:05/15:05 max 67 ges 23839 t96 v167 g3
+
+12 Partien, 1 ohne Ende, Ø 38.2 min Spielzeit, 168× Echtzeit je Kern, eingefroren 0, Kreisläufer 17, Staus 443, KI-Fehler 0, Siege je Startplatz 7/4/0/0
+  Wirbel 4.30 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 89 %, im Weglaufen gefallen 5 % von 2808
+  Fluchten unter Beschuss 257, davon binnen 40 s gefallen 42 %
+  japan-roman    0 : 4
+  japan-viking   2 : 2
+  roman-viking   1 : 2 (offen 1)
+  japan   2/8 = 25 %
+  roman   5/8 = 62 %
+  viking  4/8 = 50 %

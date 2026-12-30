@@ -1,0 +1,12 @@
+# Wasserkarte 10: Vorschau im Menü und Blick von oben auf die Mitte
+wait 5
+skirmish 1 2 1 0 10 7
+wait 5
+karte
+weather clear
+sim 20
+look 64 70 0
+zoom 62
+wait 40
+shot build/tmp/s/w10.png
+wait 3

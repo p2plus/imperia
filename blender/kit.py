@@ -432,15 +432,22 @@ def preview(path, models=None, cols=6, cell=3.0, size=(1800, 1200)):
     show = {m.name for m in ms}
     for m in Model.registry: m.collection.hide_render = m.name not in show
     rows = math.ceil(len(ms) / cols)
-    for i, m in enumerate(ms): m.root.location = ((i % cols - (cols - 1) / 2) * cell, -(i // cols) * cell * 1.25, 0)
+    for i, m in enumerate(ms): m.root.location = (0, 0, 0)
+    bpy.context.view_layer.update()
+    pitch = 1.32
+    for i, m in enumerate(ms):          # jedes Modell mittig in seine Zelle, große verkleinert
+        pts = [o.matrix_world @ Vector(c) for o in m.collection.all_objects if o.type == 'MESH' for c in o.bound_box]
+        w = max(max(p.x for p in pts) - min(p.x for p in pts), max(p.y for p in pts) - min(p.y for p in pts), .9 * (max(p.z for p in pts) - min(p.z for p in pts))) if pts else 1
+        k = min(1.6, cell * .70 / max(.01, w)); m.root.scale = (k, k, k); m.root.rotation_euler = (0, 0, -.45)
+        m.root.location = ((i % cols - (cols - 1) / 2) * cell, -(i // cols) * cell * pitch, -k * min((p.z for p in pts), default=0))
     cam = bpy.data.objects.get("PrevCam") or bpy.data.objects.new("PrevCam", bpy.data.cameras.new("PrevCam"))
     if cam.name not in sc.collection.objects: sc.collection.objects.link(cam)
     cam.data.type = 'ORTHO'; asp = size[0] / size[1]
-    cam.data.ortho_scale = max(cols * cell * 1.05, (rows * cell * 1.25 * .72 + cell * .6) * asp)
-    tgt = Vector((0, -(rows - 1) * cell * 1.25 / 2, cell * .22)); d = Vector((.45, -1, .85)).normalized()
+    cam.data.ortho_scale = max(cols * cell * 1.02, (rows * cell * pitch * .66 + cell * .35) * asp)
+    tgt = Vector((0, -(rows - 1) * cell * pitch / 2, cell * .3)); d = Vector((0, -1, .85)).normalized()
     cam.location = tgt + d * 60; cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler(); cam.data.clip_end = 300; sc.camera = cam
     r = sc.render; r.engine = 'BLENDER_WORKBENCH'; r.resolution_x, r.resolution_y = size; r.filepath = path; r.image_settings.file_format = 'PNG'
     sh = sc.display.shading; sh.light = 'STUDIO'; sh.color_type = 'VERTEX'; sh.show_cavity = True; sh.cavity_type = 'BOTH'; sh.show_shadows = True; sh.shadow_intensity = .4
-    sh.background_type = 'VIEWPORT'; sh.background_color = (.32, .42, .24); sc.view_settings.view_transform = 'Standard'; sc.display.render_aa = '8'
+    sh.background_type = 'VIEWPORT'; sh.background_color = (.42, .47, .40); sh.use_world_space_lighting = False; sc.view_settings.exposure = .75; sc.view_settings.view_transform = 'Standard'; sc.display.render_aa = '8'
     bpy.ops.render.render(write_still=True)
-    for m in Model.registry: m.root.location = (0, 0, 0); m.collection.hide_render = False
+    for m in Model.registry: m.root.location = (0, 0, 0); m.root.scale = (1, 1, 1); m.root.rotation_euler = (0, 0, 0); m.collection.hide_render = False

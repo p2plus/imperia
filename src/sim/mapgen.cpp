@@ -73,13 +73,14 @@ bool World::generateMap(const Config& c, std::string& err) {
   auto reach = flood(int(st[0].first), int(st[0].second)); auto also = [&](int x, int y) { auto g = flood(x, y); for (size_t i = 0; i < N; i++) reach[i] |= g[i]; }; if (deep) for (int i = 1; i < n; i++) also(int(st[size_t(i)].first), int(st[size_t(i)].second)); if (c.map == 7 || c.map >= 9) also(W / 2, H / 2);
   for (size_t i = 0; i < N; i++) if (solid(int(i))) block[i] = 1;
 
+  auto firm = [&](int x, int y) { int k = 0; for (int v = y - 1; v <= y + 1; v++) for (int u = x - 1; u <= x + 1; u++) k += inMap(u, v) && (terrain[idx(u, v)] == WATER || terrain[idx(u, v)] == FORD); return !k; };   // Ufer und schmale Landzungen liegen im Bild unter Wasser
   auto freeTile = [&](int x, int y) { return x > 1 && y > 1 && x < W - 2 && y < H - 2 && !block[idx(x, y)] && terrain[idx(x, y)] != FORD && !bay[size_t(idx(x, y))] && !nodeAt[idx(x, y)] && reach[idx(x, y)]; };
   auto put = [&](NodeType t, int x, int y) { Node d; d.type = t; d.alive = true; d.tx = int16_t(x); d.ty = int16_t(y); d.pos = d.dest = {x * ONE + ONE / 2, y * ONE + ONE / 2};
     static const int amt[] = {100, 520, 380, 170, 160}; d.amount = d.maxAmount = amt[int(t)] * 1000; d.variant = uint8_t(rng.range(0, 255)); d.hp = 9; int i = idx(x, y);
     if (t == NodeType::Deer) { d.walking = true; double a = rng.unit() * 6.283; d.dir = {int(std::cos(a) * ONE), int(std::sin(a) * ONE)}; d.timer = rng.range(20, 200); } else { nodeAt[i] = int(nodes.size()) + 1; block[i] = 2; }
     nodes.push_back(d); };
   auto cluster = [&](NodeType t, double cx, double cy, int count, double clear) {   // zusammenhängender Haufen, nächster freier Platz zuerst
-    std::vector<std::pair<double, int>> c2; for (int y = int(cy) - 12; y <= cy + 12; y++) for (int x = int(cx) - 12; x <= cx + 12; x++) if (inMap(x, y) && freeTile(x, y) && dStart(x + .5, y + .5) > clear) c2.push_back({std::hypot(x + .5 - cx, y + .5 - cy) + fo.h(x, y) * .7, idx(x, y)});
+    std::vector<std::pair<double, int>> c2; for (int y = int(cy) - 12; y <= cy + 12; y++) for (int x = int(cx) - 12; x <= cx + 12; x++) if (inMap(x, y) && freeTile(x, y) && firm(x, y) && dStart(x + .5, y + .5) > clear) c2.push_back({std::hypot(x + .5 - cx, y + .5 - cy) + fo.h(x, y) * .7, idx(x, y)});
     std::sort(c2.begin(), c2.end()); int k = 0; for (auto& p : c2) { if (k >= count) break; put(t, p.second % W, p.second / W); k++; } return k == count; };
   // Startvorräte: gleiche Winkel/Abstände relativ zur Kartenmitte
   double jit = rng.unit() * 1.0 - .5; bool ok = true;
@@ -97,7 +98,7 @@ bool World::generateMap(const Config& c, std::string& err) {
   cluster(NodeType::Gold, W / 2.0, H / 2.0, 5 + n, 14); cluster(NodeType::Stone, W / 2.0 + 5, H / 2.0 + 4, 4 + n, 14);
   for (int p = 0; p < n; p++) { double a = base + 6.28318530718 * (p + .5) / n; cluster(NodeType::Gold, W / 2.0 + std::cos(a) * R * .95, H / 2.0 + std::sin(a) * R * .95, 5, 16); cluster(NodeType::Deer, W / 2.0 + std::cos(a) * R * .6, H / 2.0 + std::sin(a) * R * .6, 4, 14); }
   // Wälder
-  for (int y = 2; y < H - 2; y++) for (int x = 2; x < W - 2; x++) { double ds = dStart(x + .5, y + .5); if (ds < 14 || !freeTile(x, y)) continue; if (c.map == 9) if (double q = std::hypot(x + .5 - W / 2.0, y + .5 - H / 2.0); q < W * .235 && q > W * .055 - 1) continue; double f = fo.fbm(x / 10.0, y / 10.0); double edge = std::min({x, y, W - x, H - y}) < 5 ? .06 : 0;
+  for (int y = 2; y < H - 2; y++) for (int x = 2; x < W - 2; x++) { double ds = dStart(x + .5, y + .5); if (ds < 14 || !freeTile(x, y) || !firm(x, y)) continue; if (c.map == 9) if (double q = std::hypot(x + .5 - W / 2.0, y + .5 - H / 2.0); q < W * .235 && q > W * .055 - 1) continue; double f = fo.fbm(x / 10.0, y / 10.0); double edge = std::min({x, y, W - x, H - y}) < 5 ? .06 : 0;
     if (f + edge > S.forest && fo.h(x + 900, y) < .93) put(NodeType::Tree, x, y); else if (fo.h(x - 700, y + 300) < .008) put(NodeType::Tree, x, y); }
   // Wald darf keinen Startplatz abschneiden: Wege zur Mitte freischlagen
   for (int p = 0; p < n; p++) { players[p].start = {int(st[p].first) * ONE, int(st[p].second) * ONE}; }

@@ -1,0 +1,25 @@
+seed 109  38.7 min  Sieger japan   fest 0 stau 5 | japan  Z3 4:30/21:34 max120 ges 31830 t151 v81 g49 | viking Z3 5:16/15:02 max 45 ges 18154 t81 v151 g0
+seed 110  48.1 min  Sieger viking  fest 0 stau 7 | viking Z3 4:30/15:10 max120 ges 49424 t264 v245 g54 | japan  Z3 4:23/15:03 max120 ges 37394 t245 v264 g2
+seed 111  31.3 min  Sieger japan   fest 0 stau 2 | japan  Z3 4:28/13:50 max118 ges 29602 t94 v78 g44 | viking Z3 4:17/13:48 max 56 ges 15750 t78 v94 g0
+seed 112  34.0 min  Sieger japan   fest 0 stau 9 | viking Z3 4:33/14:38 max 49 ges 13801 t46 v101 g0 | japan  Z3 4:32/14:53 max120 ges 33350 t101 v46 g47
+seed 113  36.0 min  Sieger viking  fest 0 stau 6 | japan  Z3 4:52/14:50 max 73 ges 24702 t80 v171 g1 | viking Z3 4:05/14:48 max120 ges 35450 t171 v80 g48
+seed 114  38.8 min  Sieger japan   fest 0 stau 4 | viking Z3 4:25/13:51 max 87 ges 20823 t113 v153 g1 | japan  Z3 4:25/13:49 max120 ges 38468 t153 v113 g51
+seed 115  29.0 min  Sieger viking  fest 0 stau 2 | japan  Z3 5:09/19:19 max 58 ges 14487 t40 v117 g2 | viking Z3 5:17/16:32 max120 ges 23369 t117 v40 g40
+seed 116  22.1 min  Sieger japan   fest 0 stau 0 | viking Z3 5:01/14:08 max 49 ges 13314 t17 v90 g0 | japan  Z3 5:01/14:12 max 84 ges 18640 t90 v17 g38
+seed 109  38.9 min  Sieger viking  fest 0 stau 63 | roman  Z3 4:34/14:04 max120 ges 28850 t145 v238 g4 | viking Z3 5:18/16:39 max120 ges 35842 t238 v145 g53
+seed 110  38.8 min  Sieger roman   fest 0 stau 26 | viking Z3 4:29/16:06 max 75 ges 22078 t98 v166 g0 | roman  Z3 5:10/14:35 max120 ges 35159 t166 v98 g56
+seed 111  35.7 min  Sieger viking  fest 0 stau 80 | roman  Z3 4:50/16:26 max111 ges 23896 t115 v179 g1 | viking Z3 4:17/13:42 max120 ges 35104 t179 v115 g53
+seed 112  47.1 min  Sieger roman   fest 0 stau 185 | viking Z3 4:32/14:53 max 91 ges 25453 t94 v184 g0 | roman  Z3 4:59/15:32 max120 ges 44903 t184 v94 g51
+seed 113  55.2 min  Sieger viking  fest 0 stau 52 | roman  Z3 4:35/15:35 max120 ges 39751 t264 v288 g1 | viking Z3 4:04/13:37 max120 ges 57026 t288 v264 g59
+seed 114  40.3 min  Sieger viking  fest 0 stau 152 | viking Z3 4:17/13:33 max120 ges 39682 t222 v151 g65 | roman  Z3 4:53/14:39 max 86 ges 29307 t151 v222 g1
+seed 115  28.1 min  Sieger roman   fest 0 stau 8 | roman  Z3 4:29/15:54 max101 ges 21503 t96 v42 g38 | viking Z3 4:39/15:40 max 52 ges 14511 t42 v96 g0
+seed 116  31.5 min  Sieger roman   fest 0 stau 6 | viking Z3 4:50/14:35 max 46 ges 11170 t28 v62 g0 | roman  Z3 6:05/15:05 max120 ges 26965 t62 v28 g39
+
+16 Partien, 0 ohne Ende, Ø 37.1 min Spielzeit, 156× Echtzeit je Kern, eingefroren 0, Kreisläufer 21, Staus 607, KI-Fehler 0, Siege je Startplatz 5/11/0/0
+  Wirbel 3.20 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 86 %, im Weglaufen gefallen 3 % von 4020
+  Fluchten unter Beschuss 331, davon binnen 40 s gefallen 44 %
+  japan-viking   5 : 3
+  roman-viking   4 : 4
+  japan   5/8 = 62 %
+  roman   4/8 = 50 %
+  viking  7/16 = 44 %

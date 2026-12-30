@@ -1,0 +1,12 @@
+# Blick über den Südrand der Karte: dahinter muss es dunkel bleiben
+wait 5
+skirmish 1 2 1 0 9 7
+wait 5
+karte
+weather clear
+sim 20
+near 14 14
+zoom 52
+wait 40
+shot build/tmp/s/rand.png
+wait 3

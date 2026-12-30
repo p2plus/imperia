@@ -84,6 +84,10 @@ Im *Schnellen Spiel* zeigt die Vorschau genau die Karte, die gespielt wird, mit 
 | Flussland | Flüsse mit Furten, Brücken kürzen Wege ab |
 | Stromland | Tiefe Ströme ohne Furt, ohne Brücke kommt niemand hinüber |
 | Schatzinsel | Gold und Stein auf einer Insel in der Mitte |
+| Seenplatte | Viele Seen, durch Bäche mit Furten verbunden. Alles zu Fuß erreichbar |
+| Großer See | Außen herum geht es immer. Zum Gold auf der Inselkette in der Mitte nur mit Brücken |
+| Inselreich | Jedes Reich hat seine eigene Insel, ohne Brücken trifft sich niemand |
+| Zwillingsstrom | Zwei tiefe Ströme, dazwischen ein Goldstreifen, der niemandem gehört |
 
 - **Bauen:** Dorfbewohner auswählen, *Bauen: Wirtschaft → Brücke*, dann vom Ufer aus über das Wasser ziehen. Das erste Stück muss Land berühren.
 - **Nutzen:** Auf eigenen und verbündeten Brücken geht es ein Viertel schneller. In einer Furt sind alle langsamer.

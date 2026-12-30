@@ -114,8 +114,10 @@ ai((me, cmd) => {
       if (crew.length && dist(s, home) > 5) flee(crew);
       if (s.type !== "towncenter" && dist(s, home) > 12 && m.hot.some(h => dist(h, s) < 5)) { cmd.remove(s.id); m.bad[s.type] = now + 40; }
       continue; }
+    // Brücken wachsen vom Ufer aus: nur am erreichbaren Teil arbeiten, abgeschnittene Reste nach einer Weile abbauen
+    if (s.type === "bridge") { const v = nearest(vill, s); if (!v || !cmd.reach(v.x, v.y, s.id)) { m.adrift = m.adrift || {}; m.adrift[s.id] = m.adrift[s.id] || now; if (now - m.adrift[s.id] > 75 && !sites.some(q => q.type === "bridge" && q !== s && dist(q, s) < 12 && v && cmd.reach(v.x, v.y, q.id))) { cmd.remove(s.id); m.bridgeAt = Math.min(m.bridgeAt || 0, now + 10); } continue; } if (m.adrift) delete m.adrift[s.id]; }
     if (s.type === "wall" || s.type === "palisade") { if (vill.filter(v => v.job === "build").length >= (s.type === "palisade" ? 6 : 3)) continue; }
-    const on = vill.filter(v => v.job === "build" && v.target === s.id).length, want = s.type === "towncenter" ? 5 : s.w >= 3 && s.type !== "farm" ? 3 : 1; if (on < want) { const w = workers(s, want - on); if (w.length) cmd.work(ids(w), s.id); } }
+    const on = vill.filter(v => v.job === "build" && v.target === s.id).length, want = s.type === "towncenter" ? 5 : s.type === "bridge" ? 3 : s.w >= 3 && s.type !== "farm" ? 3 : 1; if (on < want) { const w = workers(s, want - on); if (w.length) cmd.work(ids(w), s.id); } }
   const put = (type, at, r0, r1, gap, n, hard) => {
     if (!cmd.can(type)) return false; const c = cmd.cost(type); if (!ok(c, hard)) return false;
     if ((m.bad[type] || 0) > now) return false;

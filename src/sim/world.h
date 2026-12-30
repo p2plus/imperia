@@ -170,6 +170,7 @@ struct World {
   bool planBridge(int p, V2 target, Crossing& out);         // Ziel als Kachel
   // Hinterhalt: -2 dieses Tor kann keinen, -1 ihm fehlt der Wald auf beiden Seiten, 0 bereit, >0 Sekunden bis dahin, -3 im Einsatz
   int ambushState(const Ent& gate) const; bool woods(const Ent& gate, V2 toward, std::vector<V2>& left, std::vector<V2>& right) const; void tickAmbush();
+  bool ambushSpot(int p, V2& at, bool& rot) const;          // drei eigene Palisaden in einer Reihe mit Wald links und rechts
   bool linked(int p, int x, int y);                         // Fußweg vom Startplatz in die Nähe dieser Kachel?
   Id farNode(int p, int kind);                              // nächstes erkundetes Vorkommen, zu dem noch kein Weg führt
   std::vector<Squad> squads;

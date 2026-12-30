@@ -614,17 +614,24 @@ bool World::woods(const Ent& g, V2 toward, std::vector<V2>& left, std::vector<V2
 int World::ambushState(const Ent& g) const {
   const auto& F = defs->factions[players[g.owner].faction]; if (F.lairCount < 1 || !g.done || !def(g).gate || def(g).bridge || defs->find(F.lairUnit) < 0) return -2; if (g.lair) return -3; std::vector<V2> l, r; if (!woods(g, g.pos + (g.pos - players[g.owner].start), l, r)) return -1; return g.readyAt > tick ? (g.readyAt - tick) / TPS + 1 : 0;
 }
+bool World::ambushSpot(int p, V2& at, bool& rot) const {
+  const int k = defs->find("palisadegate"); if (k < 0 || defs->factions[players[p].faction].lairCount < 1) return false; auto own = [&](int x, int y) { const Ent* o = inMap(x, y) ? get(occ[size_t(idx(x, y))]) : nullptr; return o && o->owner == p && o->done && def(*o).line && !def(*o).bridge; }; int64_t best = INT64_MAX;
+  for (auto& e : ents) { if (!e.alive || !e.building || e.owner != p || !own(e.tx, e.ty)) continue; for (int v = 0; v < 2; v++) { const int dx = v ? 0 : 1, dy = v ? 1 : 0; if (!own(e.tx + dx, e.ty + dy) || !own(e.tx - dx, e.ty - dy)) continue; const V2 t{e.tx - dx, e.ty - dy}; if (!passable(e.tx + dy, e.ty + dx, p) || !passable(e.tx - dy, e.ty - dx, p) || !canPlace(p, k, t.x, t.y, v != 0)) continue;
+      Ent g; g.pos = e.pos; g.owner = int8_t(p); g.w = v ? 1 : 3; g.h = v ? 3 : 1; std::vector<V2> l, r; if (!woods(g, g.pos + (g.pos - players[p].start), l, r)) continue; int64_t q = len2(e.pos - V2{W * ONE / 2, H * ONE / 2}); if (q < best) { best = q; at = t; rot = v != 0; } } }
+  return best < INT64_MAX;
+}
 void World::tickAmbush() {
   const uint32_t mil = defs->tagBit("military"); std::vector<Id> gates, men; for (auto& e : ents) if (e.alive) { if (e.building ? def(e).gate && e.done && defs->factions[players[e.owner].faction].lairCount > 0 : e.lair != 0) (e.building ? gates : men).push_back(e.id); }
-  auto foe = [&](int p, V2 at, int r, bool armed, int* n) { Id best = 0; int bd = r + 1; nearby(at, r, [&](const Ent& u, int) { if (!hostile(p, u.owner) || u.inside || (armed && !(def(u).tags & mil)) || !sees(p, u)) return; int l = len(u.pos - at); if (l > r) return; if (n) ++*n; if (l < bd || (l == bd && u.id < best)) { bd = l; best = u.id; } }); return best; };
+  auto foe = [&](int p, V2 at, int r, bool armed, int* n) { Id best = 0; int bd = r + 1; nearby(at, r, [&](const Ent& u, int) { if (!hostile(p, u.owner) || u.inside || (armed && !(def(u).tags & mil)) || (armed ? cloaked(p, u) : !sees(p, u))) return; int l = len(u.pos - at); if (l > r) return; if (n) ++*n; if (l < bd || (l == bd && u.id < best)) { bd = l; best = u.id; } }); return best; };
   for (Id id : men) { Ent& e = *get(id); const Ent* g = get(e.lair); const V2 post = g ? g->pos : e.workPos; Id t = foe(e.owner, post, 14 * ONE, false, nullptr);
     if (t) { e.chase = 0; e.readyAt = 0; if (!e.target && (e.orders.empty() || e.orders[0].type == Ord::Move)) setOrder(e, {Ord::AttackMove, 0, get(t)->pos, -1}, false); continue; }
     // Kein Feind mehr da: zurück in den Wald und verschwinden
     if (!e.readyAt) e.readyAt = tick + 12 * TPS; if (len(e.pos - e.workPos) > ONE * 3 / 2 && tick < e.readyAt) { if (e.orders.empty() || e.orders[0].type != Ord::Move) setOrder(e, {Ord::Move, 0, e.workPos, -1}, false); continue; }
     events.push_back({EvType::Ambush, e.owner, e.pos, e.id, e.def, 0, {}}); e.alive = false; freeSlots.push_back(e.id & 0xFFFF); }
+  // Die Lauernden im Wald sehen selbst, wer anrückt: das Tor allein blickt nur vier Kacheln weit
   for (Id id : gates) { Ent& g = *get(id); const auto& F = defs->factions[players[g.owner].faction]; if (def(g).bridge) continue;
     if (g.lair) { bool any = false; for (auto& u : ents) any |= u.alive && !u.building && u.lair == g.id; if (!any) { g.lair = 0; g.readyAt = tick + F.lairLo + rng.range(0, F.lairHi - F.lairLo); } continue; }
-    if (tick < g.readyAt || ents.size() + size_t(F.lairCount) * 2 >= MAX_ENTS) continue; int n = 0; Id t = foe(g.owner, g.pos, 8 * ONE, true, &n); if (n < 3) continue; const int df = defs->find(F.lairUnit); if (df < 0) continue;
+    if (tick < g.readyAt || ents.size() + size_t(F.lairCount) * 2 >= MAX_ENTS) continue; int n = 0; Id t = foe(g.owner, g.pos, 7 * ONE, true, &n); if (n < 3) continue; const int df = defs->find(F.lairUnit); if (df < 0) continue;
     std::vector<V2> side[2]; if (!woods(g, get(t)->pos, side[0], side[1])) continue; g.lair = g.id; const V2 at = g.pos, to = get(t)->pos; const int p = g.owner; events.push_back({EvType::Ambush, int8_t(p), at, id, int16_t(df), 1, {}});
     for (auto& s : side) for (int k = 0; k < F.lairCount; k++) { V2 q = s[size_t(k) % s.size()]; q.x += (k / int(s.size())) * 90; Ent& u = spawnUnit(p, df, q); u.lair = id; u.workPos = u.anchor = q; setOrder(u, {Ord::AttackMove, 0, to, -1}, false); } }   // ab hier ist g ungültig, spawnUnit kann umziehen
 }

@@ -29,14 +29,14 @@ unit("catapult", { name: "Katapult", desc: "Flächenschaden aus großer Entfernu
   armor: { melee: 0, pierce: 6 }, bonus: { building: 45 }, speed: 0.72, los: 10, radius: 0.42, pop: 3, tags: ["siege", "military"] });
 
 // ---- Spezialeinheiten ----
-unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepanzert, langsam, hält jede Linie.", trainAt: "barracks", age: 2, faction: "roman",
+unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepanzert, langsam, hält jede Linie.", trainAt: "barracks", age: 2, faction: "roman", trainAlso: "castle",
   cost: { food: 65, gold: 45 }, time: 18, hp: 100, attack: 10, type: "melee", reload: 1.7, armor: { melee: 4, pierce: 4 }, bonus: { spear: 3, building: 3 },
   speed: 1.02, los: 7, radius: 0.26, tags: ["infantry", "sword", "military", "elite"] });
 
-unit("berserker", { name: "Berserker", desc: "Wikingische Elite: schnell, brutal und heilt sich selbst.", trainAt: "barracks", age: 2, faction: "viking",
+unit("berserker", { name: "Berserker", desc: "Wikingische Elite: schnell, brutal und heilt sich selbst.", trainAt: "barracks", age: 2, faction: "viking", trainAlso: "castle",
   cost: { food: 65, gold: 35 }, time: 15, hp: 88, attack: 13, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 2 }, bonus: { building: 5, spear: 3 }, regen: 1.0,
   speed: 1.32, los: 7, radius: 0.25, tags: ["infantry", "sword", "military", "elite"] });
 
-unit("samurai", { name: "Samurai", desc: "Japanische Elite: rasend schnelle Schwerthiebe, stark gegen andere Eliten.", trainAt: "barracks", age: 2, faction: "japan",
+unit("samurai", { name: "Samurai", desc: "Japanische Elite: rasend schnelle Schwerthiebe, stark gegen andere Eliten.", trainAt: "barracks", age: 2, faction: "japan", trainAlso: "castle",
   cost: { food: 60, gold: 45 }, time: 17, hp: 75, attack: 8, type: "melee", reload: 1.0, armor: { melee: 1, pierce: 2 }, bonus: { elite: 3, building: 2 },
   speed: 1.25, los: 7, radius: 0.24, tags: ["infantry", "sword", "military", "elite"] });

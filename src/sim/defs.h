@@ -48,11 +48,11 @@ struct Def {                        // Einheit oder Gebäude
   DmgType dmg = MELEE; ProjKind proj = ProjKind::None; int splash = 0, minRange = 0;
   std::vector<Bonus> bonus;
   int radius = 240, pop = 1;
-  int trainAt = -1; std::string trainAtId;
+  int trainAt = -1, trainAlso = -1; std::string trainAtId, trainAlsoId;   // trainAlso: zweite Ausbildungsstätte (z. B. Festung)
   bool preferBuildings = false;
   // Gebäude
   int w = 1, h = 1; uint8_t drop = 0; int food = 0;
-  bool walkable = false, gate = false, line = false;
+  bool walkable = false, gate = false, line = false, market = false; double heal = 0, healRange = 0;   // heal: LP je Sekunde im Umkreis (Kacheln)
 };
 
 enum class StatId : uint8_t { Hp, Attack, Range, Reload, ArmorM, ArmorP, Speed, Los, Carry, Build, Train, Regen, Gather0, Plunder = Gather0 + NGATHER };
@@ -63,7 +63,7 @@ struct Tech {
   int at = -1, age = 1, ageUp = 0, faction = -1, time = 0;
   Cost cost; std::vector<std::string> requiresId; std::vector<int> require;
   int needCount = 0; std::vector<std::string> needId; std::vector<int> needOf;
-  std::vector<Effect> effects;
+  std::vector<Effect> effects; std::vector<std::pair<std::string, std::string>> renames; std::vector<int> renameOf;   // Aufwertung: Einheit bekommt neuen Namen und Rang
 };
 
 struct Faction {

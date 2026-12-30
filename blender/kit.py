@@ -95,10 +95,15 @@ class Part:
         flip = T.determinant() < 0
         f = 1 + self.model.rng.uniform(-jitter, jitter)
         bm.normal_update()
+        out = []
         for face in bm.faces:
             vs = [T @ v.co for v in face.verts]
             if flip: vs.reverse()
-            self.faces.append((vs, mat, f, smooth))
+            # bmesh liefert Flächen in schwankender Reihenfolge: kanonisch ordnen, damit die Dateien bitgleich reproduzierbar sind
+            k = min(range(len(vs)), key=lambda i: tuple(vs[i])); vs = vs[k:] + vs[:k]
+            out.append((tuple(c for v in vs for c in v), vs))
+        out.sort(key=lambda o: o[0])
+        self.faces += [(vs, mat, f, smooth) for _, vs in out]
         bm.free()
 
     @staticmethod

@@ -26,13 +26,15 @@ bool Defs::matches(const Def& d, const std::string& sel) const { return sel == "
 std::string Defs::link() {
   for (auto& d : defs) {
     if (!d.trainAtId.empty()) { d.trainAt = find(d.trainAtId); if (d.trainAt < 0) return "Einheit '" + d.id + "': trainAt '" + d.trainAtId + "' gibt es nicht"; }
+    if (!d.trainAlsoId.empty()) { d.trainAlso = find(d.trainAlsoId); if (d.trainAlso < 0) return "Einheit '" + d.id + "': trainAlso '" + d.trainAlsoId + "' gibt es nicht"; }
     if (!d.isBuilding && d.speed <= 0) return "Einheit '" + d.id + "': speed fehlt";
     if (d.isBuilding && (d.w < 1 || d.h < 1 || d.w > 8 || d.h > 8)) return "Gebäude '" + d.id + "': size ungültig";
     if (d.hp < 1) return "'" + d.id + "': hp ungültig";
   }
   for (auto& t : techs) {
     t.at = find(t.atId); if (t.at < 0) return "Technologie '" + t.id + "': at '" + t.atId + "' gibt es nicht";
-    t.require.clear(); t.needOf.clear();
+    t.require.clear(); t.needOf.clear(); t.renameOf.clear();
+    for (auto& r : t.renames) { int k = find(r.first); if (k < 0) return "Technologie '" + t.id + "': upgrade '" + r.first + "' gibt es nicht"; t.renameOf.push_back(k); }
     for (auto& r : t.requiresId) { int k = findTech(r); if (k < 0) return "Technologie '" + t.id + "': requires '" + r + "' gibt es nicht"; t.require.push_back(k); }
     for (auto& r : t.needId) { int k = find(r); if (k < 0) return "Technologie '" + t.id + "': needs '" + r + "' gibt es nicht"; t.needOf.push_back(k); }
   }
@@ -55,7 +57,7 @@ uint64_t Defs::signature() const {
   auto b = [&](const void* p, size_t n) { auto c = static_cast<const unsigned char*>(p); for (size_t i = 0; i < n; i++) { h ^= c[i]; h *= 1099511628211ull; } };
   auto s = [&](const std::string& x) { b(x.data(), x.size() + 1); };
   auto f = [&](double x) { b(&x, sizeof x); };
-  for (auto& d : defs) { s(d.id); f(d.hp); f(d.attack); f(d.range); f(d.reload); f(d.armorM); f(d.armorP); f(d.speed); f(d.los); f(d.time); b(d.cost.r, sizeof d.cost.r); f(d.w * 16 + d.h); for (double g : d.gather) f(g); }
+  for (auto& d : defs) { s(d.id); f(d.hp); f(d.attack); f(d.range); f(d.reload); f(d.armorM); f(d.armorP); f(d.speed); f(d.los); f(d.time); b(d.cost.r, sizeof d.cost.r); f(d.w * 16 + d.h); f(d.heal); f(d.healRange); f(d.market); s(d.trainAtId); s(d.trainAlsoId); for (double g : d.gather) f(g); }
   for (auto& t : techs) { s(t.id); f(t.time); b(t.cost.r, sizeof t.cost.r); for (auto& e : t.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
   for (auto& x : factions) { s(x.id); for (auto& e : x.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
   for (auto& w : weathers) { s(w.id); f(w.speed); f(w.farm); f(w.range); f(w.los); }

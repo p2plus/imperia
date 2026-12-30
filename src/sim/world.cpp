@@ -12,7 +12,7 @@ constexpr size_t MAX_ENTS = 8192;
 // ---------------------------------------------------------------- Aufbau
 std::string World::init(const Defs& d, const Config& c) {
   *this = World(*this);   // Zeiger behalten, Rest wird unten gesetzt
-  defs = &d; rng.s = c.seed * 0x9E3779B97F4A7C15ull + 12345; seed = c.seed; tick = 0; popLimit = c.popLimit; reveal = c.reveal; over = false; winner = -1; ents.clear(); freeSlots.clear(); projs.clear(); pending.clear(); pathQueue.clear(); events.clear(); mapVersion = 1; statStuck = statPaths = 0; climate = std::clamp(c.climate, 0, 2); weatherOn = c.weather && !d.weathers.empty(); weather = 0; weatherUntil = 60 * TPS; mission = c.mission; goalDone.clear(); fired.clear();
+  defs = &d; rng.s = c.seed * 0x9E3779B97F4A7C15ull + 12345; seed = c.seed; tick = 0; popLimit = c.popLimit; reveal = c.reveal; over = false; winner = -1; for (int r = 0; r < NRES; r++) price[r] = r == STONE ? 1300 : 1000; ents.clear(); freeSlots.clear(); projs.clear(); pending.clear(); pathQueue.clear(); events.clear(); mapVersion = 1; statStuck = statPaths = 0; climate = std::clamp(c.climate, 0, 2); weatherOn = c.weather && !d.weathers.empty(); weather = 0; weatherUntil = 60 * TPS; mission = c.mission; goalDone.clear(); fired.clear();
   nPlayers = int(c.players.size()); if (nPlayers < 1 || nPlayers > MAXP) return "Spielerzahl muss 1 bis 4 sein";
   ents.reserve(MAX_ENTS); players = {};
   std::vector<int> leaderUse(d.factions.size(), 0);
@@ -105,7 +105,7 @@ bool World::canAfford(int p, const Cost& c, int* missing) const { for (int r = 0
 void World::pay(int p, const Cost& c, int permille) { for (int r = 0; r < NRES; r++) players[p].res[r] += c.r[r] * permille; }
 void World::refuse(int p, const char* why, V2 pos) { events.push_back({EvType::Refused, int8_t(p), pos, 0, -1, 0, why}); }
 bool World::canPlace(int p, int k, int tx, int ty, bool rot, bool needExplored) const {
-  const Def& d = defs->defs[k]; int w = rot ? d.h : d.w, h = rot ? d.w : d.h; if (tx < 1 || ty < 1 || tx + w > W - 1 || ty + h > H - 1) return false; int lo = 255, hi = 0;
+  const Def& d = defs->defs[k]; int w = rot ? d.h : d.w, h = rot ? d.w : d.h; if (tx < 1 || ty < 1 || tx > W - 1 - w || ty > H - 1 - h) return false; int lo = 255, hi = 0;
   for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) { int i = idx(x, y); if (terrain[i] == WATER || terrain[i] == MOUNTAIN || nodeAt[i]) return false; if (needExplored && !explored(p, x, y)) return false;
     lo = std::min(lo, int(height[i])); hi = std::max(hi, int(height[i])); if (hi - lo > 18 && w * h > 1) return false;   // zu steil
     if (occ[i]) { const Ent* o = get(occ[i]); if (!(d.gate && o && o->owner == p && o->def == defs->wall)) return false; } }
@@ -155,7 +155,7 @@ void World::applyCommand(const Command& c) {
     case CmdType::Place: {
       if (c.def < 0 || size_t(c.def) >= defs->defs.size() || !defs->defs[c.def].isBuilding || !available(c.player, c.def)) break;
       const Def& d = defs->defs[c.def]; int tx = c.pos.x, ty = c.pos.y, miss = 0; std::vector<Ent*> b; units([&](Ent& e) { if (stats(e).carry > 0) b.push_back(&e); }); if (b.empty()) break;
-      if (!canPlace(c.player, c.def, tx, ty, c.rotated)) { refuse(c.player, "Hier kann nicht gebaut werden", {tx * ONE, ty * ONE}); break; }
+      if (!canPlace(c.player, c.def, tx, ty, c.rotated)) { refuse(c.player, "Hier kann nicht gebaut werden", {std::clamp(tx, 0, W - 1) * ONE, std::clamp(ty, 0, H - 1) * ONE}); break; }
       if (!canAfford(c.player, d.cost, &miss)) { static const char* t[] = {"Nicht genug Nahrung", "Nicht genug Holz", "Nicht genug Gold", "Nicht genug Stein"}; refuse(c.player, t[miss]); break; }
       if (ents.size() >= MAX_ENTS && freeSlots.empty()) break;
       pay(c.player, d.cost); int w = c.rotated ? d.h : d.w, h = c.rotated ? d.w : d.h;
@@ -164,7 +164,7 @@ void World::applyCommand(const Command& c) {
     case CmdType::Stop: units([&](Ent& e) { e.hold = false; setOrder(e, {}, false); }); break;
     case CmdType::Hold: units([&](Ent& e) { setOrder(e, {}, false); e.hold = true; }); break;
     case CmdType::Train: { if (c.def < 0 || size_t(c.def) >= defs->defs.size()) break; const Def& d = defs->defs[c.def]; if (d.isBuilding || !available(c.player, c.def)) break;
-      Ent* b = nullptr; for (Ent* e : us) if (e->building && e->done && e->def == d.trainAt && e->queue.size() < 10 && (!b || e->queue.size() < b->queue.size())) b = e; if (!b) break;
+      Ent* b = nullptr; for (Ent* e : us) if (e->building && e->done && (e->def == d.trainAt || e->def == d.trainAlso) && e->queue.size() < 10 && (!b || e->queue.size() < b->queue.size())) b = e; if (!b) break;
       int miss = 0; if (!canAfford(c.player, d.cost, &miss)) { static const char* t[] = {"Nicht genug Nahrung", "Nicht genug Holz", "Nicht genug Gold", "Nicht genug Stein"}; refuse(c.player, t[miss]); break; }
       pay(c.player, d.cost); b->queue.push_back({false, c.def, 0, d.time}); break; }
     case CmdType::Research: { if (c.def < 0 || size_t(c.def) >= defs->techs.size()) break; const Tech& t = defs->techs[c.def]; Ent* b = nullptr; for (Ent* e : us) if (e->building && e->done && e->def == t.at && e->queue.size() < 10 && (!b || e->queue.size() < b->queue.size())) b = e; if (!b) break;
@@ -173,6 +173,9 @@ void World::applyCommand(const Command& c) {
     case CmdType::Cancel: { Ent* b = us.empty() ? nullptr : us[0]; size_t i = size_t(c.def); if (!b || !b->building || c.def < 0 || i >= b->queue.size()) break; QItem q = b->queue[i]; if (q.tech) P.techQueued[q.def] = 0; pay(c.player, q.tech ? defs->techs[q.def].cost : defs->defs[q.def].cost, 1000); b->queue.erase(b->queue.begin() + std::ptrdiff_t(i)); break; }
     case CmdType::Rally: if (c.pos.x < 0 || c.pos.y < 0 || c.pos.x >= W * ONE || c.pos.y >= H * ONE) break; for (Ent* e : us) if (e->building) { if (c.target == e->id) e->rally = {}; else if (node(c.target)) e->rally = {Ord::Gather, c.target, node(c.target)->pos, -1}; else if (Ent* t = get(c.target); t && t->owner == c.player && t->building && def(*t).food > 0) e->rally = {Ord::Gather, c.target, t->pos, -1}; else e->rally = {Ord::Move, 0, c.pos, -1}; } break;
     case CmdType::Delete: for (Ent* e : us) if (e->alive) { if (e->building && !e->done) pay(c.player, def(*e).cost, 1000 - int(int64_t(e->progress) / std::max(1, def(*e).time))); kill(*e, -1); } break;
+    case CmdType::Trade: { int r = c.def & 3; bool buy = c.def >= NRES; if (c.def < 0 || c.def >= 2 * NRES || r == GOLD || !canTrade(c.player)) break; int g = tradeGold(r, buy);
+      if (buy ? P.have(GOLD) < g : P.have(r) < 100) { refuse(c.player, buy ? "Nicht genug Gold" : "Nicht genug zum Verkaufen"); break; }
+      P.res[GOLD] += (buy ? -g : g) * 1000; P.res[r] += buy ? 100000 : -100000; price[r] = std::clamp(price[r] + (buy ? 30 : -30), 200, 4000); events.push_back({EvType::Deposit, c.player, P.start, 0, -1, GOLD, {}}); break; }
     case CmdType::Resign: P.defeated = true; P.defeatedAt = tick; for (auto& e : ents) if (e.alive && e.owner == c.player) kill(e, -1); events.push_back({EvType::Defeated, c.player, P.start, 0, -1, 1, {}}); checkVictory(); break;
   }
 }
@@ -363,6 +366,7 @@ void World::tickBuilding(Ent& e) {
   const Def& d = def(e); const Stats& s = stats(e); auto& P = players[e.owner]; if (e.cooldown > 0) e.cooldown--;
   if (s.attack > 0 && e.cooldown <= 0 && (tick + int(e.id & 0xFFFF)) % 4 == 0) { if (Id t = acquire(e, rangeOf(e) / ONE + std::max(e.w, e.h) / 2, false)) fire(e, t); }
   if (d.gate) { bool own = false; nearby(e.pos, 2 * ONE + ONE / 2, [&](const Ent& u, int) { own |= !hostile(e.owner, u.owner); }); int o = e.gateOpen; e.gateOpen = own ? std::min(10, o + 1) : std::max(0, o - 1); if (own && o == 0) events.push_back({EvType::Work, e.owner, e.pos, e.id, e.def, 11, {}}); }
+  if (d.heal > 0 && (tick + int(e.id & 0xFFFF)) % TPS == 0) nearby(e.pos, int(d.healRange * ONE), [&](const Ent& o, int k) { if (players[o.owner].team == P.team && len(o.pos - e.pos) <= int(d.healRange * ONE) && !(def(o).tags & defs->tagBit("siege"))) ents[k].hp = std::min(maxHp(o), o.hp + int(d.heal * 100)); });
   if (e.queue.empty()) return;
   QItem& q = e.queue[0]; q.total = q.tech ? defs->techs[q.def].time : std::max(1, defs->defs[q.def].time * s.train / 1000);
   if (q.progress < q.total) q.progress++;
@@ -377,6 +381,9 @@ void World::tickBuilding(Ent& e) {
   if (ral.type == Ord::Gather) { if (stats(u).carry > 0) { if (Node* n = node(ral.target)) u.gatherKind = uint8_t(nodeKind(n->type)); else if (get(ral.target)) u.gatherKind = G_FARM; u.workPos = ral.pos; setOrder(u, ral, false); if (!node(ral.target) && !get(ral.target)) { int k = nodeAt[idx(ral.pos.x / ONE, ral.pos.y / ONE)]; u.orders[0].target = k ? NODE | uint32_t(k - 1) : 0; if (!k) for (int g : {G_WOOD, G_GOLD, G_STONE, G_FOOD}) if (Id n = nearestNode(u.owner, g, ral.pos, 5, true)) { u.gatherKind = uint8_t(g); u.orders[0].target = n; break; } } } else setOrder(u, {Ord::Move, 0, freeSpotNear(ral.pos, u.owner, 5), -1}, false); }
   else if (ral.type == Ord::Move) setOrder(u, {Ord::Move, 0, freeSpotNear({ral.pos.x + rng.range(-900, 900), ral.pos.y + rng.range(-900, 900)}, u.owner, 5), -1}, false);
 }
+bool World::canTrade(int p) const { for (auto& e : ents) if (e.alive && e.building && e.done && e.owner == p && def(e).market) return true; return false; }
+int World::rank(int p, int k) const { int n = 0; for (size_t t = 0; t < defs->techs.size(); t++) if (players[p].techs[t]) for (int r : defs->techs[t].renameOf) n += r == k; return n; }
+const std::string& World::nameOf(int p, int k) const { const std::string* n = &defs->defs[k].name; int age = -1; for (size_t t = 0; t < defs->techs.size(); t++) if (auto& T = defs->techs[t]; players[p].techs[t]) for (size_t i = 0; i < T.renameOf.size(); i++) if (T.renameOf[i] == k && T.age > age) { age = T.age; n = &T.renames[i].second; } return *n; }
 void World::finishTech(int p, int t) {
   auto& P = players[p]; const Tech& T = defs->techs[t]; P.techs[t] = 1; P.techQueued[t] = 0; if (T.ageUp > P.age) { P.age = T.ageUp; P.st.ageTick[std::min(3, P.age)] = tick; events.push_back({EvType::AgeUp, int8_t(p), P.start, 0, int16_t(t), P.age, {}}); } else events.push_back({EvType::Researched, int8_t(p), P.start, 0, int16_t(t), 0, {}}); recomputeStats(p);
 }

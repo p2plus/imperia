@@ -1,0 +1,1 @@
+in vec2 uv; out vec4 o; uniform sampler2D texture0; uniform vec2 uDir; uniform float uBright; void main(){ vec4 c=vec4(0.); float w[5]=float[](.227,.1946,.1216,.054,.0162); for(int i=-4;i<=4;i++){ vec4 s=texture(texture0,uv+uDir*float(i)); if(uBright>.5){ float l=max(s.r,max(s.g,s.b)); s.rgb=min(s.rgb,vec3(12.))*smoothstep(1.05,2.4,l); } c+=s*w[abs(i)]; } o=c; }

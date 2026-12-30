@@ -29,7 +29,7 @@ struct Archive {
   template <class... T> void all(T&... v) { (one(v), ...); }
 };
 template <class A> void World::serialize(A& a) {
-  a.all(rng, tick, W, H, popLimit, reveal, seed, over, winner, climate, weather, weatherUntil, weatherOn, mission, goalDone, fired, terrain, height, block, occ, nodeAt, nodes, ents, freeSlots, projs, nPlayers, pending, pathQueue, statStuck, statPaths);
+  a.all(rng, tick, W, H, popLimit, reveal, seed, over, winner, climate, weather, weatherUntil, weatherOn, mission, goalDone, fired, price, terrain, height, block, occ, nodeAt, nodes, ents, freeSlots, projs, nPlayers, pending, pathQueue, statStuck, statPaths);
   for (auto& p : players) a.one(p);
 }
 uint64_t World::hash() const { Archive a{}; a.mode = Archive::Hash; const_cast<World*>(this)->serialize(a); return a.h; }
@@ -38,6 +38,7 @@ bool World::valid() const {
   if (W < 48 || W > 220 || H != W || nPlayers < 1 || nPlayers > MAXP || climate < 0 || climate > 2 || weather < 0 || (weather && size_t(weather) >= defs->weathers.size()) || popLimit < 1 || popLimit > 1000 || tick < 0) return false;
   size_t N = size_t(W) * H; int D = int(defs->defs.size()), T = int(defs->techs.size());
   if (terrain.size() != N || height.size() != N || block.size() != N || occ.size() != N || nodeAt.size() != N || ents.size() > MAX_ENTS || nodes.size() > N * 2 || projs.size() > 20000) return false;
+  for (int v : price) if (v < 200 || v > 4000) return false;
   if (mission < -1 || mission >= int(defs->missions.size())) return false;
   if (mission >= 0) { auto& M = defs->missions[mission]; if (goalDone.size() != M.goals.size() || fired.size() != M.triggers.size() || size_t(nPlayers) != M.players.size()) return false; }
   auto in = [&](V2 p) { return p.x >= 0 && p.y >= 0 && p.x < W * ONE && p.y < H * ONE; }; auto wide = [](V2 p) { return std::abs(int64_t(p.x)) < (1 << 24) && std::abs(int64_t(p.y)) < (1 << 24); }; auto own = [&](int o) { return o >= 0 && o < nPlayers; };
@@ -49,12 +50,12 @@ bool World::valid() const {
     if (e.building && (e.tx < 0 || e.ty < 0 || e.w < 1 || e.h < 1 || e.tx + e.w > W || e.ty + e.h > H)) return false; for (auto& o : e.orders) if (!order(o)) return false; for (auto& p : e.path) if (!in(p)) return false;
     for (auto& q : e.queue) if (q.def < 0 || q.def >= (q.tech ? T : D) || (!q.tech && defs->defs[q.def].isBuilding)) return false; }
   for (auto& p : projs) if (p.def < 0 || p.def >= D || !own(p.owner) || !in(p.from) || !in(p.pos) || !in(p.to) || p.total < 1 || p.t < 0 || p.kind > ProjKind::Boulder) return false;
-  for (auto& c : pending) if (c.type > CmdType::Resign || c.units.size() > MAX_ENTS) return false;
+  for (auto& c : pending) if (c.type > CmdType::Trade || c.units.size() > MAX_ENTS) return false;
   for (int p = 0; p < MAXP; p++) { auto& P = players[p]; if (p >= nPlayers) { if (P.active) return false; continue; } if (P.faction < 0 || size_t(P.faction) >= defs->factions.size() || P.team < 0 || P.team > 15 || P.age < 1 || P.age > 3 || P.techs.size() != size_t(T) || P.techQueued.size() != size_t(T) || P.explored.size() != N || P.visible.size() != N || !in(P.start)) return false;
     for (auto& g : P.ghosts) if (g.def < 0 || g.def >= D || !own(g.owner) || g.tx < 0 || g.ty < 0 || g.tx + g.w > W || g.ty + g.h > H) return false; }
   return true;
 }
-static const uint32_t MAGIC = 0x32504D49;   // "IMP2"
+static const uint32_t MAGIC = 0x33504D49;   // "IMP3"
 std::vector<uint8_t> World::save() const { Archive a{}; a.mode = Archive::Write; uint32_t m = MAGIC; uint64_t sig = defs->signature(); a.all(m, sig); const_cast<World*>(this)->serialize(a); uint64_t h = hash(); a.one(h); return a.out; }
 std::string World::load(const Defs& d, const std::vector<uint8_t>& data) {
   Archive a{}; a.mode = Archive::Read; a.in = data.data(); a.left = data.size(); uint32_t m = 0; uint64_t sig = 0, h = 0; a.all(m, sig);

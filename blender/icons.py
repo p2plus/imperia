@@ -136,6 +136,16 @@ def d_gold(p):
         rect(p, x - .12, z + .03, x + .02, z + .06, WHITE, 2)     # Glanzkante
 
 
+def d_coinage(p):
+    for x, z, l in [(-.17, -.2, 0), (.17, -.2, 0), (-.02, .1, 2)]:
+        disc(p, x, z, .22, GOLD_I, l); disc(p, x, z, .15, GOLD_L, l + 1); rect(p, x - .03, z - .09, x + .03, z + .09, GOLD_I, l + 2)
+
+
+def d_medicine(p):
+    rect(p, -.1, -.34, .1, .34, WHITE); rect(p, -.34, -.1, .34, .1, WHITE)
+    disc(p, 0, 0, .13, GREEN, 1); poly2(p, [(0, .02), (.2, .16), (.3, .34), (.1, .27)], GREEN_D, 1)
+
+
 def d_stone(p):
     for x, z in [(-.2, -.2), (.2, -.2), (0, .12)]:
         p.box((.4, .16, .22), (x, Y, z), STONE_I, bevel=.04)
@@ -430,6 +440,8 @@ JOBS = {
     "icon_food": _plated(ECO, d_food),
     "icon_wood": _plated(GRN, d_wood),
     "icon_gold": _plated(ECO, d_gold),
+    "icon_coinage": _plated(ECO, d_coinage),
+    "icon_medicine": _plated(GRN, d_medicine),
     "icon_stone": _plated(NEU, d_stone),
     "icon_pop": _plated(BLU, d_pop),
     "icon_age": _plated(BLU, d_age),

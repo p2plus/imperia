@@ -4,7 +4,7 @@
 tech("age2", { name: "Zeit der Feldherren", desc: "Zweites Zeitalter: Schwerter, Bögen, Reiter, Türme und die Spezialeinheit.", at: "towncenter", age: 1, ageUp: 2, icon: "icon_age",
   cost: { food: 400, gold: 100 }, time: 50, needs: { count: 2, of: ["barracks", "mill", "lumbercamp", "mine", "smithy"] } });
 tech("age3", { name: "Zeit der Imperien", desc: "Drittes Zeitalter: Katapulte und die Technologie deines Volkes.", at: "towncenter", age: 2, ageUp: 3, icon: "icon_age",
-  cost: { food: 750, gold: 400 }, time: 70, needs: { count: 2, of: ["archery", "stable", "siegeworks", "smithy"] } });
+  cost: { food: 750, gold: 400 }, time: 70, needs: { count: 2, of: ["archery", "stable", "siegeworks", "smithy", "market", "temple"] } });
 
 tech("loom", { name: "Webstuhl", desc: "Dorfbewohner: +15 Leben, +1/+1 Rüstung.", at: "towncenter", age: 1, icon: "icon_loom", cost: { gold: 50 }, time: 20,
   effects: [{ stat: "hp", sel: "villager", add: 15 }, { stat: "armorMelee", sel: "villager", add: 1 }, { stat: "armorPierce", sel: "villager", add: 1 }] });
@@ -40,6 +40,27 @@ tech("masonry", { name: "Mauerwerk", desc: "Gebäude: +20 % Leben, +1/+1 Rüstun
   effects: [{ stat: "hp", sel: "building", mul: 1.2 }, { stat: "armorMelee", sel: "building", add: 1 }, { stat: "armorPierce", sel: "building", add: 1 }] });
 tech("ballistics", { name: "Ballistik", desc: "Katapulte: +1 Reichweite, 20 % schneller geladen. Rammen: 15 % schneller.", at: "siegeworks", age: 3, icon: "icon_ballistics", cost: { wood: 220, gold: 160 }, time: 45,
   effects: [{ stat: "range", sel: "catapult", add: 1 }, { stat: "reload", sel: "catapult", mul: 0.8 }, { stat: "speed", sel: "ram", mul: 1.15 }] });
+
+// ---- Handel und Heilkunst ----
+tech("coinage", { name: "Münzprägung", desc: "Gold wird 15 % schneller abgebaut, Dorfbewohner gehen 5 % schneller.", at: "market", age: 2, icon: "icon_coinage", cost: { food: 140, wood: 100 }, time: 35,
+  effects: [{ stat: "gather.gold", sel: "villager", mul: 1.15 }, { stat: "speed", sel: "villager", mul: 1.05 }] });
+tech("medicine", { name: "Heilkunst", desc: "Infanterie, Bogenschützen und Reiter heilen sich langsam selbst.", at: "temple", age: 3, icon: "icon_medicine", cost: { food: 220, gold: 140 }, time: 45,
+  effects: ["infantry", "archer", "cavalry"].map(s => ({ stat: "regen", sel: s, add: 0.4 })) });
+
+// ---- Aufwertungen: upgrade gibt der Einheit Namen und Rang (Abzeichen im Spiel) ----
+tech("spearman2", { name: "Hellebardiere", desc: "Speerkämpfer werden zu Hellebardieren: +18 Leben, +2 Angriff, +1 Rüstung im Nahkampf.", at: "barracks", age: 2, upgrade: { spearman: "Hellebardier" }, icon: "unit:spearman", cost: { food: 130, gold: 50 }, time: 32,
+  effects: [{ stat: "hp", sel: "spearman", add: 18 }, { stat: "attack", sel: "spearman", add: 2 }, { stat: "armorMelee", sel: "spearman", add: 1 }] });
+tech("swordsman2", { name: "Langschwertkämpfer", desc: "Schwertkämpfer werden zu Langschwertkämpfern: +22 Leben, +3 Angriff.", at: "barracks", age: 3, upgrade: { swordsman: "Langschwertkämpfer" }, icon: "unit:swordsman", cost: { food: 220, gold: 110 }, time: 42,
+  effects: [{ stat: "hp", sel: "swordsman", add: 22 }, { stat: "attack", sel: "swordsman", add: 3 }] });
+tech("archer2", { name: "Meisterschützen", desc: "Bogenschützen werden zu Meisterschützen: +10 Leben, +2 Angriff.", at: "archery", age: 3, upgrade: { archer: "Meisterschütze" }, icon: "unit:archer", cost: { food: 170, gold: 140 }, time: 42,
+  effects: [{ stat: "hp", sel: "archer", add: 10 }, { stat: "attack", sel: "archer", add: 2 }] });
+tech("cavalry2", { name: "Schwere Reiterei", desc: "Reiter werden zu schweren Reitern: +30 Leben, +3 Angriff, +1 Rüstung.", at: "stable", age: 3, upgrade: { cavalry: "Schwerer Reiter" }, icon: "unit:cavalry", cost: { food: 260, gold: 150 }, time: 48,
+  effects: [{ stat: "hp", sel: "cavalry", add: 30 }, { stat: "attack", sel: "cavalry", add: 3 }, { stat: "armorMelee", sel: "cavalry", add: 1 }] });
+tech("ram2", { name: "Belagerungsrammen", desc: "Rammen werden zu Belagerungsrammen: +80 Leben, 15 % schnellere Stöße.", at: "siegeworks", age: 3, upgrade: { ram: "Belagerungsramme" }, icon: "unit:ram", cost: { wood: 200, gold: 100 }, time: 40,
+  effects: [{ stat: "hp", sel: "ram", add: 80 }, { stat: "reload", sel: "ram", mul: 0.85 }] });
+const ELITE = [["roman", "legionary", "Prätorianer", "Prätorianer: +25 Leben, +2 Angriff, +1/+1 Rüstung.", 1], ["viking", "berserker", "Wolfshaut-Berserker", "Wolfshaut-Berserker: +25 Leben, +3 Angriff.", 0], ["japan", "samurai", "Hatamoto", "Hatamoto: +25 Leben, +2 Angriff, +1/+1 Rüstung.", 1]];
+for (const [f, u, name, desc, armor] of ELITE) tech(u + "2", { name, desc, at: "castle", age: 3, faction: f, upgrade: { [u]: name }, icon: "unit:" + u, cost: { food: 320, gold: 240 }, time: 55,
+  effects: [{ stat: "hp", sel: u, add: 25 }, { stat: "attack", sel: u, add: armor ? 2 : 3 }, { stat: "armorMelee", sel: u, add: armor }, { stat: "armorPierce", sel: u, add: armor }] });
 
 // ---- Technologien der Völker ----
 tech("testudo", { name: "Testudo", desc: "Schildkrötenformation: Infanterie +4 Rüstung gegen Fernkampf.", at: "barracks", age: 3, faction: "roman", icon: "icon_testudo", cost: { food: 300, gold: 220 }, time: 45,

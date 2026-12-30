@@ -13,6 +13,8 @@ struct Noise { uint64_t s;
 
 bool World::generateMap(const Config& c, std::string& err) {
   W = H = c.size; size_t N = size_t(W) * H; if (W < 48 || W > 220) { err = "Kartengröße ungültig"; return false; }
+  struct Style { double water, mountain, dirt, forest, relief; }; static const Style styles[NMAPS] = {{.345, .665, .66, .585, 1}, {.44, .72, .68, .60, 1}, {.29, .585, .62, .60, 1.45}, {.32, .69, .70, .50, 1}, {.27, .72, .55, .67, 1.1}};
+  const Style& S = styles[std::clamp(c.map, 0, NMAPS - 1)];
   terrain.assign(N, GRASS); height.assign(N, 100); block.assign(N, 0); occ.assign(N, 0); nodeAt.assign(N, 0); nodes.clear();
   Noise el{rng.next() * 7919ull + 1}, fo{rng.next() * 104729ull + 3}, mo{rng.next() * 15485863ull + 5};
   int n = nPlayers; double base = rng.unit() * 6.28318530718, R = W * (n == 2 ? .34 : .35); std::vector<std::pair<double, double>> st;
@@ -21,8 +23,8 @@ bool World::generateMap(const Config& c, std::string& err) {
   auto dStart = [&](double x, double y) { double b = 1e9; for (auto& s : st) b = std::min(b, std::hypot(x - s.first, y - s.second)); return b; };
   for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
     double e = el.fbm(x / 21.0, y / 21.0), m = mo.fbm(x / 15.0, y / 15.0), ds = dStart(x, y); double safe = std::clamp((ds - 15) / 7, 0.0, 1.0); int i = idx(x, y);
-    e = .5 + (e - .5) * safe; m *= safe; height[i] = uint8_t(std::clamp(e * 200, 0.0, 255.0));
-    if (e < .345) terrain[i] = WATER; else if (e < .372) terrain[i] = SAND; else if (m > .665 && e > .42) terrain[i] = MOUNTAIN; else if (el.fbm(x / 9.0 + 90, y / 9.0) > .66) terrain[i] = DIRT;
+    e = .5 + (e - .5) * safe; m *= safe; height[i] = uint8_t(std::clamp(100 + (e - .5) * 200 * (e > .5 ? S.relief : 1), 0.0, 255.0));
+    if (e < S.water) terrain[i] = WATER; else if (e < S.water + .027) terrain[i] = SAND; else if (m > S.mountain && e > .42) terrain[i] = MOUNTAIN; else if (el.fbm(x / 9.0 + 90, y / 9.0) > S.dirt) terrain[i] = DIRT;
   }
   // einzelne Kacheln glätten
   for (int it = 0; it < 2; it++) { auto t = terrain; for (int y = 1; y < H - 1; y++) for (int x = 1; x < W - 1; x++) for (Terrain k : {WATER, MOUNTAIN}) {
@@ -61,7 +63,7 @@ bool World::generateMap(const Config& c, std::string& err) {
   for (int p = 0; p < n; p++) { double a = base + 6.28318530718 * (p + .5) / n; cluster(NodeType::Gold, W / 2.0 + std::cos(a) * R * .95, H / 2.0 + std::sin(a) * R * .95, 5, 16); cluster(NodeType::Deer, W / 2.0 + std::cos(a) * R * .6, H / 2.0 + std::sin(a) * R * .6, 4, 14); }
   // Wälder
   for (int y = 2; y < H - 2; y++) for (int x = 2; x < W - 2; x++) { double ds = dStart(x + .5, y + .5); if (ds < 14 || !freeTile(x, y)) continue; double f = fo.fbm(x / 10.0, y / 10.0); double edge = std::min({x, y, W - x, H - y}) < 5 ? .06 : 0;
-    if (f + edge > .585 && fo.h(x + 900, y) < .93) put(NodeType::Tree, x, y); else if (fo.h(x - 700, y + 300) < .008) put(NodeType::Tree, x, y); }
+    if (f + edge > S.forest && fo.h(x + 900, y) < .93) put(NodeType::Tree, x, y); else if (fo.h(x - 700, y + 300) < .008) put(NodeType::Tree, x, y); }
   // Wald darf keinen Startplatz abschneiden: Wege zur Mitte freischlagen
   for (int p = 0; p < n; p++) { players[p].start = {int(st[p].first) * ONE, int(st[p].second) * ONE}; }
   auto open = [&]() { std::vector<uint8_t> f(N, 0); std::vector<int> q{idx(int(st[0].first), int(st[0].second))}; f[q[0]] = 1; while (!q.empty()) { int k = q.back(); q.pop_back(); int x = k % W, y = k / W; const int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};

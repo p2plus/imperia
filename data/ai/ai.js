@@ -12,7 +12,7 @@ const STYLE = {
   viking: { spearman: 0.8, swordsman: 0.6, berserker: 3.6, archer: 1.4, cavalry: 0.9, towers: 1, rush: 1 },
   japan: { spearman: 1, swordsman: 0.8, samurai: 2.6, archer: 2.6, cavalry: 0.8, towers: 1, rush: 0 },
 };
-const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "plunder", "bowsaw", "croprotation", "arrows1", "testudo", "bushido", "conscription", "blades2", "armor2", "arrows2", "leather1", "horseshoe", "masonry", "ballistics", "stonemining"];
+const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "plunder", "spearman2", "coinage", "bowsaw", "croprotation", "arrows1", "legionary2", "berserker2", "samurai2", "testudo", "bushido", "swordsman2", "archer2", "conscription", "cavalry2", "medicine", "blades2", "armor2", "arrows2", "leather1", "horseshoe", "masonry", "ballistics", "ram2", "stonemining"];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const nearest = (list, p) => { let b = null, bd = 1e9; for (const e of list) { const d = dist(e, p); if (d < bd) { bd = d; b = e; } } return b; };
 const ids = l => l.map(u => u.id);
@@ -80,6 +80,11 @@ ai((me, cmd) => {
     if (done("barracks").length) { if (S.archer >= 1.5) { military("archery", 1); military("smithy", 1); military("stable", 1); } else { military("smithy", 1); military("stable", 1); military("archery", 1); } }
     if (done("archery").length + done("stable").length) military("siegeworks", 1);
     if (res.wood > 450 && L.trainers > 1) { military("barracks", L.trainers); if (S.archer > 2) military("archery", 2); }
+    if (vill.length > 24 * L.vill && res.wood > 260) military("market", 1);
+    if (me.age === 3 && L.trainers > 1) { if (mil.length > 8) military("temple", 1); if (res.stone > 420) military("castle", S.towers > 1 ? 2 : 1); }
+    if (done("market").length && m.n % 4 === 0) {        // Überschuss verkaufen, Mangel decken
+      for (const r of ["wood", "food", "stone"]) if (res[r] > (r === "stone" && !B("castle").length ? 900 : 700) + (keep[r] || 0) && me.prices[r].sell > 35) { cmd.trade("sell", r); break; }
+      if (res.gold > 700 + keep.gold) { const r = ["food", "wood"].sort((a, b) => res[a] - res[b])[0]; if (res[r] < 200 && me.prices[r].buy < 200) cmd.trade("buy", r); } }
     if (me.age === 3 && res.wood > 600) military("siegeworks", 2);
     if (res.stone >= 150 && B("tower").length < S.towers && vill.length > 20 * L.vill && !upWish) { const spots = B("lumbercamp").concat(B("mine")); const p = spots[B("tower").length % Math.max(1, spots.length)] || home; put("tower", p, 1.5, 6, 0, 2); }
     if (tcs.length === 1 && B("towncenter").length === 1 && res.wood > 700 && res.stone > 250 && me.age === 3) { const g = cmd.findNode("gold", home.x, home.y, 60) || home; put("towncenter", g, 3, 10, 1, 5); }
@@ -90,7 +95,7 @@ ai((me, cmd) => {
   // ---- Dorfbewohner ----
   for (const t of tcs) if (vill.length + t.items.filter(i => i === "villager").length < target && t.items.length < (vill.length > 12 ? 2 : 1) && spend.food >= 50 && !(keep.food && vill.length > 24)) { if (cmd.train("villager", [t.id])) spend.food -= 50; }
   // Bedarf -> Verteilung
-  const W = me.age === 1 ? { food: 0.52, wood: 0.4, gold: vill.length > 9 ? 0.16 : 0, stone: 0 } : me.age === 2 ? { food: 0.42, wood: 0.27, gold: 0.29, stone: 0.05 } : { food: 0.4, wood: 0.22, gold: 0.34, stone: 0.05 };
+  const W = me.age === 1 ? { food: 0.52, wood: 0.4, gold: vill.length > 9 ? 0.16 : 0, stone: 0 } : me.age === 2 ? { food: 0.42, wood: 0.27, gold: 0.29, stone: 0.05 } : { food: 0.4, wood: 0.22, gold: 0.34, stone: B("castle").length ? 0.05 : 0.1 };
   if (upWish) { if (res.food < ageCost.food) W.food += 0.15; if (res.gold < ageCost.gold) W.gold += 0.15; }
   for (const r in W) { if (res[r] > 500 + (keep[r] || 0)) W[r] *= 0.55; if (res[r] > 1200) W[r] *= 0.4; if (res[r] < 60 && W[r]) W[r] *= 1.25; }
   if (m.none) for (const r in m.none) if (m.none[r] > now) W[r] = 0;
@@ -116,7 +121,7 @@ ai((me, cmd) => {
   if (L.micro) for (const v of vill) if (v.attacked && v.job !== "move" && tcs.length && dist(v, home) > 6 && foes.some(e => e.military && dist(e, v) < 4)) cmd.move(v.id, home.x + 3, home.y + 3);
 
   // ---- Forschung ----
-  if (L.techs && m.n % 4 === 0 && (!upWish || me.age > 1)) for (const t of TECHS) if (!me.techs[t] && cmd.can(t)) { const c = cmd.cost(t); const eco = ["loom", "doubleaxe", "plow", "goldmining", "wheelbarrow", "bowsaw", "croprotation"].includes(t); if ((eco ? vill.length > 12 : mil.length > 5) && ok(c) && spend.food - c.food > 80) { if (cmd.research(t)) { take(c); break; } } }
+  if (L.techs && m.n % 4 === 0 && (!upWish || me.age > 1)) for (const t of TECHS) if (!me.techs[t] && cmd.can(t)) { const c = cmd.cost(t); const eco = ["loom", "doubleaxe", "plow", "goldmining", "wheelbarrow", "bowsaw", "croprotation", "coinage"].includes(t); if ((eco ? vill.length > 12 : mil.length > 5) && ok(c) && spend.food - c.food > 80) { if (cmd.research(t)) { take(c); break; } } }
 
   // ---- Truppen: Zusammensetzung nach Vorliebe und Gegner ----
   const n = {}; for (const u of mil) n[u.type] = (n[u.type] || 0) + 1; for (const b of me.buildings) for (const i of b.items) n[i] = (n[i] || 0) + 1;

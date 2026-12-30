@@ -68,7 +68,7 @@ struct Player {
   int have(int r) const { return res[r] / 1000; }
 };
 
-enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign };
+enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade };   // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
 enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone };
@@ -76,7 +76,8 @@ struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def =
 
 struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 1; std::string name; int peace = 0; };
 struct Config { uint64_t seed = 1; int size = 96; int climate = 0; bool weather = true; int mission = -1;   // Klima: 0 gemäßigt, 1 nordisch, 2 südlich
-  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; };
+  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe
+constexpr int NMAPS = 5;
 
 struct Brain { virtual ~Brain() = default; virtual void think(struct World& w, int player) = 0; };
 
@@ -85,7 +86,7 @@ struct World {
   Rng rng; int tick = 0; int W = 0, H = 0; int popLimit = 120; bool reveal = false; uint64_t seed = 0;
   bool over = false; int winner = -1;          // winner = Team
   int climate = 0, weather = 0, weatherUntil = 0; bool weatherOn = true;
-  int mission = -1; std::vector<uint8_t> goalDone, fired;
+  int mission = -1; std::vector<uint8_t> goalDone, fired; int price[NRES] = {1000, 1000, 1000, 1300};   // Marktpreise: Gold je 100 Stück, in Zehnteln
   std::vector<uint8_t> terrain, height;        // height: Hügel bremsen bergauf und geben Kampfvorteil
   std::vector<uint8_t> block;                  // 0 frei, 1 Gelände, 2 Vorkommen, 3 Gebäude, 4 Tor
   std::vector<Id> occ;                         // Gebäude auf der Kachel (auch begehbare und Baustellen)
@@ -126,6 +127,8 @@ struct World {
   bool canAfford(int p, const Cost& c, int* missing = nullptr) const;
   bool canPlace(int p, int def, int tx, int ty, bool rot, bool needExplored = true) const;
   int countDone(int p, int def) const;
+  int tradeGold(int res, bool buy) const { return price[res] * (buy ? 120 : 75) / 1000; }   // Gold je 100 Stück
+  bool canTrade(int p) const; int rank(int p, int def) const; const std::string& nameOf(int p, int def) const;   // Rang und Name nach Aufwertungen
   static constexpr int IN_REACH = 768;            // Arbeits-/Nahkampfreichweite zu Rechtecken (0.75 Kachel)
   Id nearestNode(int p, int kind, V2 pos, int maxTiles, bool needReach) const;   // kind = GatherKind (außer Farm)
   Id nearestDrop(int p, int res, V2 pos) const;

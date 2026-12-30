@@ -28,3 +28,6 @@ icon_food, icon_wood, icon_gold, icon_stone, icon_pop, icon_age, icon_attack, ic
 icon_loom, icon_wheelbarrow, icon_plow, icon_crops, icon_axe, icon_saw, icon_goldmining, icon_stonemining,
 icon_sword1, icon_sword2, icon_armor1, icon_armor2, icon_arrow1, icon_arrow2, icon_shield1, icon_shield2, icon_horseshoe, icon_masonry, icon_ballistics, icon_conscription,
 icon_testudo, icon_plunder, icon_bushido, emblem_roman, emblem_viking, emblem_japan (Völkerwappen, eigenständig entworfen).
+
+
+Später ergänzt: Gebäude `market` 3×3, `temple` 3×3, `castle` 4×4 je Volk; Symbole `icon_coinage`, `icon_medicine`. Technologie-Symbole der Form `unit:<id>` zeichnet das Spiel aus dem Einheitenmodell mit Rangabzeichen.

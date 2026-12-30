@@ -12,7 +12,7 @@ struct Noise { uint64_t s;
 }
 
 bool World::generateMap(const Config& c, std::string& err) {
-  W = H = c.size; size_t N = size_t(W) * H; if (W < 48 || W > 220) { err = "Kartengröße ungültig"; return false; }
+  W = H = c.size; size_t N = size_t(W) * H; if (W < 48 || W > 260) { err = "Kartengröße ungültig"; return false; }
   struct Style { double water, mountain, dirt, forest, relief; }; static const Style styles[NMAPS] = {{.345, .665, .66, .585, 1}, {.44, .72, .68, .60, 1}, {.29, .585, .62, .60, 1.45}, {.32, .69, .70, .50, 1}, {.27, .72, .55, .67, 1.1}, {.25, .74, .68, .59, 1}};
   const Style& S = styles[std::clamp(c.map, 0, NMAPS - 1)];
   terrain.assign(N, GRASS); height.assign(N, 100); block.assign(N, 0); occ.assign(N, 0); nodeAt.assign(N, 0); nodes.clear();

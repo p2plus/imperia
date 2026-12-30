@@ -871,6 +871,19 @@ def samurai(name):
     return m.finish()
 
 
+def shinobi(name):
+    """Kundschafter der Nacht: Kapuze, Schärpe in Volksfarbe, gerades Schwert, zweite Klinge am Rücken"""
+    m = Model(name); O = V(0, 0, 0); L = looks("japan"); L.upper, L.fore, L.hand = INDIGO, LACQUER, INDIGO; b = m.part("body", pivot=(0, 0, .36))
+    legs(m, L, bulk=.94); torso(b, L, skirt=False, belt=False, bulk=.92, core=False); head(b, L, hair=BLACK_HAIR); hood(b, O, INDIGO, liri=False)
+    loft(b, [((0, -.002, .30), .112, .086), ((0, -.002, .40), .100, .078), ((0, -.004, .53), .124, .080)], INDIGO, seg=8, cap0=False)
+    loft(b, [((0, -.002, .365), .108, .084), ((0, -.002, .405), .106, .083)], TEAM, seg=8, cap0=False)
+    b.box((.045, .012, .20), (.06, .092, .28), TEAM, r=rot(x=-10)); b.box((.045, .012, .16), (.10, .088, .30), TEAM, r=rot(x=-14, y=16))
+    al, hl = arm(m, "arm_l", L, sx=.138); ar, hr = arm(m, "arm_r", L, sx=.138)
+    blade(ar, hr, (-1, -.5), .27, .026, guard=LACQUER, grip=LACQUER_RED, curve=0); blade(al, hl, (-1, -.6), .14, .022, guard=LACQUER, grip=LACQUER_RED, curve=0)
+    b.tube([(-.13, .115, .66), (.11, .125, .34)], .014, LACQUER, seg=6); b.tube([(-.13, .115, .66), (-.17, .113, .715)], .011, LACQUER_RED, seg=6)
+    return m.finish()
+
+
 # ------------------------------------------------------------------ Reiter
 HORSES = {
     "roman": dict(coat="#8a4a27", dark="#5a2e18", mane="#2b1a12", sock="#d9cfc0", muzzle="#3a2a22", hoof="#2c241f", sc=1.0, mane_k=1.0, leg=1.0),
@@ -1560,6 +1573,6 @@ ROLES = {"villager": villager, "militia": villager, "spearman": spearman, "sword
          "cavalry": cavalry, "scout": scout, "catapult": catapult, "ram": ram_unit}
 
 JOBS = {f"{f}_{role}": fn for f in FACTIONS for role, fn in ROLES.items()}
-JOBS.update({"roman_legionary": legionary, "viking_berserker": berserker, "japan_samurai": samurai, "viking_axethrower": axethrower, "japan_yabusame": yabusame, "roman_scorpio": scorpio})
+JOBS.update({"roman_legionary": legionary, "viking_berserker": berserker, "japan_samurai": samurai, "viking_axethrower": axethrower, "japan_yabusame": yabusame, "japan_shinobi": shinobi, "roman_scorpio": scorpio})
 JOBS.update({k: dressed(fn, extra) for k, (fn, extra) in HEROES.items()})
-assert len(JOBS) == 45
+assert len(JOBS) == 46

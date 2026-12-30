@@ -1,0 +1,17 @@
+# Zuschauer auf der größten Karte: Sicht wechselt zwischen allen Völkern und Nebel
+wait 5
+watch 60 2 4 0
+wait 5
+sim 9000
+wait 40
+shot build/tmp/s/v_alles.png
+key 86
+wait 60
+shot build/tmp/s/v_rom.png
+bench start
+wait 120
+bench end Gewaltig
+key 86
+wait 60
+shot build/tmp/s/v_zwei.png
+wait 3

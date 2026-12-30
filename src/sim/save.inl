@@ -25,7 +25,7 @@ struct Archive {
   void one(Ghost& g) { all(g.def, g.owner, g.tx, g.ty, g.w, g.h); }
   void one(Command& c) { all(c.type, c.player, c.queue, c.rotated, c.units, c.target, c.pos, c.def); }
   void one(Ent& e) { all(e.id, e.alive); if (!e.alive) return; all(e.building, e.def, e.owner, e.pos, e.dir, e.hp, e.cooldown, e.target, e.skip, e.attacker, e.attackedAt, e.seenBy, e.orders, e.path, e.pathIdx, e.wantPath, e.pathPartial, e.hold, e.noPathUntil, e.pathTarget, e.pathGoal, e.pathRange, e.anchor, e.lastPos, e.stuck, e.swingAt,
-    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen, e.served, e.pace, e.inside, e.guests, e.stance, e.burn, e.burnBy, e.panicUntil, e.readyAt, e.aura, e.kills); }
+    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen, e.served, e.pace, e.inside, e.guests, e.stance, e.burn, e.burnBy, e.panicUntil, e.readyAt, e.aura, e.kills, e.spotted); }
   void one(PlayerStats& s) { all(s.gathered, s.killed, s.lost, s.razed, s.trained, s.built, s.ageTick, s.maxPop); }
   void one(Player& p) { all(p.active, p.ai, p.defeated, p.faction, p.team, p.difficulty, p.name, p.res, p.age, p.pop, p.popCap, p.gatherBonus, p.techs, p.techQueued, p.start, p.st, p.defeatedAt, p.explored, p.visible, p.ghosts, p.brain, p.peace, p.homeless, p.cheats, p.cheated); }
   template <class... T> void all(T&... v) { (one(v), ...); }
@@ -37,7 +37,7 @@ template <class A> void World::serialize(A& a) {
 uint64_t World::hash() const { Archive a{}; a.mode = Archive::Hash; const_cast<World*>(this)->serialize(a); return a.h; }
 // Die Prüfsumme schützt nur vor Zufallsfehlern. Spielstände können weitergegeben werden, daher wird jeder Index geprüft.
 bool World::valid() const {
-  if (W < 48 || W > 220 || H != W || nPlayers < 1 || nPlayers > MAXP || climate < 0 || climate > 2 || weather < 0 || (weather && size_t(weather) >= defs->weathers.size()) || wind < 0 || wind > 1000 || std::abs(windDir.x) > ONE * 2 || std::abs(windDir.y) > ONE * 2 || veins.size() > 64 || popLimit < 1 || popLimit > 1000 || tick < 0) return false;
+  if (W < 48 || W > 260 || H != W || nPlayers < 1 || nPlayers > MAXP || climate < 0 || climate > 2 || weather < 0 || (weather && size_t(weather) >= defs->weathers.size()) || wind < 0 || wind > 1000 || std::abs(windDir.x) > ONE * 2 || std::abs(windDir.y) > ONE * 2 || veins.size() > 64 || popLimit < 1 || popLimit > 1000 || tick < 0) return false;
   size_t N = size_t(W) * H; int D = int(defs->defs.size()), T = int(defs->techs.size());
   if (terrain.size() != N || height.size() != N || block.size() != N || occ.size() != N || nodeAt.size() != N || ents.size() > MAX_ENTS || nodes.size() > N * 2 || projs.size() > 20000) return false;
   for (int v : price) if (v < 200 || v > 4000) return false;
@@ -61,7 +61,7 @@ bool World::valid() const {
   for (auto& c : pending) if (c.type > CmdType::Ability || c.units.size() > MAX_ENTS) return false;
   return true;
 }
-static const uint32_t MAGIC = 0x41504D49;   // "IMPA"
+static const uint32_t MAGIC = 0x42504D49;   // "IMPB"
 std::vector<uint8_t> World::save() const { Archive a{}; a.mode = Archive::Write; uint32_t m = MAGIC; uint64_t sig = defs->signature(); a.all(m, sig); const_cast<World*>(this)->serialize(a); uint64_t h = hash(); a.one(h); return a.out; }
 std::string World::load(const Defs& d, const std::vector<uint8_t>& data) {
   Archive a{}; a.mode = Archive::Read; a.in = data.data(); a.left = data.size(); uint32_t m = 0; uint64_t sig = 0, h = 0; a.all(m, sig);

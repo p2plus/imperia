@@ -51,6 +51,7 @@ struct Ent {
   int pace = 0;   // Marschtempo in Formation, 0 = eigenes
   int burn = 0; int8_t burnBy = -1;              // brennt noch so viele Schritte
   int panicUntil = 0, readyAt = 0; int16_t aura = 0;   // Panik bis; Heilruf wieder bereit ab; Held, der ausstrahlt (Definition + 1)
+  uint8_t spotted = 0;  // Bit je Spieler: hat den Getarnten entdeckt
   int16_t kills = 0;    // besiegte Einheiten, siehe World::veteran
   int16_t stance = 0;   // Volksformation: Technologie + 1, 0 = keine
  
@@ -132,6 +133,10 @@ struct World {
   int maxHp(const Ent& e) const { return stats(e).hp * 100; }
   bool hostile(int a, int b) const { return a >= 0 && b >= 0 && players[a].team != players[b].team; }
   bool visible(int p, int x, int y) const { return inMap(x, y) && (reveal || players[p].visible[idx(x, y)]); }
+  bool sees(int p, const Ent& e) const { return visible(p, e.cx(), e.cy()) && !cloaked(p, e); }   // Einheiten: im Blick und nicht getarnt
+  bool cloaked(int p, const Ent& e) const { return defs->defs[e.def].stealth && players[p].team != players[e.owner].team && !(e.spotted >> p & 1) && tick - e.swingAt > 4 * TPS && tick - e.attackedAt > 4 * TPS; }
+  bool mayBuild(const Ent& e, int def) const { return stats(e).build > 0 && (stats(e).carry > 0 || (defs->defs[e.def].builds & defs->defs[def].tags)); }
+  void tickCloak();
   bool visibleEnt(int p, const Ent& e) const;     // Gebäude: irgendeine Kachel
   bool explored(int p, int x, int y) const { return inMap(x, y) && (reveal || players[p].explored[idx(x, y)]); }
   bool passable(int x, int y, int player) const { if (!inMap(x, y)) return false; int i = idx(x, y); uint8_t b = block[i]; if (!b) return true; if (b != 4 || player < 0) return false; const Ent* g = get(occ[i]); return g && players[g->owner].team == players[player].team; }

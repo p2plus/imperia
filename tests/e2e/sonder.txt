@@ -1,0 +1,41 @@
+# Sonderregeln: Feldlager der Legionäre, Brandschatzung, Shinobi
+wait 5
+skirmish 1 2 1 0 0 21
+wait 5
+give 5000 5000 5000 5000
+age 2
+weather clear
+clear 9 11 14
+sim 3
+spawn legionary 0 5 5 12
+raise house 12 12
+near 8 12
+zoom 13
+wait 80
+unit legionary
+wait 5
+ui Feldlager bauen
+wait 5
+ui Turm
+wait 5
+shot build/tmp/s/feld.png
+key esc
+wait 3
+near 11 13
+spawn berserker 1 4 12 15
+sim 80
+wait 70
+shot build/tmp/s/brand.png
+wait 5
+skirmish 0 1 1 0 0 21
+wait 5
+weather clear
+clear 9 11 14
+sim 3
+spawn shinobi 0 3 6 11
+spawn samurai 0 2 9 11
+near 8 12
+zoom 9
+wait 90
+shot build/tmp/s/shinobi.png
+wait 3

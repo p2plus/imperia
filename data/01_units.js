@@ -41,7 +41,7 @@ unit("thunderwagon", { name: "Donnerwagen", desc: "Schnellfeuer-Katapult aus ein
   armor: { melee: 6, pierce: 10 }, bonus: { building: 60 }, speed: 1.9, los: 12, radius: 0.42, pop: 1, tags: ["siege", "military"] });
 
 // ---- Spezialeinheiten ----
-unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepanzert, langsam, hält jede Linie.", trainAt: "barracks", age: 2, faction: "roman", trainAlso: "castle",
+unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepanzert, langsam, hält jede Linie. Baut im Feld selbst Palisaden, Mauern, Tore und Türme.", buildRate: 0.7, builds: ["wall", "outpost"], trainAt: "barracks", age: 2, faction: "roman", trainAlso: "castle",
   cost: { food: 65, gold: 45 }, time: 18, hp: 105, attack: 10, type: "melee", reload: 1.7, armor: { melee: 4, pierce: 4 }, bonus: { spear: 3, building: 3 },
   speed: 1.02, los: 7, radius: 0.26, tags: ["infantry", "sword", "metal", "military", "elite"] });
 
@@ -65,3 +65,7 @@ unit("yabusame", { name: "Yabusame", desc: "Berittener Bogenschütze: trifft aus
 unit("scorpio", { name: "Skorpion", desc: "Römisches Pfeilgeschütz: ein Bolzen trifft mehrere Feinde. Verheerend gegen dichte Haufen, hilflos im Nahkampf.", trainAt: "siegeworks", age: 2, faction: "roman",
   cost: { wood: 110, gold: 75 }, time: 24, hp: 75, attack: 20, type: "pierce", range: 7.5, minRange: 1.5, reload: 3.2, projectile: "arrow", splash: 0.9, armor: { melee: 0, pierce: 4 }, bonus: { infantry: 4 },
   speed: 0.85, los: 9, radius: 0.36, pop: 2, tags: ["siege", "military"] });
+
+unit("shinobi", { name: "Shinobi", desc: "Unsichtbar, bis er zuschlägt. Tötet Dorfbewohner, Schützen und Belagerungsgerät. Kundschafter, Türme und Festungen entdecken ihn.", trainAt: "barracks", age: 2, faction: "japan",
+  cost: { food: 45, gold: 50 }, time: 18, hp: 50, attack: 11, type: "melee", reload: 1.3, armor: { melee: 0, pierce: 1 }, bonus: { siege: 18, archer: 5, villager: 6 }, stealth: true,
+  speed: 1.45, los: 8, radius: 0.22, tags: ["infantry", "military"] });

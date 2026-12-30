@@ -144,6 +144,7 @@ ai((me, cmd) => {
   // Türme dorthin, wo sie zählen: hinter die Tore, an die Anmarschwege, dann auf die Feindseite bedrohter Lager. Nie zwei auf einem Fleck.
   const guardTower = () => { const own = B("tower").concat(B("castle")), c = []; const add = (x, y, w) => { if (!own.some(t => dist(t, { x, y }) < 7)) c.push({ x, y, w }); };
     if (m.fort && m.fort.gates) for (const g of m.fort.gates) { const x = g.x + (g.v ? 0.5 : 1.5), y = g.y + (g.v ? 1.5 : 0.5), l = dist(home, { x, y }) || 1; add(x + (home.x - x) / l * 3, y + (home.y - y) / l * 3, 4 - (front0 ? dist(front0, { x, y }) * 0.08 : 0)); }
+    for (const b of B("bridge")) { const l = dist(b, home) || 1; add(b.x + (home.x - b.x) / l * 4, b.y + (home.y - b.y) / l * 4, 3); }      // Brückenkopf
     m.fronts.forEach((f, i) => add(home.x + (f.x - home.x) * 0.85, home.y + (f.y - home.y) * 0.85, 3.2 - i * 0.7 + Math.min(2, f.w * 0.5)));
     for (const b of me.buildings) if (["mine", "quarry", "lumbercamp", "farmstead"].includes(b.type)) { const f = nearest(m.fronts, b); if (!f) continue; const l = dist(f, b) || 1, k = Math.min(3, l * 0.5); add(b.x + (f.x - b.x) / l * k, b.y + (f.y - b.y) / l * k, 1.6 - l * 0.05 + (m.hit[b.id] || m.scars.some(s => dist(s, b) < 9) ? 2.5 : 0)); }
     for (const p of c.sort((a, b) => b.w - a.w).slice(0, 4)) if (put("tower", p, 0, 4, 0, 2)) { cmd.log("Turm", Math.round(p.x), Math.round(p.y)); return true; } return false; };
@@ -154,7 +155,9 @@ ai((me, cmd) => {
     if (ok(c, true) && (lack || res.wood > c.wood + 250 && res.stone > (c.stone || 0) + 100)) { const kind = lack || "gold"; let best = null;
       for (let i = 0; i < 24; i++) { const a = i * 0.785 + (i >> 3) * 0.26, d = 30 + (i >> 3) * 14, x = home.x + Math.cos(a) * d, y = home.y + Math.sin(a) * d; if (x < 6 || y < 6 || x > me.W - 7 || y > me.H - 7 || !cmd.explored(x, y)) continue; const n = cmd.findNode(kind, x, y, 13); if (!n || danger(n) || tcs.some(t => dist(t, n) < 24) || me.enemies.some(e => e.building && dist(e, n) < 30)) continue;
         const q = dist(n, home) + (cmd.findNode("wood", n.x, n.y, 12) ? 0 : 12) - (front0 ? dist(front0, n) * 0.15 : 0); if (!best || q < best.q) best = { x: n.x, y: n.y, q }; }
-      if (best && put("towncenter", best, 3, 10, 1, 5, true)) { cmd.log("Zweite Siedlung", lack ? "wegen " + lack : "Ausbau", Math.round(best.x), Math.round(best.y)); m.outAt = now + 150; } else m.outAt = now + 40; } }
+      // Der Platz liegt jenseits des Wassers: erst die Brücke, dann die Siedler
+      if (best && !cmd.linked(best.x, best.y)) { m.across = { x: best.x, y: best.y }; m.outAt = now + 60; }
+      else if (best && put("towncenter", best, 3, 10, 1, 5, true)) { cmd.log("Zweite Siedlung", lack ? "wegen " + lack : "Ausbau", Math.round(best.x), Math.round(best.y)); m.outAt = now + 150; } else m.outAt = now + 40; } }
   if (me.age >= 2) {
     // Bauplan des Volkes, Schritt für Schritt: erst wenn ein Gebäude in Arbeit ist, kommt das nächste. Dafür wird Holz zurückgelegt.
     if (done("barracks").length) for (const step of S.build) { const [t, k] = step.split(":"), n = Math.min(+k || 1, Math.max(1, t === "barracks" || t === "archery" ? L.trainers : 9)); if (B(t).length >= n || (m.bad[t] || 0) > now || !cmd.can(t)) continue;
@@ -200,10 +203,16 @@ ai((me, cmd) => {
       const posts = me.buildings.filter(b => b.done && b.shelter === 1 && BARRIER.includes(b.type)); let up = posts.reduce((k, b) => k + b.guests, 0); const cap = threat.length ? 10 : 4;
       if (posts.length && spare > 0 && up < cap) { const gts = me.buildings.filter(b => b.done && (b.type === "gate" || b.type === "palisadegate")), at = threat[0] || front0 && nearest(gts, front0) || front0 || home; for (const p of posts.filter(b => !b.guests).sort((a, b) => dist(a, at) - dist(b, at))) { if (spare <= 0 || up >= cap || !bows.length) break; const u = bows.sort((a, b) => dist(a, p) - dist(b, p)).shift(); if (cmd.shelter([u.id], p.id)) { spare--; up++; } } } }
   }
-  // Brücke: kürzeste Stelle über einen langen Wasserlauf in der Nähe
-  if (L.micro && me.age >= 2 && res.wood > 420 && !threat.length && !upWish && !B("bridge").length && now > (m.bridgeAt || 0)) { m.bridgeAt = now + 90; const T = (x, y) => cmd.terrain(x, y), land = t => t && t !== "water" && t !== "mountain", hx = Math.round(home.x), hy = Math.round(home.y); let best = null;
-    for (let y = hy - 24; y <= hy + 24; y += 2) for (let x = hx - 24; x <= hx + 24; x += 2) for (const v of [false, true]) { const at = (a, b) => v ? T(x + b, y + a) : T(x + a, y + b); if (at(0, 0) !== "water" || !land(at(-1, 0)) || !land(at(-1, 1))) continue; let len = 1; while (len < 9 && at(len, 0) === "water") len++; if (len > 7 || !land(at(len, 0)) || !land(at(len, 1))) continue; let long = true; for (const s of [-1, 1]) for (let k = 2; k < 8; k += 2) { let wet = false; for (let a = -4; a < len + 4; a++) if (at(a, s * k) === "water") { wet = true; break; } if (!wet) long = false; } if (!long || danger({ x, y })) continue; const d = dist({ x, y }, home) + len * 2; if (!best || d < best.d) best = { x, y, v, len, d }; }
-    if (best) { const c = workers(best, 3); if (c.length) { for (let a = -1, n = 0; a < best.len; a += 2, n++) cmd.build("bridge", best.v ? best.x : best.x + a, best.v ? best.y + a : best.y, ids(c), false, n > 0); take({ wood: 30 * Math.ceil((best.len + 1) / 2) }); cmd.log("Brücke", best.x, best.y, best.len); } } }
+  // Brücken mit Zweck: zu Rohstoffen, die daheim fehlen, und als Aufmarschweg zum Gegner. Wer sonst gar nicht hinüberkommt, hat es eilig.
+  if (L.every < 5 && m.n % 6 === 1 && now > (m.bridgeAt || 90) && threat.length < 3 && vill.length > 8 && !sites.some(s => s.type === "bridge")) { m.bridgeAt = now + 15; m.spans = m.spans || [];
+    let p = null, why = ""; if (m.across && res.wood > 200) { p = cmd.planBridge(m.across.x, m.across.y); why = "Siedlung"; if (p) p.goal = m.across; m.across = null; }
+    // Reiche Vorkommen am anderen Ufer: nicht erst, wenn daheim alles leer ist
+    if (!p && L.micro && me.age >= 2 && !m.claim && res.wood > 420) for (const k of ["gold", "stone"]) if (!p) { p = cmd.planBridge(k); why = k; if (p) p.goal = { x: p.tx, y: p.ty, kind: k }; }
+    for (const k of ["gold", "stone"]) if (!p && (k === "gold" || me.age > 1) && !cmd.findNode(k, home.x, home.y, 45)) { p = cmd.planBridge(k); why = k; if (p && p.gain < 25) p = null; }
+    if (!p && (me.age > 1 || mil.length > 5)) { const foe = nearest(me.enemies.filter(e => e.building && e.type === "towncenter"), home) || nearest(me.enemies.filter(e => e.building), home), t = foe || nearest(guesses(me).filter(g => !cmd.explored(g.x, g.y)), home) || { x: me.W / 2, y: me.H / 2 }; p = cmd.planBridge(t.x, t.y); why = foe ? "Aufmarsch" : "Erkundung"; if (p && (p.gain < 9999 ? p.gain < 35 || res.wood < 350 || !L.micro : false)) p = null; }
+    if (p && !danger(p) && m.spans.filter(q => dist(q, p) < 7).length < 2 && m.spans.length < 9) { const c = { wood: (cmd.cost("bridge").wood || 30) * p.parts.length }; if (!ok(c, true)) { if (p.gain === 9999) keep.wood = Math.max(keep.wood, c.wood); } else { const w = workers(p, 3); if (w.length) { let n = 0; for (const q of p.parts) if (cmd.build("bridge", q.x, q.y, ids(w), false, n > 0)) n++; if (n) { take(c); m.spans.push({ x: p.x, y: p.y }); if (p.goal && p.goal.kind) m.claim = p.goal; m.bridgeAt = now + 45; cmd.log("Brücke", why, p.len, "breit"); } } } } }
+  // Am anderen Ufer angekommen: Abbau einrichten
+  if (m.claim && m.n % 5 === 3 && !threat.length && cmd.linked(m.claim.x, m.claim.y)) { const g = m.claim, t = g.kind === "stone" ? "quarry" : "mine"; if (B(t).some(b => dist(b, g) < 9)) { if (!m.claimed) { m.claimed = 1; cmd.log("Abbau jenseits des Wassers", g.kind, Math.round(g.x), Math.round(g.y)); } } else if (!sites.some(s => s.type === t) && !danger(g)) put(t, g, 0, 7, 0, 3, true); }
   // Reparieren, wo keine Gefahr droht
   if (m.n % 6 === 0 && !threat.length) { const b = me.buildings.find(x => x.done && x.hp < 0.75 && !m.hit[x.id] && !near(x, 16) && x.type !== "farm" && !danger(x)); if (b && !vill.some(v => v.job === "build" && v.target === b.id) && res.wood > 60) cmd.work(ids(workers(b, 2)), b.id); }
 
@@ -342,6 +351,8 @@ ai((me, cmd) => {
       if (!go && w && !early && pop >= 8 && w.q > 2 && now > L.firstAttack * 0.8 && now > m.lastAttack + 45) { go = true; cmd.log("Gelegenheit", w.id); } }
     else if (L.micro) go = false;
     if (go && L.micro && !full && (me.weather === "storm" || me.weather === "gale" && done("archery").length) && now - m.lastAttack < 420) go = false;   // bei Gewitter und Sturm wartet ein kluger Feldherr
+    // Kein Weg hinüber und keine Mauer schuld daran: erst die Brücke, dann das Heer
+    if (go && known.length && L.micro) { const t = w && w.t || nearest(known, home); if (t.id && !cmd.reach(rally.x, rally.y, t.id) && !me.enemies.some(e => BARRIER.includes(e.type))) go = false; }
     if (go && !known.length && now < L.firstAttack + 600 + me.W * 2) go = false;      // ohne Kunde vom Feind kein Feldzug; erst nach langer Zeit sucht das Heer selbst
     if (go) { m.state = "attack"; m.grit = cmd.random() < 0.35 ? 99 : 1.6 + cmd.random() * 0.9; m.host = ids(army);   // Mut dieser Welle: ein Drittel ficht den Angriff bis zum Ende aus
       m.relief = null; m.reg = { x: rally.x, y: rally.y, end: now + 50 }; m.regAt = 0; m.launched = pop; m.wave++; m.lastAttack = now; m.foe = w ? w.id : undefined; m.flank = null; m.odds = 0; m.plan = null; m.choose = L.micro && pop >= 9; cmd.log("Angriff", m.wave, "mit", pop);

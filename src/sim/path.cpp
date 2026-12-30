@@ -68,6 +68,30 @@ std::vector<V2> World::route(V2 from, V2 to) const {
   return out;
 }
 
+bool World::linked(int p, int x, int y) {
+  const V2 s{players[p].start.x / ONE, players[p].start.y / ONE}; uint32_t home = 0; for (int r = 0; r < 7 && !home; r++) for (int v = s.y - r; v <= s.y + r && !home; v++) for (int u = s.x - r; u <= s.x + r && !home; u++) home = component(p, u, v);
+  if (home) for (int v = y - 3; v <= y + 3; v++) for (int u = x - 3; u <= x + 3; u++) if (component(p, u, v) == home) return true; return false;
+}
+Id World::farNode(int p, int kind) {
+  Id best = 0; int64_t bd = INT64_MAX; for (size_t i = 0; i < nodes.size(); i++) { auto& n = nodes[i]; if (!n.alive || !explored(p, n.tx, n.ty) || int(n.type) != kind) continue; int64_t l = len2(n.pos - players[p].start); if (l < bd && !linked(p, n.tx, n.ty)) { bd = l; best = NODE | Id(i); } } return best;
+}
+bool World::planBridge(int p, V2 to, Crossing& out) {
+  const V2 h{players[p].start.x / ONE, players[p].start.y / ONE}; const size_t N = size_t(W) * H; static const int X[4] = {1, -1, 0, 0}, Y[4] = {0, 0, 1, -1};
+  auto land = [&](int x, int y) { return inMap(x, y) && explored(p, x, y) && terrain[size_t(idx(x, y))] != WATER && terrain[size_t(idx(x, y))] != MOUNTAIN && (passable(x, y, p) || nodeAt[size_t(idx(x, y))]); };
+  auto flood = [&](V2 s, bool loose) { std::vector<int> d(N, -1), q; for (int r = 0; r < 7 && q.empty(); r++) for (int y = s.y - r; y <= s.y + r && q.empty(); y++) for (int x = s.x - r; x <= s.x + r; x++) if (inMap(x, y) && (loose ? land(x, y) : passable(x, y, p) && explored(p, x, y))) { d[size_t(idx(x, y))] = 0; q.push_back(idx(x, y)); break; }
+    for (size_t i = 0; i < q.size(); i++) { int k = q[i]; for (int e = 0; e < 4; e++) { int a = k % W + X[e], b = k / W + Y[e]; if (inMap(a, b) && d[size_t(idx(a, b))] < 0 && (loose ? land(a, b) : passable(a, b, p) && explored(p, a, b))) { d[size_t(idx(a, b))] = d[size_t(k)] + 1; q.push_back(idx(a, b)); } } } return d; };
+  auto A = flood(h, false), B = flood(to, false); int direct = -1; for (int r = 0; r < 4 && direct < 0; r++) for (int y = to.y - r; y <= to.y + r; y++) for (int x = to.x - r; x <= to.x + r; x++) if (inMap(x, y) && A[size_t(idx(x, y))] >= 0) direct = A[size_t(idx(x, y))];
+  int best = INT_MAX; auto wet = [&](int x, int y) { return inMap(x, y) && explored(p, x, y) && terrain[size_t(idx(x, y))] == WATER && !occ[size_t(idx(x, y))]; };
+  // Erst eine Landung mit freiem Weg zum Ziel suchen, dann eine, bei der noch Wald zu fällen ist, zuletzt irgendein anderes Ufer in der Richtung
+  for (int pass = 0; pass < 3 && best == INT_MAX; pass++) { if (pass == 1) B = flood(to, true);
+  for (int y = 2; y < H - 3; y++) for (int x = 2; x < W - 3; x++) { int a = A[size_t(idx(x, y))]; if (a < 0) continue;
+    for (int e = 0; e < 4; e++) { const int sx = e < 2 ? 0 : 1, sy = e < 2 ? 1 : 0; if (A[size_t(idx(x + sx, y + sy))] < 0 || !wet(x + X[e], y + Y[e]) || !wet(x + X[e] + sx, y + Y[e] + sy)) continue; int L = 1; while (L < 11 && wet(x + X[e] * (L + 1), y + Y[e] * (L + 1)) && wet(x + X[e] * (L + 1) + sx, y + Y[e] * (L + 1) + sy)) L++;
+      int u = x + X[e] * (L + 1), v = y + Y[e] * (L + 1); if (L > 10 || !passable(u, v, p) || !passable(u + sx, v + sy, p) || !explored(p, u, v)) continue; const int b = B[size_t(idx(u, v))]; int cost;
+      if (b >= 0) cost = a + b + L * 5; else if (pass == 2 && direct < 0 && A[size_t(idx(u, v))] < 0) cost = 4000 + a / 2 + int(isqrt64(int64_t(u - to.x) * (u - to.x) + int64_t(v - to.y) * (v - to.y))) + L * 5; else continue;
+      if (cost < best) { best = cost; const bool back = X[e] < 0 || Y[e] < 0; out.vert = e > 1; out.len = L; out.at = back ? V2{x + X[e] * L, y + Y[e] * L} : V2{x + X[e], y + Y[e]}; out.gain = direct < 0 ? 9999 : direct - (a + b); } } } }
+  return best < INT_MAX;
+}
+
 // Marschweg eines Verbandes: wie route(), aber um Gebäude herum und durch eigene Tore
 std::vector<V2> World::marchPath(int p, V2 from, V2 to) const {
   std::vector<V2> out; int a = idx(from.x / ONE, from.y / ONE), b = idx(to.x / ONE, to.y / ONE); auto open = [&](int x, int y) { return inMap(x, y) && passable(x, y, p); }; if (!open(a % W, a / W) || !open(b % W, b / W)) return out;

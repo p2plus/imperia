@@ -96,8 +96,8 @@ struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def =
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
 struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 2; std::string name; int peace = 0; };
 struct Config { uint64_t seed = 1; int size = 96; int climate = 0; bool weather = true; int mission = -1;   // Klima: 0 gemäßigt, 1 nordisch, 2 südlich
-  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland
-constexpr int NMAPS = 6;
+  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland, 6 Stromland (ohne Furt), 7 Schatzinsel
+constexpr int NMAPS = 8;
 
 struct SimTest;   // Zugriff der Komponententests
 struct Brain { virtual ~Brain() = default; virtual void think(struct World& w, int player) = 0; };
@@ -164,6 +164,11 @@ struct World {
   bool healCall(Ent& e);                                     // Heilruf des Helden, false = niemand verletzt
   static bool canHurt(const Def& src, const Def& v) { return !(v.immune >> src.dmg & 1); }
   struct WallPlan { std::vector<V2> walls; struct Gate { V2 pos; bool rot; }; std::vector<Gate> gates; };
+  // Brückenstelle: gerade Querung vom eigenen Ufer aus. gain = gesparter Weg in Kacheln, 9999 = Ziel ist sonst nicht erreichbar
+  struct Crossing { V2 at; bool vert = false; int len = 0, gain = 0; };
+  bool planBridge(int p, V2 target, Crossing& out);         // Ziel als Kachel
+  bool linked(int p, int x, int y);                         // Fußweg vom Startplatz in die Nähe dieser Kachel?
+  Id farNode(int p, int kind);                              // nächstes erkundetes Vorkommen, zu dem noch kein Weg führt
   std::vector<Squad> squads;
   V2 squadSpot(const Squad& s, const Ent& e, int* room = nullptr) const;         // wo dieser Platz gerade auf der Karte liegt
   std::vector<V2> route(V2 from, V2 to) const;   // Anmarschweg über Land in Kacheln, Gebäude zählen nicht als Hindernis

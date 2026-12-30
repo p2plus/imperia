@@ -49,6 +49,76 @@ bool World::sealsOff(int p, int tx, int ty, int w, int h) {
   return true;
 }
 
+bool World::reaches(int p, V2 from, Id b) {
+  const Ent* t = get(b); if (!t) return false; uint32_t my = component(p, from.x / ONE, from.y / ONE); if (!my) return true;
+  for (int y = t->ty - 1; y <= t->ty + t->h; y++) for (int x = t->tx - 1; x <= t->tx + t->w; x++) if (component(p, x, y) == my) return true;
+  return false;
+}
+
+// Ring um das Dorf als kleinster Schnitt: jede freie Kachel kostet ein Mauerstück, Wald, Wasser und Fels sind umsonst.
+bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out) {
+  out = {}; V2 c = players[p].start; for (auto& e : ents) if (e.alive && e.owner == p && e.def == defs->towncenter) { c = e.pos; break; }
+  int cx = c.x / ONE, cy = c.y / ONE, R = rOut + 1, B = 2 * R + 1, x0 = cx - R, y0 = cy - R; size_t N = size_t(B) * B; auto at = [&](int x, int y) { return size_t(y - y0) * B + size_t(x - x0); };
+  enum : uint8_t { SOLID, FREE, FIX, SRC, SINK }; std::vector<uint8_t> kind(N, SOLID);
+  std::vector<const Ent*> own; for (auto& e : ents) if (e.alive && e.building && e.owner == p && !def(e).line && !def(e).gate && !def(e).bridge && len(e.pos - c) < (rOut - 5) * ONE) own.push_back(&e);
+  for (int y = y0; y < y0 + B; y++) for (int x = x0; x < x0 + B; x++) { if (!inMap(x, y)) continue; int i = idx(x, y), d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy); uint8_t& k = kind[at(x, y)]; const Ent* o = get(occ[i]);
+    if (o && (def(*o).line || def(*o).gate) && !def(*o).bridge && o->owner == p) continue; if (!passable(x, y, p) && !(o && o->owner == p)) continue;
+    bool in = d2 <= rIn * rIn; for (auto* b : own) if (x >= b->tx - 2 && y >= b->ty - 2 && x < b->tx + b->w + 2 && y < b->ty + b->h + 2) in = true;
+    k = in ? SRC : d2 >= rOut * rOut || x < 2 || y < 2 || x > W - 3 || y > H - 3 ? SINK : o || terrain[i] == FORD || (nodeAt[i]) ? FIX : FREE; }
+  std::vector<int> q; static const int OX[4] = {1, -1, 0, 0}, OY[4] = {0, 0, 1, -1};
+  const auto base = kind; struct Gate { V2 t; bool rot; int sg, score; };   // t = Mitte, sg = Richtung nach draußen
+  // Tore sind feste Stücke des Rings: innen davor gehört zum Dorf, draußen davor zur Welt, die Mauer schließt von selbst an
+  auto solve = [&](const std::vector<Gate>& gs, int lim, std::vector<V2>& walls) -> int {
+  walls.clear(); kind = base; for (auto& g : gs) { V2 u = g.rot ? V2{0, 1} : V2{1, 0}, n = g.rot ? V2{1, 0} : V2{0, 1}; for (int w = -1; w <= 1; w++) for (int d = -2; d <= 3; d++) { V2 q{g.t.x + u.x * w + n.x * d * g.sg, g.t.y + u.y * w + n.y * d * g.sg}; uint8_t& k = kind[at(q.x, q.y)]; if (d == 0) k = SOLID; else if (k != SOLID) k = d < 0 ? SRC : SINK; } }
+  // Fluss auf geteilten Knoten: 2i = hinein, 2i+1 = hinaus. used = Fluss durch die Kachel, flow = Fluss über die vier Kanten
+  std::vector<std::array<int8_t, 4>> flow(N, {0, 0, 0, 0}); std::vector<int16_t> used(N, 0); std::vector<int> prev(N * 2); int total = 0;
+  auto cap = [&](size_t i) { return kind[i] == FREE ? 1 : 30000; };
+  auto bfs = [&]() -> int { std::fill(prev.begin(), prev.end(), -1); q.clear(); for (size_t i = 0; i < N; i++) if (kind[i] == SRC) { prev[i * 2 + 1] = -2; q.push_back(int(i * 2 + 1)); }
+    for (size_t h = 0; h < q.size(); h++) { int n = q[h]; size_t i = size_t(n) / 2; int x = int(i) % B, y = int(i) / B; auto go = [&](int m) { if (prev[size_t(m)] == -1) { prev[size_t(m)] = n; q.push_back(m); } };
+      if (n & 1) { for (int d = 0; d < 4; d++) { int a = x + OX[d], b = y + OY[d]; if (a < 0 || b < 0 || a >= B || b >= B) continue; size_t j = size_t(b) * B + size_t(a); if (kind[j] == SOLID || kind[j] == SRC) continue; if (kind[j] == SINK) { prev[j * 2] = n; return int(j * 2); } go(int(j * 2)); } if (used[i] > 0) go(int(i * 2)); }
+      else { if (used[i] < cap(i)) go(int(i * 2 + 1)); for (int d = 0; d < 4; d++) { int a = x + OX[d], b = y + OY[d]; if (a < 0 || b < 0 || a >= B || b >= B) continue; size_t j = size_t(b) * B + size_t(a); if (flow[j][size_t(d ^ 1)] > 0) go(int(j * 2 + 1)); } } }
+    return -1; };
+  for (int end; (end = bfs()) >= 0;) { if (++total > lim) return -1;
+    for (int n = end; prev[size_t(n)] >= 0; n = prev[size_t(n)]) { int m = prev[size_t(n)]; size_t i = size_t(m) / 2, j = size_t(n) / 2; if (i == j) { used[i] = int16_t(used[i] + ((m & 1) ? -1 : 1)); continue; } int dx = int(j % size_t(B)) - int(i % size_t(B)), dy = int(j / size_t(B)) - int(i / size_t(B)); size_t d = dx == 1 ? 0 : dx == -1 ? 1 : dy == 1 ? 2 : 3; if (m & 1) flow[i][d]++; else flow[j][d ^ 1]--; } }
+  if (!total) return 0;
+  // Schnitt nächst der Quelle liegt eng am Dorf; hier der nächst der Senke: mehr Platz innen
+  std::vector<uint8_t> back(N * 2, 0); q.clear(); for (size_t i = 0; i < N; i++) if (kind[i] == SINK) { back[i * 2] = 1; q.push_back(int(i * 2)); }
+  for (size_t h = 0; h < q.size(); h++) { int n = q[h]; size_t i = size_t(n) / 2; int x = int(i) % B, y = int(i) / B; auto go = [&](size_t m) { if (!back[m]) { back[m] = 1; q.push_back(int(m)); } };
+    if (n & 1) { if (used[i] < cap(i)) go(i * 2); for (int d = 0; d < 4; d++) { int a = x + OX[d], b = y + OY[d]; if (a < 0 || b < 0 || a >= B || b >= B) continue; size_t j = size_t(b) * B + size_t(a); if (kind[j] != SOLID && kind[j] != SINK && flow[i][size_t(d)] > 0) go(j * 2); } }
+    else { if (kind[i] != SINK && used[i] > 0) go(i * 2 + 1); for (int d = 0; d < 4; d++) { int a = x + OX[d], b = y + OY[d]; if (a < 0 || b < 0 || a >= B || b >= B) continue; size_t j = size_t(b) * B + size_t(a); if (kind[j] != SOLID && kind[j] != SINK) go(j * 2 + 1); } } }
+  for (size_t i = 0; i < N; i++) if (kind[i] == FREE && back[i * 2 + 1] && !back[i * 2]) { V2 t{x0 + int(i % size_t(B)), y0 + int(i / size_t(B))}; walls.push_back(t); }
+  return int(walls.size()); };
+  if (nGates <= 0) return solve({}, maxLen, out.walls) >= 0;
+  // Wohin führt ein Tor? Weglänge zur Kartenmitte, gemessen von dort aus
+  uint32_t my = 0; for (int r = 2; r < 7 && !my; r++) for (int y = cy - r; y <= cy + r && !my; y++) for (int x = cx - r; x <= cx + r; x++) if ((my = component(p, x, y))) break;
+  auto spread = [&](std::vector<int>& away, auto open) { away.assign(size_t(W) * H, -1); q.clear(); for (int r = 0; r < W / 2 && q.empty(); r++) for (int y = H / 2 - r; y <= H / 2 + r && q.empty(); y++) for (int x = W / 2 - r; x <= W / 2 + r; x++) if (inMap(x, y) && component(p, x, y) == my && open(x, y)) { away[size_t(idx(x, y))] = 0; q.push_back(idx(x, y)); break; }
+    for (size_t h = 0; h < q.size(); h++) { int k = q[h]; for (int d = 0; d < 4; d++) { int a = k % W + OX[d], b = k / W + OY[d]; if (inMap(a, b) && away[size_t(idx(a, b))] < 0 && passable(a, b, p) && open(a, b)) { away[size_t(idx(a, b))] = away[size_t(k)] + 1; q.push_back(idx(a, b)); } } } };
+  std::vector<int> away, after; spread(away, [](int, int) { return true; });
+  int gd = defs->find("palisadegate"); if (gd < 0) return false; std::vector<Gate> cs;
+  for (int y = cy - rOut + 4; y <= cy + rOut - 4; y++) for (int x = cx - rOut + 4; x <= cx + rOut - 4; x++) for (bool rot : {false, true}) { int dx = x - cx, dy = y - cy, r2 = dx * dx + dy * dy; if (r2 < (rIn + 2) * (rIn + 2) || r2 > (rOut - 4) * (rOut - 4) || std::abs(rot ? dx : dy) * 10 < std::abs(rot ? dy : dx) * 7) continue;
+    int sg = (rot ? dx : dy) > 0 ? 1 : -1; V2 u = rot ? V2{0, 1} : V2{1, 0}, n = rot ? V2{1, 0} : V2{0, 1}; bool ok = true;
+    for (int w = -1; w <= 1 && ok; w++) for (int d = -2; d <= 3 && ok; d++) { V2 t{x + u.x * w + n.x * d * sg, y + u.y * w + n.y * d * sg}; ok = inMap(t.x, t.y) && t.x > 2 && t.y > 2 && t.x < W - 3 && t.y < H - 3 && away[size_t(idx(t.x, t.y))] >= 0 && base[at(t.x, t.y)] != SOLID && (d != 0 || base[at(t.x, t.y)] == FREE) && (d <= 0 || base[at(t.x, t.y)] != SRC); }
+    if (!ok || !canPlace(p, gd, x - u.x, y - u.y, rot)) continue;
+    int room = 0; V2 f{x + n.x * 6 * sg, y + n.y * 6 * sg}; for (int b = f.y - 4; b <= f.y + 4; b++) for (int a = f.x - 4; a <= f.x + 4; a++) room += inMap(a, b) && away[size_t(idx(a, b))] >= 0; if (room < 45) continue;   // draußen freies Feld, keine Waldschneise
+    cs.push_back({{x, y}, rot, sg, away[size_t(idx(x + n.x * 3 * sg, y + n.y * 3 * sg))] - room / 3}); }
+  std::stable_sort(cs.begin(), cs.end(), [](const Gate& a, const Gate& b) { return a.score < b.score; });
+  auto far = [](V2 a, V2 b) { return std::abs(a.x - b.x) + std::abs(a.y - b.y); }; std::vector<Gate> gs; std::vector<V2> walls;
+  for (int round = 0; round < nGates; round++) { std::vector<V2> tried; const Gate* pick = nullptr; int best = INT_MAX; std::vector<V2> bw; int lead = INT_MAX;
+    for (auto& g : cs) { if (tried.size() >= 10) break; bool skip = false; for (auto& o : gs) skip |= far(o.t, g.t) < 18; for (auto t : tried) skip |= far(t, g.t) < 4; if (skip) continue; tried.push_back(g.t); if (lead == INT_MAX) lead = g.score;
+      auto with = gs; with.push_back(g); int n = solve(with, maxLen, walls); if (n < 0) continue; int cost = n * 2 + (round ? 0 : (g.score - lead) * 2); if (cost >= best) continue;
+      std::vector<uint8_t> shut(size_t(W) * H, 0); for (auto t : walls) shut[size_t(idx(t.x, t.y))] = 1; for (auto& o : with) for (int w = -1; w <= 1; w++) shut[size_t(idx(o.t.x + (o.rot ? 0 : w), o.t.y + (o.rot ? w : 0)))] = 1; spread(after, [&](int x, int y) { return !shut[size_t(idx(x, y))]; });
+      bool ok = true; for (auto& o : with) ok &= after[size_t(idx(o.t.x + (o.rot ? 3 * o.sg : 0), o.t.y + (o.rot ? 0 : 3 * o.sg)))] >= 0 && after[size_t(idx(o.t.x - (o.rot ? o.sg : 0), o.t.y - (o.rot ? 0 : o.sg)))] < 0; if (!ok) continue;
+      std::vector<uint8_t> in(size_t(W) * H, 0); q.clear(); for (int r = 2; r < 7 && q.empty(); r++) for (int y = cy - r; y <= cy + r && q.empty(); y++) for (int x = cx - r; x <= cx + r; x++) if (component(p, x, y) == my && my) { in[size_t(idx(x, y))] = 1; q.push_back(idx(x, y)); break; }   // vom Dorfzentrum aus muss jedes Tor erreichbar sein
+      for (size_t h = 0; h < q.size(); h++) { int k = q[h]; for (int d = 0; d < 4; d++) { int a = k % W + OX[d], b = k / W + OY[d]; if (inMap(a, b) && !in[size_t(idx(a, b))] && passable(a, b, p) && !shut[size_t(idx(a, b))]) { in[size_t(idx(a, b))] = 1; q.push_back(idx(a, b)); } } }
+      { int all = 0, got = 0; for (int i = 0; i < W * H; i++) if (comp[size_t(p)][size_t(i)] == my) { all++; got += after[size_t(i)] >= 0 || in[size_t(i)] || shut[size_t(i)]; } if (all - got > 150) continue; }   // der Ring darf niemandem den einzigen Weg abschneiden
+      for (auto& o : with) ok &= in[size_t(idx(o.t.x - (o.rot ? o.sg : 0), o.t.y - (o.rot ? 0 : o.sg)))] != 0; if (!ok) continue;
+      best = cost; pick = &g; bw = walls; }
+    if (!pick) break; gs.push_back(*pick); out.walls = bw; }
+  if (gs.empty()) return false; for (auto& g : gs) out.gates.push_back({{g.t.x - (g.rot ? 0 : 1), g.t.y - (g.rot ? 1 : 0)}, g.rot});
+  V2 o = gs[0].t; std::stable_sort(out.walls.begin(), out.walls.end(), [&](V2 a, V2 b) { return len2(a - o) < len2(b - o); });
+  return true;
+}
+
 void World::requestPath(Ent& e, Id target, V2 goal, int range) {
   e.pathTarget = target; e.pathGoal = goal; e.pathRange = range;
   if (!e.wantPath) { e.wantPath = true; pathQueue.push_back(e.id); }
@@ -86,7 +156,7 @@ void World::findPath(Ent& e) {
   }
   // Angreifer vor einem abgeriegelten Lager: der Weg darf durch bekannte Feindbauten führen (teuer) und endet am ersten Hindernis
   const bool breach = !reach && !e.orders.empty() && (e.orders[0].type == Ord::AttackMove || e.orders[0].type == Ord::Attack);
-  auto foeWall = [&](int x, int y) { if (!breach || !inMap(x, y) || passable(x, y, P)) return false; const Ent* o = get(occ[size_t(idx(x, y))]); return o && o->building && hostile(P, o->owner) && (o->seenBy >> P & 1) && !def(*o).bridge; };
+  auto foeWall = [&](int x, int y) { if (!breach || !inMap(x, y) || passable(x, y, P)) return false; const Ent* o = get(occ[size_t(idx(x, y))]); return o && o->building && hostile(P, o->owner) && (o->seenBy >> P & 1) && !def(*o).bridge && canHurt(def(e), def(*o)); };
   size_t N = size_t(W) * H;
   if (S.g.size() < N) { S.g.assign(N, 0); S.from.assign(N, 0); S.mark.assign(N, 0); S.closed.assign(N, 0); S.stamp = 0; }
   if (++S.stamp == 0) { std::fill(S.mark.begin(), S.mark.end(), 0); std::fill(S.closed.begin(), S.closed.end(), 0); S.stamp = 1; }

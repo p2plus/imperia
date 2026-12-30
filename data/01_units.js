@@ -24,6 +24,9 @@ unit("cavalry", { name: "Reiter", desc: "Schnell. Stark gegen Bogenschützen und
   cost: { food: 75, gold: 40 }, time: 20, hp: 115, attack: 10, type: "melee", reload: 1.7, armor: { melee: 1, pierce: 2 }, bonus: { archer: 4, siege: 12, villager: 3 },
   speed: 1.95, los: 9, radius: 0.34, tags: ["cavalry", "military"] });
 
+unit("scout", { name: "Kundschafter", desc: "Leichter Reiter mit weitem Blick. Erkundet auf Befehl selbstständig die Karte. Für den Kampf zu schwach.", trainAt: "towncenter", age: 1,
+  cost: { food: 60 }, time: 14, hp: 60, attack: 3, type: "melee", reload: 1.8, armor: { melee: 0, pierce: 2 }, speed: 2.15, los: 11, radius: 0.32, tags: ["cavalry", "scout"] });
+
 unit("ram", { name: "Ramme", desc: "Zerstört Gebäude. Nahezu immun gegen Pfeile.", trainAt: "siegeworks", age: 2,
   cost: { wood: 160, gold: 60 }, time: 28, hp: 190, attack: 4, type: "siege", reload: 2.6, armor: { melee: -2, pierce: 60 }, bonus: { building: 72 },
   speed: 0.75, los: 6, radius: 0.42, pop: 2, prefer: "building", tags: ["siege", "military"] });

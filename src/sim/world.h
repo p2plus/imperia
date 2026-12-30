@@ -23,7 +23,7 @@ struct Node {
   int16_t tx = 0, ty = 0; V2 pos, dest, dir{0, ONE}; int amount = 0, maxAmount = 0, hp = 0; int timer = 0; int gatherers = 0;
 };
 
-enum class Ord : uint8_t { None, Move, AttackMove, Attack, Gather, Build, Deposit, Shelter };
+enum class Ord : uint8_t { None, Move, AttackMove, Attack, Gather, Build, Deposit, Shelter, Explore };
 struct Order { Ord type = Ord::None; Id target = 0; V2 pos; int16_t def = -1; };
 
 enum class Act : uint8_t { Idle, Walk, Attack, Chop, Mine, Farm, Pick, Hammer, Hunt };              // nur Darstellung
@@ -49,6 +49,7 @@ struct Ent {
   std::vector<QItem> queue; Order rally; int food = 0; Id farmer = 0; int gateOpen = 0; uint8_t served = 0;   // served: Bit 0 benötigtes Gebäude in der Nähe, Bit 1 Ertragsgebäude in der Nähe
   Id inside = 0; int guests = 0;   // Einheit: Gebäude, in dem sie Schutz sucht; Gebäude: Zahl der Schutzsuchenden
   int pace = 0;   // Marschtempo in Formation, 0 = eigenes
+  int16_t stance = 0;   // Volksformation: Technologie + 1, 0 = keine
  
   int cx() const { return pos.x / ONE; } int cy() const { return pos.y / ONE; }
 };
@@ -76,7 +77,7 @@ struct Player {
   int have(int r) const { return res[r] / 1000; }
 };
 
-enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat, Arm, Disarm, Shelter, Release };   // Move/AttackMove: def = Formation (-1 frei, 0 Block, 1 Linie, 2 Kolonne, 3 Keil, 4 locker), Arm/Disarm: Dorfbewohner <-> Miliz
+enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat, Arm, Disarm, Shelter, Release, Explore };   // Move/AttackMove: def = Formation (-1 frei, 0 Block, 1 Linie, 2 Kolonne, 3 Keil, 4 locker, 5 Volksformation), Arm/Disarm: Dorfbewohner <-> Miliz
      // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
@@ -140,6 +141,12 @@ struct World {
   bool supported(int p, int need, int tx, int ty, int w, int h, int range, bool done) const;   // steht ein Gebäude dieser Art nah genug?
   bool bridgeAnchored(int def, int tx, int ty, bool rot) const;   // Brückenteil schließt an Land oder an ein anderes Brückenteil an
   std::string lockReason(int p, int def) const;   // warum (noch) nicht verfügbar
+  const Form* form(const Ent& e) const { return e.stance > 0 ? &defs->techs[size_t(e.stance - 1)].form : nullptr; }
+  int formTech(int p) const;                                 // erforschte Volksformation oder -1
+  static bool canHurt(const Def& src, const Def& v) { return !(v.immune >> src.dmg & 1); }
+  struct WallPlan { std::vector<V2> walls; struct Gate { V2 pos; bool rot; }; std::vector<Gate> gates; };
+  bool planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out);   // kürzester geschlossener Ring um das Dorf, nutzt Wald, Wasser und Fels; Tore nur an Wege nach draußen
+  bool reaches(int p, V2 from, Id building);                 // kommt man heran, ohne etwas einzureißen?
   bool sealsOff(int p, int tx, int ty, int w, int h);        // trennt ein Bau hier ein größeres Gebiet ab? (ganze Karte)
   bool keepsOpen(int def, int tx, int ty, bool rot) const;   // lässt der Bau alle Wege ringsum offen?
   int countDone(int p, int def) const;

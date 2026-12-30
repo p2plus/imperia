@@ -52,7 +52,7 @@ struct Def {                        // Einheit oder Gebäude
   bool preferBuildings = false;
   // Gebäude
   int w = 1, h = 1; uint8_t drop = 0; int food = 0;
-  bool walkable = false, gate = false, line = false, market = false, bridge = false; double heal = 0, healRange = 0; int shelter = 0;   // shelter: so viele Dorfbewohner finden im Gebäude Schutz
+  bool walkable = false, gate = false, line = false, market = false, bridge = false; double heal = 0, healRange = 0; int shelter = 0; uint32_t guard = 0; uint8_t immune = 0;   // guard: statt Dorfbewohnern beziehen Einheiten mit diesem Merkmal Posten und schießen selbst; immune: Bit je Schadensart, die nichts ausrichtet; shelter: so viele Dorfbewohner finden im Gebäude Schutz
     // heal: LP je Sekunde im Umkreis (Kacheln)
   std::string needsId, boostId, techId, armsId; int needs = -1, boost = -1, tech = -1, arms = -1, needsRange = 8; double boostRate = 1;   // needs: braucht dieses Gebäude in der Nähe; boost: Ertrag steigt neben diesem Gebäude; tech: erst nach dieser Technologie; arms: wird durch Bewaffnen/Entlassen zu dieser Einheit
 };
@@ -60,7 +60,11 @@ struct Def {                        // Einheit oder Gebäude
 enum class StatId : uint8_t { Hp, Attack, Range, Reload, ArmorM, ArmorP, Speed, Los, Carry, Build, Train, Regen, Gather0, Plunder = Gather0 + NGATHER };
 struct Effect { StatId stat; std::string sel; double mul = 1, add = 0; };
 
+// Volksformation, wird von einer Technologie freigeschaltet. Werte in Prozent.
+struct Form { bool on = false; std::string name, desc; uint32_t tags = 0; int shape = 0, melee = 100, pierce = 100, speed = 100, reload = 100, attack = 100; };   // shape: 0 dicht, 1 breite Reihen, 2 Flügel nach vorn; melee/pierce: erlittener Schaden
+
 struct Tech {
+  Form form;
   std::string id, name, desc, icon, atId;
   int at = -1, age = 1, ageUp = 0, faction = -1, time = 0;
   Cost cost; std::vector<std::string> requiresId; std::vector<int> require;

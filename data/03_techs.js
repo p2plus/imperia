@@ -64,8 +64,14 @@ for (const [f, u, name, desc, armor] of ELITE) tech(u + "2", { name, desc, at: "
   effects: [{ stat: "hp", sel: u, add: 25 }, { stat: "attack", sel: u, add: armor ? 2 : 3 }, { stat: "armorMelee", sel: u, add: armor }, { stat: "armorPierce", sel: u, add: armor }] });
 
 // ---- Technologien der Völker ----
-tech("testudo", { name: "Testudo", desc: "Schildkrötenformation: Infanterie +4 Rüstung gegen Fernkampf.", at: "barracks", age: 3, faction: "roman", icon: "icon_testudo", cost: { food: 300, gold: 220 }, time: 45,
-  effects: [{ stat: "armorPierce", sel: "infantry", add: 4 }] });
+// formation schaltet eine Volksformation frei. melee/pierce = Anteil des erlittenen Schadens, reload > 1 = langsamere Schläge.
+tech("testudo", { name: "Testudo", desc: "Schaltet die Schildkröte frei: ab fünf Mann Infanterie prallen drei Viertel des Pfeilschadens ab, dafür langsam. Infanterie dauerhaft +1 Rüstung gegen Fernkampf.", at: "barracks", age: 3, faction: "roman", icon: "icon_testudo", cost: { food: 300, gold: 220 }, time: 45,
+  formation: { name: "Testudo", desc: "Schild an Schild, auch über den Köpfen.", who: ["infantry"], shape: "block", melee: 0.9, pierce: 0.25, speed: 0.65, reload: 1.2 },
+  effects: [{ stat: "armorPierce", sel: "infantry", add: 1 }] });
+tech("shieldwall", { name: "Schildwall", desc: "Schaltet den Schildwall frei: ab fünf Mann Infanterie ein Drittel weniger Schaden im Nahkampf und gegen Pfeile, dafür langsam.", at: "barracks", age: 3, faction: "viking", icon: "icon_shieldwall", cost: { food: 280, gold: 200 }, time: 45,
+  formation: { name: "Schildwall", desc: "Überlappende Rundschilde in breiter Reihe.", who: ["infantry"], shape: "line", melee: 0.67, pierce: 0.65, speed: 0.65, reload: 1.1 }, effects: [] });
+tech("cranewing", { name: "Kranichflügel", desc: "Schaltet Kakuyoku frei: Die Flügel ziehen vor und umfassen den Feind. Ab fünf Mann Infanterie oder Reitern 20 % mehr Angriff, aber 10 % mehr Schaden im Nahkampf.", at: "barracks", age: 3, faction: "japan", icon: "icon_cranewing", cost: { food: 280, gold: 200 }, time: 45,
+  formation: { name: "Kranichflügel", desc: "Kakuyoku no jin: Mitte zurück, Flügel vor.", who: ["infantry", "cavalry"], shape: "wings", melee: 1.1, attack: 1.2 }, effects: [] });
 tech("plunder", { name: "Plünderei", desc: "Zerstörte feindliche Gebäude bringen Gold (30 % ihres Werts, mindestens 25).", at: "barracks", age: 2, faction: "viking", icon: "icon_plunder", cost: { food: 180, gold: 60 }, time: 35,
   effects: [{ stat: "plunder", sel: "player", add: 30 }] });
 tech("bushido", { name: "Bushido", desc: "Infanterie und Reiter greifen 18 % schneller an.", at: "barracks", age: 3, faction: "japan", icon: "icon_bushido", cost: { food: 300, gold: 220 }, time: 45,

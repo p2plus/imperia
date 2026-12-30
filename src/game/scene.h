@@ -23,6 +23,6 @@ private:
   const sim::World* w = nullptr; Renderer* r = nullptr; int me = 0; float time = 0, alphaNow = 0; std::vector<Vis> vis; std::vector<V2f> deerPrev; std::vector<std::vector<int>> cells; int cellW = 0; size_t nodeCount = 0; std::vector<std::vector<int>> models;
   std::vector<Corpse> corpses; std::vector<Debris> debris; std::vector<Fall> falls; std::vector<Ruin> ruins; std::vector<Mark> marks; std::mt19937 gen{7}; float last[64] = {}; float flashT = 0; std::vector<int> deer; std::vector<uint8_t> cover; std::vector<float> fade;   // Bäume vor Einheiten werden durchscheinend
  
-  int mTree[4], mBerry, mGold, mStone, mDeer, mDeerDead, mRock[2], mGrass[2], mFlower, mReed, mMount[2], mArrow, mBoulder, mScaffold, mRubble, mRally;
+  int mTree[4], mBerry, mGold, mStone, mDeer, mDeerDead, mRock[2], mGrass[2], mFlower, mReed, mMount[2], mArrow, mBoulder, mAxe, mBush, mFern, mLog, mPebbles, mFlowerB, mScaffold, mRubble, mRally;
 };
 }

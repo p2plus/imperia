@@ -52,3 +52,16 @@ unit("berserker", { name: "Berserker", desc: "Wikingische Elite: schnell, brutal
 unit("samurai", { name: "Samurai", desc: "Japanische Elite: rasend schnelle Schwerthiebe, stark gegen andere Eliten.", trainAt: "barracks", age: 2, faction: "japan", trainAlso: "castle",
   cost: { food: 60, gold: 45 }, time: 17, hp: 75, attack: 8, type: "melee", reload: 1.0, armor: { melee: 1, pierce: 2 }, bonus: { elite: 3, building: 2 },
   speed: 1.25, los: 7, radius: 0.24, tags: ["infantry", "sword", "metal", "military", "elite"] });
+
+// ---- Eigene Truppen statt der gemeinsamen: jedes Volk kämpft anders ----
+unit("axethrower", { name: "Axtwerfer", desc: "Wikinger werfen Äxte statt Pfeile: kurze Reichweite, harte Treffer, kostet kein Gold und hält auch im Nahkampf stand.", trainAt: "archery", age: 2, faction: "viking",
+  cost: { food: 45, wood: 35 }, time: 14, hp: 58, attack: 8, type: "melee", range: 3.5, reload: 1.8, projectile: "arrow", armor: { melee: 1, pierce: 1 }, bonus: { spear: 2 },
+  speed: 1.3, los: 7, radius: 0.24, tags: ["archer", "thrower", "military"] });
+
+unit("yabusame", { name: "Yabusame", desc: "Berittener Bogenschütze: trifft aus dem Galopp und weicht jedem Nahkampf aus. Schwach gegen Speere und Schützen.", trainAt: "stable", age: 2, faction: "japan",
+  cost: { food: 80, gold: 55 }, time: 20, hp: 90, attack: 7, type: "pierce", range: 4.25, reload: 1.8, projectile: "arrow", armor: { melee: 1, pierce: 2 }, bonus: { siege: 8, villager: 3 },
+  speed: 1.85, los: 9, radius: 0.34, tags: ["cavalry", "metal", "military"] });
+
+unit("scorpio", { name: "Skorpion", desc: "Römisches Pfeilgeschütz: ein Bolzen trifft mehrere Feinde. Verheerend gegen dichte Haufen, hilflos im Nahkampf.", trainAt: "siegeworks", age: 2, faction: "roman",
+  cost: { wood: 110, gold: 75 }, time: 24, hp: 75, attack: 20, type: "pierce", range: 7.5, minRange: 1.5, reload: 3.2, projectile: "arrow", splash: 0.9, armor: { melee: 0, pierce: 4 }, bonus: { infantry: 4 },
+  speed: 0.85, los: 9, radius: 0.36, pop: 2, tags: ["siege", "military"] });

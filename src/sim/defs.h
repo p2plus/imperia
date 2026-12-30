@@ -77,6 +77,8 @@ struct Tech {
 struct Faction {
   std::string id, name, adjective, motto, desc, uniqueId, uniqueTechId; int music = 0;
   std::vector<std::string> leaders; std::vector<Effect> effects;
+  std::vector<std::string> lacksId, strong, weak;     // was dieses Volk nicht kennt; Stärken und Schwächen für die Anzeige
+  std::vector<uint8_t> noDef, noTech; std::vector<std::pair<std::string, double>> costMul; int loot = 0;   // Preisfaktoren; loot: Beute in Prozent des Werts besiegter Einheiten
 };
 
 struct WeatherDef { std::string id, name, desc, look; int speed = 1000, farm = 1000; double range = 0; int los = 0; int minTime = 40 * TPS, maxTime = 90 * TPS; int chance[3] = {0, 0, 0}; bool fire = true; int windMin = 0, windMax = 250, bolts = 0; };   // fire: Brandpfeile möglich; wind: Stärke in Promille; bolts: mittlerer Abstand der Blitzeinschläge in Schritten, 0 = keine
@@ -93,6 +95,8 @@ struct Defs {
   uint32_t tag(const std::string& t);                 // legt an
   uint32_t tagBit(const std::string& t) const;        // 0, wenn unbekannt
   bool matches(const Def& d, const std::string& sel) const;
+  bool has(int fac, int def) const; bool hasTech(int fac, int tech) const;   // kennt das Volk Einheit, Gebäude, Technologie?
+  Cost costFor(int fac, int def) const;               // Preis mit den Aufschlägen und Nachlässen des Volkes
   std::string link();                                 // Verweise auflösen, prüfen; Rückgabe = Fehlertext ("" = ok)
   uint64_t signature() const;                         // für Spielstände: ändert sich, wenn Mods Reihenfolge oder Werte ändern
   // häufig benutzte

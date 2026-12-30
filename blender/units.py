@@ -1381,6 +1381,44 @@ def dressed(fn, extra):
     return make
 
 
+def axethrower(name):
+    """Axtwerfer: Pelzkragen, offener Helm, Wurfaxt in der Hand, zwei weitere am Rücken"""
+    m = Model(name); L = looks("viking"); O = V(0, 0, 0); b = m.part("body", pivot=(0, 0, .36)); L.upper, L.fore = SKIN_A, LEATHER
+    legs(m, L, bulk=1.04); torso(b, L, bulk=1.05); al, hl = arm(m, "arm_l", L, sx=.146, bulk=1.1); ar, hr = arm(m, "arm_r", L, sx=.146, bulk=1.1)
+    head(b, L, hair=BLOND, beard=BLOND, hairstyle="long"); helmet_viking(b, O, mat=IRON, trim=BRONZE); fur_collar(b, O, mat=BEAR_L)
+    loft(b, [((0, -.002, .38), .098, .076), ((0, -.004, .46), .110, .080), ((0, -.002, .52), .122, .076)], TEAM, seg=8, cap0=False)
+    b.box((.05, .02, .30), (.035, -.082, .46), LEATHER, r=rot(y=38)); axe(ar, hr, d=(-1, -.35), length=.27, head=.115, haft=WOOD_LIGHT)
+    round_shield(al, hl + V(.045, -.03, .05), .105, boss=IRON)
+    for s in (1, -1):          # Wurfäxte über Kreuz auf dem Rücken
+        b.tube([(.11 * s, .125, .34), (-.10 * s, .135, .64)], .013, WOOD_LIGHT, seg=6); b.box((.10, .018, .075), (-.115 * s, .137, .63), STEEL, bevel=.006, r=rot(y=-20 * s))
+    return m.finish()
+
+
+def yabusame(name):
+    """reitender Bogenschütze: breiter Hut, langer Bogen, Köcher, Rückenbanner"""
+    m = Model(name); b, coat, mane = horse(m, "japan"); tack(b, "japan", HORSES["japan"]["sc"]); o = V(0, .022, .225); L = looks("japan"); L.upper, L.fore = TEAM, LINEN
+    rider_legs(b, "japan", o); torso(b, L, o=o, skirt=False, belt=False, core=False); al, hl = arm(m, "arm_l", L, o=o, sx=.145); ar, hr = arm(m, "arm_r", L, o=o, sx=.145)
+    head(b, L, o=o, hair=BLACK_HAIR); jingasa(b, o, mat=LACQUER_RED); do_armor(b, o, plate=LACQUER, lace=TEAM, hem=.33); sode(al, "arm_l", o, sx=.145)
+    bow(al, hl, upper=.42, lower=.22, depth=.11, mat=LACQUER_RED, wrap=LINEN, rad=.018); quiver(b, V(-.05, .10, .36) + o, V(.10, .14, .68) + o, mat=LACQUER, fletch=SASH); sashimono(b, o, y=.11, top=1.08, w=.13, h=.30)
+    d = V(0, -1, -.35).normalized(); ar.tube([hr - d * .06, hr + d * .2], .0065, WOOD_LIGHT, seg=4)
+    return m.finish()
+
+
+def scorpio(name):
+    """Pfeilgeschütz: Lafette auf zwei Rädern, bronzene Torsionsrahmen, gespannte Sehne, langer Bolzen"""
+    m = Model(name); b = m.part("body")
+    b.box((.09, .74, .07), (0, .02, .42), WOOD, bevel=.012); b.box((.05, .60, .02), (0, -.02, .465), WOOD_DARK)
+    for s in (1, -1):
+        beam(b, (.05 * s, .02, .40), (.17 * s, -.12, .10), .05, WOOD_DARK); beam(b, (.03 * s, .30, .40), (.05 * s, .50, .04), .045, WOOD_DARK)
+        b.box((.10, .09, .22), (.13 * s, -.26, .46), WOOD, bevel=.01); b.cyl(.040, .040, .28, (.13 * s, -.26, .46), ROPE, seg=8); b.cyl(.052, .052, .03, (.13 * s, -.26, .60), BRONZE, seg=8); b.cyl(.052, .052, .03, (.13 * s, -.26, .32), BRONZE, seg=8)
+        b.tube([(.15 * s, -.26, .47), (.30 * s, -.19, .47), (.42 * s, -.06, .47)], [.022, .018, .011], WOOD_LIGHT, seg=6); b.tube([(.42 * s, -.06, .47), (0, .22, .485)], .006, ROPE, seg=4)
+        b.box((.02, .17, .13), (.205 * s, -.31, .46), TEAM_PLAIN, bevel=.006); b.ball(.024, (.220 * s, -.31, .46), BRONZE, seg=6, rings=4, squash=(.5, 1, 1))
+    b.box((.38, .035, .05), (0, -.26, .585), BRONZE, bevel=.008); b.box((.38, .035, .05), (0, -.26, .335), BRONZE, bevel=.008); b.tube([(-.10, .36, .41), (.10, .36, .41)], .022, WOOD_DARK, seg=6)
+    banner(b, .06, .33, .42, .92, w=.12, h=.17); axle(m, "wheel_f", -.04, .135, .24, "roman")
+    t = m.part("ram", pivot=(0, 0, .49)); t.tube([(0, .20, .49), (0, -.42, .49)], .014, WOOD_LIGHT, seg=5); t.cyl(.026, .002, .11, (0, -.47, .49), STEEL, seg=4, r=rot(x=90), smooth=False); t.box((.09, .10, .006), (0, .16, .49), LINEN)
+    return m.finish()
+
+
 PURPLE = Mat("Purple", "#5b2458", CLOTH)
 WHITE = Mat("HeroWhite", "#f0ece2", CLOTH)
 NIGHT = Mat("Night", "#1c1d2b", CLOTH)
@@ -1522,6 +1560,6 @@ ROLES = {"villager": villager, "militia": villager, "spearman": spearman, "sword
          "cavalry": cavalry, "scout": scout, "catapult": catapult, "ram": ram_unit}
 
 JOBS = {f"{f}_{role}": fn for f in FACTIONS for role, fn in ROLES.items()}
-JOBS.update({"roman_legionary": legionary, "viking_berserker": berserker, "japan_samurai": samurai})
+JOBS.update({"roman_legionary": legionary, "viking_berserker": berserker, "japan_samurai": samurai, "viking_axethrower": axethrower, "japan_yabusame": yabusame, "roman_scorpio": scorpio})
 JOBS.update({k: dressed(fn, extra) for k, (fn, extra) in HEROES.items()})
-assert len(JOBS) == 42
+assert len(JOBS) == 45

@@ -91,7 +91,7 @@ int World::distTo(const Ent& u, Id t) const {
   return INT_MAX;
 }
 bool World::visibleEnt(int p, const Ent& e) const { if (!e.building) return visible(p, e.cx(), e.cy()); for (int y = e.ty; y < e.ty + e.h; y++) for (int x = e.tx; x < e.tx + e.w; x++) if (visible(p, x, y)) return true; return false; }
-bool World::available(int p, int k) const { const Def& d = defs->defs[k]; return (d.faction < 0 || d.faction == players[p].faction) && d.age <= players[p].age && (d.tech < 0 || players[p].techs[d.tech]); }
+bool World::available(int p, int k) const { const Def& d = defs->defs[k]; return defs->has(players[p].faction, k) && d.age <= players[p].age && (d.tech < 0 || players[p].techs[d.tech]); }
 std::string World::lockReason(int p, int k) const { const Def& d = defs->defs[k]; static const char* z[] = {"", "Zeit der Siedler", "Zeit der Feldherren", "Zeit der Imperien"}; if (d.age > players[p].age) return z[std::min(3, d.age)]; return d.tech >= 0 && !players[p].techs[d.tech] ? defs->techs[d.tech].name : ""; }
 bool World::supported(int p, int k, int tx, int ty, int w, int h, int range, bool done) const {
   for (auto& e : ents) if (e.alive && e.building && e.def == k && e.owner == p && (e.done || !done)) { int dx = std::max({e.tx - (tx + w), tx - (e.tx + e.w), 0}), dy = std::max({e.ty - (ty + h), ty - (e.ty + e.h), 0}); if (std::max(dx, dy) <= range) return true; }
@@ -106,7 +106,7 @@ bool World::bridgeAnchored(int k, int tx, int ty, bool rot) const {
 int World::countDone(int p, int k) const { int n = 0; for (auto& e : ents) n += e.alive && e.owner == p && e.def == k && e.done; return n; }
 bool World::techAvailable(int p, int t, std::string* why) const {
   auto& P = players[p]; const Tech& T = defs->techs[t]; auto no = [&](std::string s) { if (why) *why = std::move(s); return false; };
-  if (T.faction >= 0 && T.faction != P.faction) return no("Gehört einem anderen Volk");
+  if (!defs->hasTech(P.faction, t)) return no("Kennt dein Volk nicht");
   if (P.techs[t]) return no("Bereits erforscht");
   if (P.techQueued[t]) return no("Wird bereits erforscht");
   if (T.age > P.age) return no("Benötigt Zeitalter " + std::to_string(T.age));
@@ -195,24 +195,24 @@ void World::applyCommand(const Command& c) {
       if (c.def < 0 || size_t(c.def) >= defs->defs.size() || !defs->defs[c.def].isBuilding || !available(c.player, c.def)) break;
       const Def& d = defs->defs[c.def]; int tx = c.pos.x, ty = c.pos.y, miss = 0; std::vector<Ent*> b; units([&](Ent& e) { if (stats(e).carry > 0) b.push_back(&e); }); if (b.empty()) break;
       if (!canPlace(c.player, c.def, tx, ty, c.rotated) || !bridgeAnchored(c.def, tx, ty, c.rotated)) { refuse(c.player, d.needs >= 0 && !supported(c.player, d.needs, tx, ty, c.rotated ? d.h : d.w, c.rotated ? d.w : d.h, d.needsRange, false) ? (d.name + " braucht " + defs->defs[d.needs].name + " in der Nähe").c_str() : "Hier kann nicht gebaut werden", {std::clamp(tx, 0, W - 1) * ONE, std::clamp(ty, 0, H - 1) * ONE}); break; }
-      if (!canAfford(c.player, d.cost, &miss)) { static const char* t[] = {"Nicht genug Nahrung", "Nicht genug Holz", "Nicht genug Gold", "Nicht genug Stein"}; refuse(c.player, t[miss]); break; }
+      if (!canAfford(c.player, costOf(c.player, c.def), &miss)) { static const char* t[] = {"Nicht genug Nahrung", "Nicht genug Holz", "Nicht genug Gold", "Nicht genug Stein"}; refuse(c.player, t[miss]); break; }
       if (players[c.player].ai && d.line && !d.gate && !d.bridge && sealsOff(c.player, tx, ty, d.w, d.h)) break;   // die KI mauert sich nicht selbst ein
       if (ents.size() >= MAX_ENTS && freeSlots.empty()) break;
-      pay(c.player, d.cost); int w = c.rotated ? d.h : d.w, h = c.rotated ? d.w : d.h;
+      pay(c.player, costOf(c.player, c.def)); int w = c.rotated ? d.h : d.w, h = c.rotated ? d.w : d.h;
       for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) if (Ent* o = get(occ[idx(x, y)])) { if (o->guests) releaseAll(*o); setTiles(*o, false); o->alive = false; freeSlots.push_back(o->id & 0xFFFF); }
       Ent& s = spawnBuilding(c.player, c.def, tx, ty, c.rotated, false); events.push_back({EvType::Placed, c.player, s.pos, s.id, c.def, 0, {}}); for (Ent* e : b) setOrder(*e, {Ord::Build, s.id, s.pos, -1}, c.queue); break; }
     case CmdType::Stop: units([&](Ent& e) { e.hold = false; setOrder(e, {}, false); }); break;
     case CmdType::Hold: units([&](Ent& e) { setOrder(e, {}, false); e.hold = true; }); break;
     case CmdType::Train: { if (c.def < 0 || size_t(c.def) >= defs->defs.size()) break; const Def& d = defs->defs[c.def]; if (d.isBuilding || !available(c.player, c.def)) break; if (d.hero.on && hasHero(c.player)) { refuse(c.player, "Nur ein Held zur selben Zeit"); break; }
       Ent* b = nullptr; for (Ent* e : us) if (e->building && e->done && (e->def == d.trainAt || e->def == d.trainAlso) && e->queue.size() < 10 && (!b || e->queue.size() < b->queue.size())) b = e; if (!b) break;
-      int miss = 0; if (!canAfford(c.player, d.cost, &miss)) { static const char* t[] = {"Nicht genug Nahrung", "Nicht genug Holz", "Nicht genug Gold", "Nicht genug Stein"}; refuse(c.player, t[miss]); break; }
-      pay(c.player, d.cost); b->queue.push_back({false, c.def, 0, d.time}); break; }
+      int miss = 0; if (!canAfford(c.player, costOf(c.player, c.def), &miss)) { static const char* t[] = {"Nicht genug Nahrung", "Nicht genug Holz", "Nicht genug Gold", "Nicht genug Stein"}; refuse(c.player, t[miss]); break; }
+      pay(c.player, costOf(c.player, c.def)); b->queue.push_back({false, c.def, 0, d.time}); break; }
     case CmdType::Research: { if (c.def < 0 || size_t(c.def) >= defs->techs.size()) break; const Tech& t = defs->techs[c.def]; Ent* b = nullptr; for (Ent* e : us) if (e->building && e->done && e->def == t.at && e->queue.size() < 10 && (!b || e->queue.size() < b->queue.size())) b = e; if (!b) break;
       std::string why; if (!techAvailable(c.player, c.def, &why)) { refuse(c.player, why.c_str()); break; } int miss = 0; if (!canAfford(c.player, t.cost, &miss)) { static const char* m[] = {"Nicht genug Nahrung", "Nicht genug Holz", "Nicht genug Gold", "Nicht genug Stein"}; refuse(c.player, m[miss]); break; }
       pay(c.player, t.cost); P.techQueued[c.def] = 1; b->queue.push_back({true, c.def, 0, t.time}); break; }
-    case CmdType::Cancel: { Ent* b = us.empty() ? nullptr : us[0]; size_t i = size_t(c.def); if (!b || !b->building || c.def < 0 || i >= b->queue.size()) break; QItem q = b->queue[i]; if (q.tech) P.techQueued[q.def] = 0; pay(c.player, q.tech ? defs->techs[q.def].cost : defs->defs[q.def].cost, 1000); b->queue.erase(b->queue.begin() + std::ptrdiff_t(i)); break; }
+    case CmdType::Cancel: { Ent* b = us.empty() ? nullptr : us[0]; size_t i = size_t(c.def); if (!b || !b->building || c.def < 0 || i >= b->queue.size()) break; QItem q = b->queue[i]; if (q.tech) P.techQueued[q.def] = 0; pay(c.player, q.tech ? defs->techs[q.def].cost : costOf(c.player, q.def), 1000); b->queue.erase(b->queue.begin() + std::ptrdiff_t(i)); break; }
     case CmdType::Rally: if (c.pos.x < 0 || c.pos.y < 0 || c.pos.x >= W * ONE || c.pos.y >= H * ONE) break; for (Ent* e : us) if (e->building) { if (c.target == e->id) e->rally = {}; else if (node(c.target)) e->rally = {Ord::Gather, c.target, node(c.target)->pos, -1}; else if (Ent* t = get(c.target); t && t->owner == c.player && t->building && def(*t).food > 0) e->rally = {Ord::Gather, c.target, t->pos, -1}; else e->rally = {Ord::Move, 0, c.pos, -1}; } break;
-    case CmdType::Delete: for (Ent* e : us) if (e->alive) { if (e->building && !e->done) pay(c.player, def(*e).cost, 1000 - int(int64_t(e->progress) / std::max(1, def(*e).time))); kill(*e, -1); } break;
+    case CmdType::Delete: for (Ent* e : us) if (e->alive) { if (e->building && !e->done) pay(c.player, costOf(c.player, e->def), 1000 - int(int64_t(e->progress) / std::max(1, def(*e).time))); kill(*e, -1); } break;
     case CmdType::Trade: { int r = c.def & 3; bool buy = c.def >= NRES; if (c.def < 0 || c.def >= 2 * NRES || r == GOLD || !canTrade(c.player)) break; int g = tradeGold(r, buy);
       if (buy ? P.have(GOLD) < g : P.have(r) < 100) { refuse(c.player, buy ? "Nicht genug Gold" : "Nicht genug zum Verkaufen"); break; }
       P.res[GOLD] += (buy ? -g : g) * 1000; P.res[r] += buy ? 100000 : -100000; price[r] = std::clamp(price[r] + (buy ? 30 : -30), 200, 4000); events.push_back({EvType::Deposit, c.player, P.start, 0, -1, GOLD, {}}); break; }
@@ -225,7 +225,7 @@ void World::applyCommand(const Command& c) {
     case CmdType::Explore: { uint32_t t = defs->tagBit("scout"); units([&](Ent& e) { if (def(e).tags & t) { e.hold = false; setOrder(e, {Ord::Explore, 0, e.pos, -1}, c.queue); } }); break; }
     case CmdType::Release: for (Id i : c.units) if (Ent* b = get(i); b && b->owner == c.player && b->building && b->guests) releaseAll(*b); break;
     case CmdType::Arm: case CmdType::Disarm: {   // Dorfbewohner greifen zu den Waffen oder kehren an ihre alte Arbeit zurück
-      bool arm = c.type == CmdType::Arm; units([&](Ent& e) { int k = def(e).arms; if (k < 0 || (e.def == defs->villager) != arm) return; const Def& d = defs->defs[k]; if (arm) { int miss = 0; if (!available(c.player, k)) { refuse(c.player, ("Benötigt " + lockReason(c.player, k)).c_str(), e.pos); return; } if (!canAfford(c.player, d.cost, &miss)) { refuse(c.player, "Nicht genug Rohstoffe für Waffen", e.pos); return; } pay(c.player, d.cost); }
+      bool arm = c.type == CmdType::Arm; units([&](Ent& e) { int k = def(e).arms; if (k < 0 || (e.def == defs->villager) != arm) return; if (arm) { int miss = 0; if (!available(c.player, k)) { refuse(c.player, ("Benötigt " + lockReason(c.player, k)).c_str(), e.pos); return; } if (!canAfford(c.player, costOf(c.player, k), &miss)) { refuse(c.player, "Nicht genug Rohstoffe für Waffen", e.pos); return; } pay(c.player, costOf(c.player, k)); }
         int64_t hp = e.hp; int was = maxHp(e); e.def = int16_t(k); e.hp = std::max(1, int(hp * maxHp(e) / std::max(1, was))); e.cooldown = 0; e.hold = false; setOrder(e, {}, false); if (!arm && e.workPos.x) setOrder(e, {Ord::Gather, 0, e.workPos, -1}, false); events.push_back({EvType::Work, e.owner, e.pos, e.id, e.def, arm ? 12 : 10, {}}); }); break; }
   }
 }
@@ -284,7 +284,7 @@ Id World::acquire(const Ent& e, int tiles, bool buildings) const {
   return best;
 }
 void World::fire(Ent& e, Id target) {
-  const Def& d = def(e); const Stats& s = stats(e); auto* F = form(e); int atk = F ? s.attack * F->attack / 100 : s.attack; if (auto* A = aura(e)) atk = (atk * A->attack + 50) / 100; e.cooldown = F ? s.reload * F->reload / 100 : s.reload; e.swingAt = tick; V2 tp = targetPos(target);
+  const Def& d = def(e); const Stats& s = stats(e); auto* F = form(e); int atk = F ? s.attack * F->attack / 100 : s.attack; if (int k = veteran(e)) atk += std::max(k, atk * k / 10); if (auto* A = aura(e)) atk = (atk * A->attack + 50) / 100; e.cooldown = F ? s.reload * F->reload / 100 : s.reload; e.swingAt = tick; V2 tp = targetPos(target);
   if (Ent* t = get(target); t && t->building) tp = {std::clamp(e.pos.x, t->tx * ONE + 200, (t->tx + t->w) * ONE - 200), std::clamp(e.pos.y, t->ty * ONE + 200, (t->ty + t->h) * ONE - 200)};
   if (d.proj != ProjKind::None) { Proj p; p.kind = d.proj; p.from = p.pos = e.pos; p.to = tp; p.target = d.splash ? 0 : target; p.src = e.id; p.owner = e.owner; p.def = e.def; p.attack = atk; p.pct = hillBonus(e.pos, tp); if (p.kind == ProjKind::Arrow) p.pct = p.pct * (100 + windAlong(e.pos, tp) * 20 / ONE) / 100; if (d.fire && fireOk()) { p.fire = true; p.attack += d.fire; } int v = d.proj == ProjKind::Arrow ? 620 : 380; p.total = std::max(3, len(tp - e.pos) / v); projs.push_back(p); events.push_back({EvType::Shoot, e.owner, e.pos, e.id, e.def, int(d.proj), {}}); }
   else if (Ent* t = get(target)) { events.push_back({EvType::Hit, e.owner, tp, e.id, e.def, t->building ? 1 : 0, {}}); hits.push_back({t->id, e.id, e.owner, e.def, atk, hillBonus(e.pos, tp)}); }
@@ -295,8 +295,9 @@ void World::damage(Ent& v, int atk, const Def& src, int owner, Id srcId, int pct
   if (v.building && !canHurt(src, d)) return;                 // Pfeile und Klingen prallen an Mauern ab
   if (auto* F = form(v); F && src.dmg != SIEGE) dmg = std::max(1, dmg * (src.dmg == PIERCE ? F->pierce : F->melee) / 100);
   int loss = owner >= 0 && players[owner].cheat(CH_KILL) ? v.hp : dmg * pct; if (players[v.owner].cheat(CH_GOD)) loss = 0;
+  if (int k = veteran(v)) loss = loss * (100 - 8 * k) / 100;
   v.hp -= loss; v.attacker = srcId; if (tick - v.attackedAt > 160) events.push_back({EvType::UnderAttack, v.owner, v.pos, v.id, v.def, v.building, {}}); v.attackedAt = tick;
-  if (v.hp <= 0) kill(v, owner);
+  if (v.hp <= 0) { if (Ent* a = get(srcId); a && !a->building && !v.building && a->id != v.id && (def(*a).tags & defs->tagBit("military")) && a->kills < 1000) { int k = veteran(*a); a->kills = int16_t(a->kills + 1); if (veteran(*a) > k) events.push_back({EvType::Promoted, a->owner, a->pos, a->id, a->def, veteran(*a), {}}); } kill(v, owner); }
 }
 void World::kill(Ent& e, int by) {
   if (!e.alive) return;
@@ -305,7 +306,7 @@ void World::kill(Ent& e, int by) {
   if (e.building) { setTiles(e, false); if (e.guests) releaseAll(e); if (d.bridge) ejectUnits(e); for (auto& q : e.queue) if (q.tech) P.techQueued[q.def] = 0; events.push_back({EvType::BuildingDestroyed, e.owner, e.pos, e.id, e.def, e.w * 16 + e.h, {}});
     for (int p = 0; p < nPlayers; p++) if (p != e.owner && (e.seenBy >> p & 1) && !visibleEnt(p, e)) players[p].ghosts.push_back({e.def, e.owner, e.tx, e.ty, e.w, e.h}); }
   else events.push_back({EvType::Death, e.owner, e.pos, e.id, e.def, int(std::atan2(double(e.dir.x), double(e.dir.y)) * 1000), {}});
-  if (by >= 0 && by != e.owner) { auto& B = players[by]; if (e.building) { B.st.razed++; if (B.plunder && !(d.tags & defs->tagBit("wall"))) { int g = std::max(25, d.cost.total() * B.plunder / 100); B.res[GOLD] += g * 1000; events.push_back({EvType::Deposit, int8_t(by), e.pos, 0, -1, GOLD | g << 8, {}}); } } else B.st.killed++; if (!e.building) P.st.lost++; }
+  if (by >= 0 && by != e.owner) { auto& B = players[by]; if (e.building) { B.st.razed++; if (B.plunder && !(d.tags & defs->tagBit("wall"))) { int g = std::max(25, d.cost.total() * B.plunder / 100); B.res[GOLD] += g * 1000; events.push_back({EvType::Deposit, int8_t(by), e.pos, 0, -1, GOLD | g << 8, {}}); } } else { B.st.killed++; if (int l = defs->factions[B.faction].loot) { int g = d.cost.total() * l / 100; if (g > 0) { B.res[GOLD] += g * 1000; events.push_back({EvType::Deposit, int8_t(by), e.pos, 0, -1, GOLD | g << 8, {}}); } } } if (!e.building) P.st.lost++; }
   e.alive = false; freeSlots.push_back(e.id & 0xFFFF);
 }
 int World::formTech(int p) const { auto& P = players[p]; for (size_t i = 0; i < defs->techs.size(); i++) if (P.techs[i] && defs->techs[i].form.on && (defs->techs[i].faction < 0 || defs->techs[i].faction == P.faction)) return int(i); return -1; }
@@ -356,7 +357,7 @@ void World::doGather(Ent& e, Order& o) {
   if (e.carryType != rs) { e.carry = 0; e.carryType = uint8_t(rs); }
   e.gatherKind = uint8_t(kind); int amt = int(int64_t(s.gather[kind]) * players[e.owner].gatherBonus / 1000); if (f) { amt = amt * sky().farm / 1000; if (f->served & 2) amt = int(amt * def(*f).boostRate + .5); } static const Act acts[] = {Act::Pick, Act::Farm, Act::Pick, Act::Chop, Act::Mine, Act::Mine}; e.act = acts[kind];
   int& src = f ? f->food : n->amount;
-  if (f && src <= 0) { e.act = Act::Idle; if ((tick + int(e.id)) % 10 == 0 && canAfford(e.owner, def(*f).cost)) { pay(e.owner, def(*f).cost); f->food = def(*f).food * 1000; events.push_back({EvType::Regrow, e.owner, f->pos, f->id, f->def, 0, {}}); } else if (e.carry > 0) e.returning = true; return; }
+  if (f && src <= 0) { e.act = Act::Idle; if ((tick + int(e.id)) % 10 == 0 && canAfford(e.owner, costOf(e.owner, f->def))) { pay(e.owner, costOf(e.owner, f->def)); f->food = def(*f).food * 1000; events.push_back({EvType::Regrow, e.owner, f->pos, f->id, f->def, 0, {}}); } else if (e.carry > 0) e.returning = true; return; }
   amt = std::min({amt, src, s.carry - e.carry}); src -= amt; e.carry += amt; if ((tick + int(e.id)) % 24 == 0) events.push_back({EvType::Work, e.owner, e.pos, e.id, e.def, kind, {}});
   if (n && n->amount <= 0) removeNode(int(o.target & ~NODE));
 }
@@ -369,7 +370,7 @@ void World::doBuild(Ent& e, Order& o) {
     else { e.act = Act::Hammer; V2 f = b->pos - e.pos; if (f.x || f.y) e.dir = withLen(f, ONE); if (!b->started) startWork(*b); if ((tick + int(e.id)) % 20 == 0) events.push_back({EvType::Work, e.owner, e.pos, e.id, e.def, 10, {}});
       const Def& d = def(*b); int total = std::max(1, d.time) * 1000, mh = maxHp(*b); b->buildersNow++; int n = std::max(1, b->builders);
       if (!b->done) { int inc = int(int64_t(stats(e).build) * (n + 2) / (3 * n)); if (players[e.owner].cheat(CH_FAST)) inc = total; b->progress += inc; b->hp = std::min(mh, b->hp + int(int64_t(mh) * 9 / 10 * inc / total) + 1); if (b->progress >= total) completeBuilding(*b); }
-      else { int dh = std::max(1, int(int64_t(mh) * stats(e).build / total / 2)); dh = std::min(dh, mh - b->hp); auto& P = players[e.owner]; bool ok = true; int c[NRES]; for (int r = 0; r < NRES; r++) { c[r] = int(int64_t(d.cost.r[r]) * 500 * dh / mh); if (d.cost.r[r] && !c[r]) c[r] = 1; if (P.res[r] < c[r]) ok = false; } if (!ok) { if (tick % 60 == 0) refuse(e.owner, "Zu wenig Rohstoffe für die Reparatur"); return; } for (int r = 0; r < NRES; r++) P.res[r] -= c[r]; b->hp += dh; }
+      else { int dh = std::max(1, int(int64_t(mh) * stats(e).build / total / 2)); dh = std::min(dh, mh - b->hp); auto& P = players[e.owner]; bool ok = true; int c[NRES]; Cost dc = costOf(e.owner, b->def); for (int r = 0; r < NRES; r++) { c[r] = int(int64_t(dc.r[r]) * 500 * dh / mh); if (dc.r[r] && !c[r]) c[r] = 1; if (P.res[r] < c[r]) ok = false; } if (!ok) { if (tick % 60 == 0) refuse(e.owner, "Zu wenig Rohstoffe für die Reparatur"); return; } for (int r = 0; r < NRES; r++) P.res[r] -= c[r]; b->hp += dh; }
       return; }
   }
   // fertig: sinnvoll weitermachen
@@ -391,7 +392,7 @@ bool World::unjam(Ent& e) {
   if (bd == INT64_MAX) return false; e.pos = to; clearPath(e); e.stuck = 0; return true;
 }
 void World::tickUnit(Ent& e) {
-  const Stats& s = stats(e); const Def& d = def(e); if (e.cooldown > 0) e.cooldown--; if (s.regen && e.hp < s.hp * 100 && tick % 4 == 0) e.hp = std::min(s.hp * 100, e.hp + s.regen * 4 / TPS);
+  const Stats& s = stats(e); const Def& d = def(e); if (e.cooldown > 0) e.cooldown--; if (s.regen && e.hp < s.hp * 100 && tick % 4 == 0) e.hp = std::min(s.hp * 100, e.hp + s.regen * 4 / TPS); if (veteran(e) == 2 && e.hp < s.hp * 100 && tick % TPS == 0) e.hp = std::min(s.hp * 100, e.hp + 50);
   bool walking = e.act == Act::Walk, still = e.act == Act::Idle; e.act = Act::Idle; int phase = (tick + int(e.id & 0xFFFF)); bool mil = d.tags & defs->tagBit("military"); bool scan = phase % 8 == 0;
   if (e.burn > 0) { if (e.inside || !sky().fire) e.burn = 0; else if (--e.burn % 5 == 0 && !players[e.owner].cheat(CH_GOD)) { e.hp -= (d.tags & defs->tagBit("siege") ? 100 : 40); if (e.hp <= 0) { kill(e, e.burnBy); return; } } }   // Holz brennt länger und heißer
   if (e.panicUntil) { if (panics(e) && !e.inside) { e.target = 0; if (!e.path.empty() && advance(e)) { e.path.clear(); e.pathIdx = 0; } return; } e.panicUntil = 0; clearPath(e); }
@@ -442,6 +443,7 @@ void World::tickBuilding(Ent& e) {
   e.builders = e.buildersNow; e.buildersNow = 0; if (!e.done) return;
   const Def& d = def(e); if (d.needs >= 0 && (tick + int(e.id & 0xFFFF)) % 20 == 0) serve(e); const Stats& s = stats(e); auto& P = players[e.owner]; if (e.cooldown > 0) e.cooldown--;
   if (s.attack > 0 && e.cooldown <= 0 && (tick + int(e.id & 0xFFFF)) % 4 == 0) { if (Id t = acquire(e, rangeOf(e) / ONE + std::max(e.w, e.h) / 2, false)) { fire(e, t); e.cooldown = e.cooldown * 10 / (10 + std::min(10, e.guests)); } }   // Schutzsuchende schießen mit
+  if (s.regen && e.hp < s.hp * 100 && e.burn <= 0 && tick - e.attackedAt > 5 * TPS && (tick + int(e.id & 0xFFFF)) % TPS == 0) e.hp = std::min(s.hp * 100, e.hp + s.regen);   // Baumeister bessern von selbst aus
   if (d.gate) { bool own = false; nearby(e.pos, 2 * ONE + ONE / 2, [&](const Ent& u, int) { own |= !hostile(e.owner, u.owner); }); int o = e.gateOpen; e.gateOpen = own ? std::min(10, o + 1) : std::max(0, o - 1); if (own && o == 0) events.push_back({EvType::Work, e.owner, e.pos, e.id, e.def, 11, {}}); }
   if (d.heal > 0 && (tick + int(e.id & 0xFFFF)) % TPS == 0) nearby(e.pos, int(d.healRange * ONE), [&](const Ent& o, int k) { if (players[o.owner].team == P.team && len(o.pos - e.pos) <= int(d.healRange * ONE) && !(def(o).tags & defs->tagBit("siege"))) ents[k].hp = std::min(maxHp(o), o.hp + int(d.heal * 100)); });
   if (e.queue.empty()) return;

@@ -83,7 +83,7 @@ Eingabetaste drücken, Code tippen, Eingabetaste. `hilfe` zeigt die Liste im Spi
 ## Völker
 
 - **Römer:** Baumeister mit schwerer Infanterie. Bauen 30 % schneller, Mauern und Türme sind stärker. Spezialeinheit *Legionär*, Technologie *Testudo*.
-- **Wikinger:** früher Druck. Holz 20 % schneller, Infanterie mit 20 % mehr Leben. Spezialeinheit *Berserker* heilt sich selbst, *Plünderei* bringt Gold für zerstörte Gebäude.
+- **Wikinger:** früher Druck. Holz 20 % schneller, Infanterie mit 16 % mehr Leben. Spezialeinheit *Berserker* heilt sich selbst, *Plünderei* bringt Gold für zerstörte Gebäude.
 - **Japaner:** Präzision und Tempo. Felder und Beeren +5 %, stärkere Bogenschützen. Spezialeinheit *Samurai*, Technologie *Bushido*.
 
 Jedes Volk erforscht im dritten Zeitalter in der Kaserne eine eigene Formation: *Testudo* (Römer, kaum Pfeilschaden), *Schildwall* (Wikinger, ein Drittel weniger Schaden) und *Kranichflügel*, Kakuyoku no jin (Japaner, die Flügel umfassen den Feind, 20 % mehr Angriff). Sie wirken ab fünf Mann. Linie, Kolonne und Keil gibt es ab dem zweiten Zeitalter.

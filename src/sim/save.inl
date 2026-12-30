@@ -25,7 +25,7 @@ struct Archive {
   void one(Ghost& g) { all(g.def, g.owner, g.tx, g.ty, g.w, g.h); }
   void one(Command& c) { all(c.type, c.player, c.queue, c.rotated, c.units, c.target, c.pos, c.def); }
   void one(Ent& e) { all(e.id, e.alive); if (!e.alive) return; all(e.building, e.def, e.owner, e.pos, e.dir, e.hp, e.cooldown, e.target, e.skip, e.attacker, e.attackedAt, e.seenBy, e.orders, e.path, e.pathIdx, e.wantPath, e.pathPartial, e.hold, e.noPathUntil, e.pathTarget, e.pathGoal, e.pathRange, e.anchor, e.lastPos, e.stuck, e.swingAt,
-    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen, e.served, e.pace, e.inside, e.guests, e.stance, e.burn, e.burnBy, e.panicUntil, e.readyAt, e.aura); }
+    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen, e.served, e.pace, e.inside, e.guests, e.stance, e.burn, e.burnBy, e.panicUntil, e.readyAt, e.aura, e.kills); }
   void one(PlayerStats& s) { all(s.gathered, s.killed, s.lost, s.razed, s.trained, s.built, s.ageTick, s.maxPop); }
   void one(Player& p) { all(p.active, p.ai, p.defeated, p.faction, p.team, p.difficulty, p.name, p.res, p.age, p.pop, p.popCap, p.gatherBonus, p.techs, p.techQueued, p.start, p.st, p.defeatedAt, p.explored, p.visible, p.ghosts, p.brain, p.peace, p.homeless, p.cheats, p.cheated); }
   template <class... T> void all(T&... v) { (one(v), ...); }
@@ -49,7 +49,7 @@ bool World::valid() const {
   for (auto& n : nodes) if (n.type >= NodeType::COUNT || !in(n.pos) || !wide(n.dest) || !inMap(n.tx, n.ty)) return false;
   for (auto& v : veins) if (v.type >= uint8_t(NodeType::COUNT)) return false;
   for (auto s : freeSlots) if (s >= ents.size() || ents[s].alive) return false;
-  for (size_t i = 0; i < ents.size(); i++) { auto& e = ents[i]; if (!e.alive) continue; if ((e.id & 0xFFFF) != i || isNode(e.id) || e.def < 0 || e.def >= D || !own(e.owner) || !in(e.pos) || !in(e.anchor) || defs->defs[e.def].isBuilding != e.building || e.carryType >= NRES || e.gatherKind >= NGATHER || e.act > Act::Hunt || e.pathIdx < 0 || !wide(e.pathGoal) || !wide(e.workPos) || !order(e.rally) || e.guests < 0 || e.guests > defs->defs[e.def].shelter || (e.inside && (e.building || !get(e.inside) || !get(e.inside)->building || get(e.inside)->owner != e.owner)) || e.burn < 0 || e.burnBy < -1 || e.burnBy >= nPlayers || e.aura < 0 || e.aura > D || e.stance < 0 || size_t(e.stance) > defs->techs.size() || (e.stance && !defs->techs[size_t(e.stance - 1)].form.on) || e.pace < 0 || e.pace > 100000 || e.orders.size() > 64 || e.queue.size() > 16) return false;
+  for (size_t i = 0; i < ents.size(); i++) { auto& e = ents[i]; if (!e.alive) continue; if ((e.id & 0xFFFF) != i || isNode(e.id) || e.def < 0 || e.def >= D || !own(e.owner) || !in(e.pos) || !in(e.anchor) || defs->defs[e.def].isBuilding != e.building || e.carryType >= NRES || e.gatherKind >= NGATHER || e.act > Act::Hunt || e.pathIdx < 0 || !wide(e.pathGoal) || !wide(e.workPos) || !order(e.rally) || e.guests < 0 || e.guests > defs->defs[e.def].shelter || (e.inside && (e.building || !get(e.inside) || !get(e.inside)->building || get(e.inside)->owner != e.owner)) || e.burn < 0 || e.burnBy < -1 || e.burnBy >= nPlayers || e.aura < 0 || e.kills < 0 || e.kills > 1000 || e.aura > D || e.stance < 0 || size_t(e.stance) > defs->techs.size() || (e.stance && !defs->techs[size_t(e.stance - 1)].form.on) || e.pace < 0 || e.pace > 100000 || e.orders.size() > 64 || e.queue.size() > 16) return false;
     if (e.building) { auto& b = defs->defs[e.def]; if (!((e.w == b.w && e.h == b.h) || (e.w == b.h && e.h == b.w)) || e.pos.x != e.tx * ONE + e.w * ONE / 2 || e.pos.y != e.ty * ONE + e.h * ONE / 2) return false; }   // Maße und Mitte müssen zur Definition passen
     if (e.building && (e.tx < 0 || e.ty < 0 || e.w < 1 || e.h < 1 || e.tx + e.w > W || e.ty + e.h > H)) return false; for (auto& o : e.orders) if (!order(o)) return false; for (auto& p : e.path) if (!in(p)) return false;
     for (auto& q : e.queue) if (q.def < 0 || q.def >= (q.tech ? T : D) || (!q.tech && defs->defs[q.def].isBuilding)) return false; }
@@ -61,7 +61,7 @@ bool World::valid() const {
     for (auto& g : P.ghosts) if (g.def < 0 || g.def >= D || !own(g.owner) || g.tx < 0 || g.ty < 0 || g.tx + g.w > W || g.ty + g.h > H) return false; }
   return true;
 }
-static const uint32_t MAGIC = 0x39504D49;   // "IMP9"
+static const uint32_t MAGIC = 0x41504D49;   // "IMPA"
 std::vector<uint8_t> World::save() const { Archive a{}; a.mode = Archive::Write; uint32_t m = MAGIC; uint64_t sig = defs->signature(); a.all(m, sig); const_cast<World*>(this)->serialize(a); uint64_t h = hash(); a.one(h); return a.out; }
 std::string World::load(const Defs& d, const std::vector<uint8_t>& data) {
   Archive a{}; a.mode = Archive::Read; a.in = data.data(); a.left = data.size(); uint32_t m = 0; uint64_t sig = 0, h = 0; a.all(m, sig);

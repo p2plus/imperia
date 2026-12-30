@@ -51,6 +51,7 @@ struct Ent {
   int pace = 0;   // Marschtempo in Formation, 0 = eigenes
   int burn = 0; int8_t burnBy = -1;              // brennt noch so viele Schritte
   int panicUntil = 0, readyAt = 0; int16_t aura = 0;   // Panik bis; Heilruf wieder bereit ab; Held, der ausstrahlt (Definition + 1)
+  int16_t kills = 0;    // besiegte Einheiten, siehe World::veteran
   int16_t stance = 0;   // Volksformation: Technologie + 1, 0 = keine
  
   int cx() const { return pos.x / ONE; } int cy() const { return pos.y / ONE; }
@@ -83,7 +84,7 @@ enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, D
      // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
-enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found };
+enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted };
 struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def = -1; int a = 0; std::string text; };
 
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
@@ -136,6 +137,8 @@ struct World {
   bool passable(int x, int y, int player) const { if (!inMap(x, y)) return false; int i = idx(x, y); uint8_t b = block[i]; if (!b) return true; if (b != 4 || player < 0) return false; const Ent* g = get(occ[i]); return g && players[g->owner].team == players[player].team; }
   int distTo(const Ent& u, Id target) const;      // Abstand Einheit -> Rand des Ziels, 1/1024 Kachel; INT32_MAX wenn weg
   V2 targetPos(Id target) const;
+  Cost costOf(int p, int def) const { return defs->costFor(players[p].faction, def); }   // Preis für dieses Volk
+  static int veteran(const Ent& e) { return e.kills >= 8 ? 2 : e.kills >= 3 ? 1 : 0; }   // Rang aus besiegten Gegnern: je Stufe +10 % Angriff, 8 % weniger Schaden, Stufe 2 heilt langsam
   bool available(int p, int def) const;           // Volk + Zeitalter
   bool techAvailable(int p, int tech, std::string* why = nullptr) const;
   bool canAfford(int p, const Cost& c, int* missing = nullptr) const;

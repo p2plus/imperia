@@ -2,6 +2,7 @@
 Jede Funktion bekommt den Modellnamen, baut das Modell und ruft m.finish() auf.
 Zufall nur über m.rng (reproduzierbar)."""
 import math
+from mathutils import Vector
 from kit import Model, Mat, rot, PLAIN, LEAF, BARK, ROCK, METAL, WOOD, WOOD_DARK, WOOD_LIGHT, STONE, STEEL, LINEN, TEAM, ROCKM, LEAFM, BARKM
 
 # ---- Materialien ----
@@ -25,10 +26,25 @@ DEER_EYE = Mat("DeerEye", "#120d0a", PLAIN)
 GOLD_ORE = Mat("GoldOre", "#f5c42c", METAL)
 
 
-def _foliage(p, base, balls):
-    """balls: (x, y, z, radius, Farbfaktor, Stauchung) – überlappende Laubballen mit Farbvariation"""
+def _leaf(p, c, d, t, s, mat, f, w=.44, lift=.3):
+    """ein Blattbüschel: Raute, die an der Krone anliegt und mit der Spitze absteht. d = nach außen, t = Wuchsrichtung"""
+    b = d.cross(t).normalized(); q = [c - t * s * .5 + d * s * .04, c + b * s * w + d * s * .10, c + t * s * .72 + d * s * lift, c - b * s * w + d * s * .10]
+    n = (q[1] - q[0]).cross(q[3] - q[0])
+    if n.dot(d) < 0: q = [q[0], q[3], q[2], q[1]]
+    p.faces.append(([p._xf[-1] @ v for v in q], mat, f, False))
+
+
+def _foliage(p, base, balls, leaves=22, size=.62, core=.62):
+    """balls: (x, y, z, Radius, Farbfaktor, Stauchung). Dunkler Kern, darüber dachziegelartig geschichtete Blattbüschel: unten dunkel, oben hell"""
+    rng = p.model.rng; z0 = min(b[2] - b[3] for b in balls); z1 = max(b[2] + b[3] for b in balls)
     for x, y, z, rad, f, sq in balls:
-        p.ball(rad, (x, y, z), base.tint(f), seg=7, rings=5, squash=sq, rough=.14)
+        p.ball(rad * .86, (x, y, z), base.tint(f * core), seg=6, rings=4, squash=sq, rough=.1)
+        n = max(9, round(leaves * rad / .42)); off = rng.uniform(0, 6.28)
+        for i in range(n):
+            u = 1 - (i + .5) / n * 1.72; r = math.sqrt(max(0, 1 - u * u)); a = i * 2.399963 + off; d = Vector((r * math.cos(a), r * math.sin(a), u)).normalized()
+            c = Vector((x + d.x * rad * sq[0], y + d.y * rad * sq[1], z + d.z * rad * sq[2])) * 1.0
+            t = Vector((d.x, d.y, -.9)) if u < .8 else Vector((math.cos(a), math.sin(a), 0)); t += Vector((rng.uniform(-.5, .5), rng.uniform(-.5, .5), rng.uniform(-.2, .3))); t = (t - d * t.dot(d)).normalized()
+            k = (c.z - z0) / max(.01, z1 - z0); _leaf(p, c, d, t, rad * size * rng.uniform(1.0, 1.35), base, f * (.70 + .52 * k) * rng.uniform(.88, 1.12))
 
 
 # ---------------- Bäume ----------------
@@ -48,11 +64,15 @@ def tree_oak(name):
 
 
 def tree_pine(name):
-    m = Model(name); p = m.part("base")
-    p.cyl(.05, .035, 1.2, (0, 0, .6), BARKM, seg=6)
-    tiers = [(.78, .62, .62), (1.02, .55, .50), (1.27, .46, .42), (1.5, .40, .34), (1.72, .34, .27)]
-    for i, (z, h, r) in enumerate(tiers):   # gestufte Nadelkegel, von unten nach oben kleiner
-        p.cyl(r, .03, h, (0, 0, z + h / 2), PINE.tint(.82 + .09 * (i % 3)), seg=9, smooth=False)
+    m = Model(name); p = m.part("base"); rng = m.rng
+    p.cyl(.06, .03, 1.5, (0, 0, .75), BARKM, seg=6)
+    z = .46; r = .66
+    for i in range(7):                                # Astquirle: gezackt, Spitzen hängen durch, nach oben kürzer
+        n = 9 - i // 2; off = rng.uniform(0, 6.28); top = Vector((0, 0, z + .40 - i * .015)); ring = []
+        for k in range(n * 2):
+            a = off + k * math.pi / n; tip = k % 2 == 0; q = r * (rng.uniform(.9, 1.12) if tip else .60); ring.append(Vector((math.cos(a) * q, math.sin(a) * q, z - (.10 if tip else -.05) + rng.uniform(-.02, .02))))
+        for k in range(n * 2): p.faces.append(([top, ring[k], ring[(k + 1) % (n * 2)]], PINE, (.74 + .075 * i) * (1.10 if k % 2 else .92) * rng.uniform(.94, 1.06), False))
+        p.faces.append((ring[::-1], PINE, .42, False)); z += .235 - i * .008; r *= .80
     m.finish()
 
 
@@ -128,6 +148,52 @@ def flower_a(name):
     m.finish()
 
 
+BLOOM = [Mat("BloomW", "#f3efe2", PLAIN), Mat("BloomV", "#8a6fd0", PLAIN), Mat("BloomR", "#d8473a", PLAIN)]
+FERN = Mat("Fern", "#4f7a35", LEAF)
+MOSS = Mat("Moss", "#6f8a3c", LEAF)
+LITTER = Mat("Litter", "#8a6233", PLAIN)
+
+
+def flower_b(name):
+    """Blütenteppich: kleine Blüten in drei Farben zwischen kurzen Halmen"""
+    m = Model(name); p = m.part("base"); rng = m.rng
+    for i in range(9):
+        a = rng.uniform(0, 6.28); r = .38 * math.sqrt(rng.random()); x, y, h = r * math.cos(a), r * math.sin(a), rng.uniform(.14, .26)
+        p.faces.append(([Vector((x - .012, y, 0)), Vector((x + .012, y, 0)), Vector((x, y, h))], HALM, 1.0, False)); c = BLOOM[i % 3]; s = rng.uniform(.035, .05)
+        p.faces.append(([Vector((x - s, y - s, h)), Vector((x + s, y - s, h)), Vector((x + s, y + s, h + .02)), Vector((x - s, y + s, h + .02))], c, rng.uniform(.9, 1.1), False))
+    m.finish()
+
+
+def bush(name):
+    m = Model(name); p = m.part("base")
+    _foliage(p, LEAFM, [(0, 0, .2, .27, .92, (1.15, 1, .8)), (.24, .08, .15, .19, 1.08, (1, 1, .85)), (-.2, -.1, .13, .17, .82, (1, 1, .85))], leaves=20, size=.7)
+    m.finish()
+
+
+def fern(name):
+    m = Model(name); p = m.part("base"); rng = m.rng
+    for i in range(8):
+        a = i * .785 + rng.uniform(-.2, .2); L = rng.uniform(.24, .36); d = Vector((math.cos(a), math.sin(a), 0)); b = Vector((-d.y, d.x, 0)); up = Vector((0, 0, 1)); f = rng.uniform(.8, 1.25)
+        q = [d * .02, d * L * .5 + b * L * .17 + up * L * .55, d * L + up * L * .30, d * L * .5 - b * L * .17 + up * L * .55]; p.faces.append((q, FERN, f, False))
+    m.finish()
+
+
+def log(name):
+    """umgestürzter Stamm mit Moos, Aststummel und Baumstumpf"""
+    m = Model(name); p = m.part("base")
+    p.tube([(-.5, -.06, .085), (0, 0, .095), (.46, .1, .08)], [.095, .085, .065], BARKM, seg=7); p.cyl(.082, .082, .02, (-.505, -.06, .087), WOOD_LIGHT, seg=7, r=rot(y=90))
+    p.tube([(.1, .02, .1), (.17, -.12, .26)], [.03, .015], BARKM, seg=5); p.ball(.09, (-.18, -.02, .15), MOSS, seg=6, rings=4, squash=(2, .8, .45)); p.ball(.06, (.25, .06, .13), MOSS, seg=6, rings=4, squash=(1.6, .8, .45))
+    p.cyl(.13, .10, .16, (.1, .42, .08), BARKM, seg=8); p.cyl(.098, .098, .012, (.1, .42, .166), WOOD_LIGHT, seg=8)
+    m.finish()
+
+
+def pebbles(name):
+    m = Model(name); p = m.part("base"); rng = m.rng
+    for i in range(6):
+        a = rng.uniform(0, 6.28); r = .36 * math.sqrt(rng.random()); s = rng.uniform(.03, .08); p.rock(s, (r * math.cos(a), r * math.sin(a), s * .3), ROCKM.tint(rng.uniform(.85, 1.2)), squash=(1.2, 1, .6), rough=.4, sub=1)
+    m.finish()
+
+
 def reed(name):
     m = Model(name); p = m.part("base")
     for x, y, h in [(-.06, 0, .9), (0, .03, 1.05), (.07, -.02, .95)]:
@@ -192,6 +258,13 @@ def _mountain(name, tall):
 
 def mountain_a(name): _mountain(name, False)
 def mountain_b(name): _mountain(name, True)
+
+
+def axe_thrown(name):
+    """fliegende Wurfaxt, Drehpunkt im Schwerpunkt; dreht sich um X"""
+    m = Model(name); p = m.part("base"); p.tube([(0, .02, -.17), (0, 0, .13)], .013, WOOD_LIGHT, seg=5)
+    p.mesh([(-.008, -.02, .13), (-.008, -.02, .06), (-.004, -.13, .02), (-.004, -.13, .16), (.008, -.02, .13), (.008, -.02, .06), (.004, -.13, .02), (.004, -.13, .16)], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 3, 7, 4), (1, 5, 6, 2), (3, 2, 6, 7), (0, 4, 5, 1)], STEEL)
+    m.finish(ground=False)
 
 
 def boulder(name):
@@ -315,10 +388,16 @@ JOBS = {
     "grass_b": grass_b,
     "flower_a": flower_a,
     "reed": reed,
+    "flower_b": flower_b,
+    "bush": bush,
+    "fern": fern,
+    "log": log,
+    "pebbles": pebbles,
     "mountain_a": mountain_a,
     "mountain_b": mountain_b,
     "arrow": arrow,
     "boulder": boulder,
+    "axe_thrown": axe_thrown,
     "scaffold": scaffold,
     "rubble": rubble,
     "rally": rally,

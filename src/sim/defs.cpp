@@ -23,7 +23,12 @@ uint32_t Defs::tag(const std::string& t) {
 }
 bool Defs::matches(const Def& d, const std::string& sel) const { return sel == "all" || sel == d.id || (d.tags & tagBit(sel)); }
 
+bool Defs::has(int f, int k) const { auto& F = factions[f]; return (defs[k].faction < 0 || defs[k].faction == f) && !(size_t(k) < F.noDef.size() && F.noDef[k]); }
+bool Defs::hasTech(int f, int k) const { auto& F = factions[f]; return (techs[k].faction < 0 || techs[k].faction == f) && !(size_t(k) < F.noTech.size() && F.noTech[k]); }
+Cost Defs::costFor(int f, int k) const { const Def& d = defs[k]; double m = 1; for (auto& [sel, v] : factions[f].costMul) if (matches(d, sel)) m *= v; Cost c = d.cost; if (m != 1) for (int& r : c.r) r = r ? std::max(1, int(std::floor(r * m / 5 + .5)) * 5) : 0; return c; }
+
 std::string Defs::link() {
+  for (auto& f : factions) { f.noDef.assign(defs.size(), 0); f.noTech.assign(techs.size(), 0); for (auto& id : f.lacksId) { int a = find(id), b = findTech(id); if (a < 0 && b < 0) return "Volk '" + f.id + "': lacks '" + id + "' gibt es nicht"; if (a >= 0) f.noDef[a] = 1; if (b >= 0) f.noTech[b] = 1; } if (int q = find("towncenter"), v = find("villager"); (q >= 0 && f.noDef[q]) || (v >= 0 && f.noDef[v])) return "Volk '" + f.id + "': Dorfzentrum und Dorfbewohner sind Pflicht"; }
   for (auto& d : defs) {
     if (!d.trainAtId.empty()) { d.trainAt = find(d.trainAtId); if (d.trainAt < 0) return "Einheit '" + d.id + "': trainAt '" + d.trainAtId + "' gibt es nicht"; }
     if (!d.trainAlsoId.empty()) { d.trainAlso = find(d.trainAlsoId); if (d.trainAlso < 0) return "Einheit '" + d.id + "': trainAlso '" + d.trainAlsoId + "' gibt es nicht"; }
@@ -63,7 +68,7 @@ uint64_t Defs::signature() const {
   auto f = [&](double x) { b(&x, sizeof x); };
   for (auto& d : defs) { s(d.id); f(d.hp); f(d.attack); f(d.range); f(d.reload); f(d.armorM); f(d.armorP); f(d.speed); f(d.los); f(d.time); b(d.cost.r, sizeof d.cost.r); f(d.w * 16 + d.h); f(d.heal); f(d.healRange); f(d.shelter); f(d.fire); if (auto& h = d.hero; h.on) for (int v : {h.heal, h.healRange, h.cooldown, h.auraRange, h.attack, h.speed, h.armor, int(h.steadfast)}) f(v); f(d.guard); f(d.immune); f(d.market); s(d.trainAtId); s(d.trainAlsoId); s(d.needsId); s(d.boostId); s(d.techId); s(d.armsId); f(d.needsRange); f(d.boostRate); f(d.bridge); for (double g : d.gather) f(g); }
   for (auto& t : techs) { s(t.id); f(t.time); b(t.cost.r, sizeof t.cost.r); if (auto& q = t.form; q.on) for (int v : {int(q.tags), q.shape, q.melee, q.pierce, q.speed, q.reload, q.attack}) f(v); for (auto& e : t.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
-  for (auto& x : factions) { s(x.id); for (auto& e : x.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
+  for (auto& x : factions) { s(x.id); f(x.loot); for (auto& l : x.lacksId) s(l); for (auto& [q, v] : x.costMul) { s(q); f(v); } for (auto& e : x.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
   for (auto& w : weathers) { s(w.id); f(w.speed); f(w.farm); f(w.range); f(w.los); f(w.fire); f(w.windMin); f(w.windMax); f(w.bolts); }
   for (auto& m : missions) { s(m.id); f(m.timeLimit); f(double(m.players.size())); for (auto& p : m.players) s(p.faction); for (auto& g : m.goals) { f(int(g.type)); s(g.what); f(g.count); } for (auto& t : m.triggers) { f(t.at); f(t.owner); for (auto& u : t.units) { s(u.first); f(u.second); } } }
   return h;

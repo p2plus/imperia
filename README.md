@@ -6,6 +6,10 @@ rts für macos. römer, wikinger, japaner. holz hacken, mauern bauen, nachbarn �
 
 ![schlacht](docs/bilder/schlacht.jpg)
 
+## warum?
+
+nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so eins wollte ich nochmal haben.
+
 ## was drin ist
 
 - drei völker, drei zeitalter, technologiebaum, zwölf helden

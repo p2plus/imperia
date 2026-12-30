@@ -46,7 +46,7 @@ unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepan
   speed: 0.96, los: 7, radius: 0.26, tags: ["infantry", "sword", "metal", "military", "elite"] });
 
 unit("berserker", { name: "Berserker", desc: "Wikingische Elite: schnell, brutal und heilt sich selbst.", trainAt: "barracks", age: 2, faction: "viking", trainAlso: "castle",
-  cost: { food: 65, gold: 35 }, time: 15, hp: 92, attack: 13, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 3 }, bonus: { building: 5, spear: 3 }, regen: 1.0,
+  cost: { food: 65, gold: 35 }, time: 15, hp: 92, attack: 13, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 3 }, bonus: { building: 4, spear: 3 }, regen: 0.8,
   speed: 1.4, los: 7, radius: 0.25, tags: ["infantry", "sword", "military", "elite"] });
 
 unit("samurai", { name: "Samurai", desc: "Japanische Elite: rasend schnelle Schwerthiebe, stark gegen andere Eliten.", trainAt: "barracks", age: 2, faction: "japan", trainAlso: "castle",

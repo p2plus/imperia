@@ -36,13 +36,14 @@ uint32_t World::component(int p, int x, int y) {
   return c[idx(x, y)];
 }
 
+// Ein kleiner toter Winkel hinter der Mauer darf abgeschnitten werden, das Dorf selbst oder der Weg hinaus nie
 bool World::sealsOff(int p, int tx, int ty, int w, int h) {
   auto in = [&](int x, int y) { return x >= tx && x < tx + w && y >= ty && y < ty + h; };
   auto site = [&](int i) { const Ent* o = get(occ[size_t(i)]); return o && o->building && !o->started && def(*o).line && !def(*o).gate && !def(*o).bridge; };   // geplante Mauerstücke zählen schon mit
   uint32_t my = 0; int s = -1, tiles = 0; for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) if (uint32_t c = component(p, x, y)) { my = c; tiles++; }
   if (!my) return false;                        // Fläche ist schon gesperrt (Mauer ersetzt Palisade): ändert nichts
   // größtes Reststück suchen: von jedem freien Nachbarn aus fluten, bis eines (fast) das ganze Gebiet erfasst
-  std::vector<uint8_t> seen(size_t(W) * H, 0); std::vector<int> st; const int need = int(compSize[size_t(p)][my]) - tiles - 40;
+  std::vector<uint8_t> seen(size_t(W) * H, 0); std::vector<int> st; const int need = int(compSize[size_t(p)][my]) - tiles - 700;
   for (int y = ty - 1; y <= ty + h; y++) for (int x = tx - 1; x <= tx + w; x++) { if (in(x, y) || component(p, x, y) != my || seen[size_t(s = idx(x, y))] || site(s)) continue;
     int n = 0; seen[size_t(s)] = 1; st.assign(1, s); while (!st.empty()) { int k = st.back(); st.pop_back(); n++; for (int d = 0; d < 4; d++) { int a = k % W + DX[d], b = k / W + DY[d]; if (!inMap(a, b) || in(a, b) || seen[size_t(idx(a, b))] || component(p, a, b) != my || site(idx(a, b))) continue; seen[size_t(idx(a, b))] = 1; st.push_back(idx(a, b)); } }
     if (n >= need) return false; }

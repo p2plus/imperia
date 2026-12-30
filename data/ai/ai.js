@@ -89,6 +89,9 @@ ai((me, cmd) => {
   const heroGone = L.every < 5 && me.age >= 2 && !me.units.some(u => u.hero) && !me.buildings.some(b => b.items.some(i => i.startsWith("hero_"))), heroWish = heroGone && mil.length >= 5 && !threat.length && !(upWish && mil.length < 16) && now > (m.heroT || 0) + 60;
   if (heroWish) { goal = null; const c = cmd.cost("hero_" + me.faction + "_1"); keep = { food: 0, wood: 0, gold: 0, stone: 0, ...c }; }
   const spend = { ...res };
+  // Solange der Ring offen ist, gehört ein Teil des Holzes dem Wall, sonst schnappen es ihm Häuser und Truppen weg
+  const wallWood = m.fort && m.fort.gates && !m.fort.shut && me.units.filter(u => u.type === "villager").length > 8 ? Math.min(80, Math.max(0, spend.wood)) : 0; spend.wood -= wallWood;
+  const lines = m.fort && m.fort.keep || [];            // Mauerflucht: hier wird nichts anderes gebaut
   const ok = (c, hard) => { for (const r in c) if (c[r] && spend[r] - (hard ? 0 : keep[r]) < c[r]) return false; return true; };
   const take = c => { for (const r in c) spend[r] -= c[r]; };
 
@@ -111,12 +114,12 @@ ai((me, cmd) => {
       if (crew.length && dist(s, home) > 5) flee(crew);
       if (s.type !== "towncenter" && dist(s, home) > 12 && m.hot.some(h => dist(h, s) < 5)) { cmd.remove(s.id); m.bad[s.type] = now + 40; }
       continue; }
-    if (s.type === "wall" || s.type === "palisade") { if (vill.filter(v => v.job === "build").length >= 3) continue; }
+    if (s.type === "wall" || s.type === "palisade") { if (vill.filter(v => v.job === "build").length >= (s.type === "palisade" ? 6 : 3)) continue; }
     const on = vill.filter(v => v.job === "build" && v.target === s.id).length, want = s.type === "towncenter" ? 5 : s.w >= 3 && s.type !== "farm" ? 3 : 1; if (on < want) { const w = workers(s, want - on); if (w.length) cmd.work(ids(w), s.id); } }
   const put = (type, at, r0, r1, gap, n, hard) => {
     if (!cmd.can(type)) return false; const c = cmd.cost(type); if (!ok(c, hard)) return false;
     if ((m.bad[type] || 0) > now) return false;
-    const p = cmd.placeNear(type, at.x, at.y, r0, r1, gap, type === "tower" ? null : m.roads); if (!p) { m.bad[type] = now + 12; return false; } if (danger(p)) { m.bad[type] = now + 15; return false; }
+    const p = cmd.placeNear(type, at.x, at.y, r0, r1, gap, type === "tower" ? lines : lines.concat(m.roads || [])); if (!p) { m.bad[type] = now + 12; return false; } if (danger(p)) { m.bad[type] = now + 15; return false; }
     const w = workers(p, n); if (!w.length) return false; if (cmd.build(type, p.x, p.y, ids(w))) { take(c); return true; } return false; };
   const queued = me.buildings.reduce((n, b) => n + b.items.length, 0), prod = done("barracks").length + done("archery").length + done("stable").length + done("siegeworks").length;
   const pendingHouses = sites.filter(s => s.type === "house").length;
@@ -164,18 +167,25 @@ ai((me, cmd) => {
   if (L.micro && me.age >= 2) {
     if (m.fort === undefined) m.fort = cmd.random() < S.fort ? { at: now + 15 + cmd.random() * 60, tries: 0 } : null;
     if (m.fort === null && m.beaten >= 2) m.fort = { at: now, tries: 0 };
-    const F = m.fort;
-    if (F && !threat.length && !upWish && mil.length > 7 && B("smithy").length && done("barracks").length + done("archery").length > 1 && m.n % 4 === 0 && now > F.at && civ > 17 * L.vill) {
+    const F = m.fort, begun = F && F.gates; spend.wood += wallWood;
+    // Anfangen nur in Ruhe und mit genug Leuten; ein begonnener Ring wird auch in unruhigen Zeiten geschlossen, nur nicht dort, wo gerade Feinde stehen
+    if (F && now > F.at && m.n % 2 === 0 && (begun ? threat.length < 10 && civ > 8 : !threat.length && !upWish && mil.length > 7 && B("smithy").length && done("barracks").length + done("archery").length > 1 && civ > 17 * L.vill)) {
       const stone = me.techs.fortification === 2, gateAt = g => me.buildings.find(b => b.tx === g.x && b.ty === g.y && (b.type === "gate" || b.type === "palisadegate")), open = sites.filter(b => BARRIER.includes(b.type)).length;
-      const raise = (type, g) => { const c = cmd.cost(type); if (!ok(c, true) || danger(g) || !cmd.canPlace(type, g.x, g.y, g.v)) return false; const w = soldiers(g, 3) || workers(g, 2); if (!w.length || !cmd.build(type, g.x, g.y, ids(w), g.v)) return false; take(c); return true; };
-      if (!F.gates) { const p = cmd.planWall(12, 25, 120, 2); if (p) { F.gates = p.gates; F.walls = p.walls.map(t => [t.x, t.y]); F.i = F.put = F.mat = 0; cmd.log("Befestigung", p.walls.length, "Stück", p.gates.length, "Tore"); } else { F.at = now + 60; if (++F.tries > 5) m.fort = false; } }
-      else if (open < 9) {
+      const raise = (type, g) => { const c = cmd.cost(type); if (!ok(c, true) || danger(g) || !cmd.canPlace(type, g.x, g.y, g.v)) return false; const w = soldiers(g, 4) || workers(g, 3); if (!w.length || !cmd.build(type, g.x, g.y, ids(w), g.v)) return false; take(c); return true; };
+      const reach = Math.min(38, Math.max(25, 7 + me.buildings.reduce((k, b) => { const d = Math.max(Math.abs(b.x - home.x), Math.abs(b.y - home.y)); return BARRIER.includes(b.type) || d > 28 ? k : Math.max(k, d); }, 0)));
+      const adopt = p => { F.walls = p.walls.map(t => [t.x, t.y]); F.keep = [].concat(...F.walls); for (const g of F.gates) for (let k = 0; k < 3; k++) F.keep.push(g.x + (g.v ? 0 : k), g.y + (g.v ? k : 0)); F.i = 0; F.look = now; };
+      if (!F.gates) { const p = cmd.planWall(12, reach, 130, 2); if (p) { F.gates = p.gates; F.mat = 0; F.shut = false; adopt(p); cmd.log("Befestigung", p.walls.length, "Stück", p.gates.length, "Tore"); } else { F.at = now + 45; if (++F.tries > 6) m.fort = false; } }
+      else {
         const bare = F.gates.find(g => !gateAt(g)), wood = stone && F.gates.find(g => { const b = gateAt(g); return b && b.done && b.type === "palisadegate"; });
-        if (bare) { if (!raise(stone && res.stone > 60 ? "gate" : "palisadegate", bare) && ++F.tries > 25) { F.tries = 0; F.gates = null; F.at = now + 40; } }
-        else if (wood && F.mat && res.stone > 60) raise("gate", wood);
-        else { const type = F.mat ? "wall" : "palisade", c = cmd.cost(type); let crew = null, n = 0;
-          for (; F.i < F.walls.length && n < 8; F.i++) { const [x, y] = F.walls[F.i]; if (!ok(c, !F.mat)) break; if (!cmd.canPlace(type, x, y, false) || danger({ x, y })) continue; crew = crew || soldiers({ x, y }, 3) || workers({ x, y }, 2); if (!crew.length) break; if (cmd.build(type, x, y, ids(crew), false, n > 0)) { take(c); n++; F.put++; } }
-          if (F.i >= F.walls.length) { F.i = 0; if (F.put) F.put = 0; else if (stone && !F.mat) F.mat = 1; else { F.at = now + 70; const p = cmd.planWall(12, 25, 120, 0); if (p) for (const t of p.walls) F.walls.push([t.x, t.y]); } } }   // Lücken, die der Holzschlag gerissen hat, schließen
+        if (bare && !sites.some(b => b.tx === bare.x && b.ty === bare.y)) {  if (!raise(stone && res.stone > 60 ? "gate" : "palisadegate", bare) && !danger(bare) && ++F.tries > 30) { F.tries = 0; F.gates = null; F.at = now + 20; } }
+        if (F.gates && open < 14) {
+          // Zuerst muss der Ring dicht sein. Alle 15 Sekunden wird vom Dorf aus nachgesehen, ob es irgendwo hinausgeht: gefällter Wald, eingerissene Stücke, neue Häuser davor
+          if (now - F.look > 15) { const p = cmd.planWall(12, reach, 130, 0); if (p) { if (p.walls.length) { const same = F.walls && F.walls.length === p.walls.length; F.wait = same ? (F.wait || 0) + 1 : 0; adopt(p); if (F.wait > 4 && F.gates.length < 5) { F.wait = 0; const q = cmd.planWall(12, reach, 130, 1); if (q && q.gates.length) { F.gates = F.gates.concat(q.gates); adopt(q); cmd.log("Weiteres Tor"); } } } F.shut = !p.walls.length; F.look = now; if (F.shut && !F.told) { F.told = true; cmd.log("Wall geschlossen"); } } else { F.look = now; if (++F.tries > 12) { F.tries = 0; F.gates = null; } } }
+          let crew = null, n = 0; const c = cmd.cost("palisade");
+          if (!F.shut && F.gates) for (const [x, y] of F.walls) { if (n > 11 || !ok(c, true)) break; if (!cmd.canPlace("palisade", x, y, false) || danger({ x, y })) continue; crew = crew || soldiers({ x, y }, 4) || workers({ x, y }, 4); if (!crew.length) break; if (cmd.build("palisade", x, y, ids(crew), false, n > 0)) { take(c); n++; } }
+          // Erst der dichte Ring wird Stück für Stück zu Stein
+          else if (F.shut && stone && open < 6) { if (wood && res.stone > 60) raise("gate", wood); else { const cs = cmd.cost("wall"); for (const b of me.buildings.filter(b => b.type === "palisade" && b.done).sort((a, b) => dist(a, front0 || home) - dist(b, front0 || home)).slice(0, 6)) { if (!ok(cs, false) || danger(b)) break; crew = crew || soldiers(b, 4) || workers(b, 2); if (!crew.length) break; if (cmd.build("wall", b.tx, b.ty, ids(crew), false, n > 0)) { take(cs); n++; } } } }
+        }
       }
     }
     // Tore besetzen: je drei Bogenschützen
@@ -207,7 +217,7 @@ ai((me, cmd) => {
       const b = cmd.findNode("food", home.x, home.y, 20), h = cmd.findNode("hunt", home.x, home.y, 18); let n = b && h ? (b.dist < h.dist + 4 ? b : h) : b || h;
       if (n && !danger(n) && dist(nearest(tcs.concat(done("mill"), done("farmstead")), n) || home, n) < 14) { cmd.gather(v.id, n.id); return true; }
       const f = nearest(freeFarms.filter(x => !danger(x)), v); if (f) { freeFarms.splice(freeFarms.indexOf(f), 1); cmd.gather(v.id, f.id); return true; }
-      const hofs = done("farmstead"); if (hofs.length && B("farm").length < 26 && ok(cmd.cost("farm"), true) && !(m.nofield > now)) { let p = null; for (const h of hofs) if (!danger(h) && (p = cmd.placeNear("farm", h.x, h.y, 0, 11, 0, m.roads))) break; if (!p) m.nofield = now + 25; if (p && cmd.build("farm", p.x, p.y, [v.id])) { take(cmd.cost("farm")); busy.add(v.id); return true; } }
+      const hofs = done("farmstead"); if (hofs.length && B("farm").length < 26 && ok(cmd.cost("farm"), true) && !(m.nofield > now)) { let p = null; for (const h of hofs) if (!danger(h) && (p = cmd.placeNear("farm", h.x, h.y, 0, 11, 0, lines.concat(m.roads || [])))) break; if (!p) m.nofield = now + 25; if (p && cmd.build("farm", p.x, p.y, [v.id])) { take(cmd.cost("farm")); busy.add(v.id); return true; } }
       return false;
     }
     const camps = done(r === "wood" ? "lumbercamp" : r === "gold" ? "mine" : "quarry"), at = nearest(camps, v) || home; let n = null;
@@ -281,7 +291,13 @@ ai((me, cmd) => {
   else if (L.micro && me.age >= 2 && now > me.peace && now > (m.raidAt || L.firstAttack - 60) && !threat.length && m.state === "build") { const fit = mil.filter(u => u.hp > 0.6 && !u.fighting && dist(u, rally) < 14), cav = fit.filter(u => u.type === "cavalry" || u.type === "yabusame" || u.type === "shinobi"), foot = fit.filter(u => ["berserker", "archer", "axethrower", "swordsman"].includes(u.type));
     const band = cav.length >= 3 ? cav.slice(0, 7) : mil.length >= 9 && foot.length >= 5 ? cav.concat(foot).slice(0, 6) : [];   // ohne Reiterei zieht eine kleine Schar zu Fuß los
     if (band.length) { const soft = known.filter(e => ["lumbercamp", "mine", "quarry", "mill", "farmstead", "farm"].includes(e.type) && !forts.some(f => f.type !== "towncenter" && dist(f, e) < 9)), t = nearest(soft.filter(e => !e.id || cmd.reach(home.x + 4, home.y + 4, e.id) || cmd.reach(rally.x, rally.y, e.id)), home); if (t) { m.raid = { ids: ids(band), x: t.x, y: t.y, end: now + (cav.length >= 3 ? 75 : 110) }; cmd.move(m.raid.ids, t.x, t.y); cmd.log("Überfall", t.type, Math.round(t.x), Math.round(t.y), band.length); } } }
-  const away = (m.raid ? m.raid.ids : []).concat(hero && m.heroRest ? [hero.id] : []);
+  const away = (m.raid ? m.raid.ids : []).concat(hero && m.heroRest ? [hero.id] : [], m.rear ? m.rear.ids : []);
+  // Nachhut: hält den Verfolger auf, bis die anderen fort sind, und löst sich dann selbst
+  if (m.rear && now > m.rear.end) { cmd.move(m.rear.ids, rally.x, rally.y); m.rear = null; }
+  const withdraw = (list, why) => { const pack = foes.filter(e => e.military && list.some(u => dist(u, e) < 12)), e = pack.length ? nearest(pack, list[0]) : null;
+    const line = e && L.micro && list.length >= 6 ? list.filter(u => !SIEGE.includes(u.type) && !["archer", "axethrower", "yabusame"].includes(u.type) && !u.hero && u.hp > 0.45).sort((a, b) => dist(a, e) - dist(b, e)).slice(0, Math.ceil(list.length * 0.3)) : [];
+    if (line.length > 2) { m.rear = { ids: ids(line), end: now + 7 }; cmd.attackMove(m.rear.ids, e.x, e.y, drill("stand", e)); } else line.length = 0;
+    const go = list.filter(u => !line.includes(u)); if (go.length) cmd.move(ids(go), rally.x, rally.y); cmd.log("Rückzug", list.length, why, "Nachhut", line.length); };
   if (m.recall) m.recall.ids = m.recall.ids.filter(i => mil.some(u => u.id === i));
   const flying = m.recall ? m.recall.ids : [];
   // Ins Feld zieht das Heer, das gemeinsam aufgebrochen ist. Wer später ausgebildet wird, sammelt sich daheim und rückt als Trupp nach.
@@ -296,7 +312,7 @@ ai((me, cmd) => {
     const lack = Math.ceil(threat.length * 1.5) + 1 - guard.length - militia.length - flying.length;
     if (lack > 0 && far.length && (threat.length > 1 || core.some(b => b.attacked))) { const go = far.slice(0, far.length - lack < 6 ? far.length : lack); m.recall = { ids: flying.concat(ids(go)), t: now }; if (go.length === far.length && m.state === "attack") { m.state = "build"; m.lastAttack = now - L.gap * 0.6; m.flank = null; } cmd.log("Rückruf", go.length, "gegen", threat.length); }
     const back = m.recall ? army.filter(u => m.recall.ids.includes(u.id)) : []; if (m.recall) m.recall.t = now;
-    const run = back.filter(u => dist(u, e) > 16 && (u.job !== "move" || m.n % 8 === 0)); if (run.length) cmd.move(ids(run), e.x, e.y);
+    const run = back.filter(u => dist(u, e) > 16 && !u.attacked && !u.fighting && (u.job !== "move" || m.n % 8 === 0)); if (run.length) cmd.move(ids(run), e.x, e.y);
     if (m.n % 2 === 0) goAll(guard.concat(back.filter(u => dist(u, e) <= 16)), e);
     if (pop < threat.length && threat.length <= 4 && me.age === 1) cmd.attack(ids(vill.filter(v => dist(v, e) < 7).slice(0, 5)), e.id);
     if (m.state !== "attack") return;
@@ -321,7 +337,8 @@ ai((me, cmd) => {
     else if (L.micro) go = false;
     if (go && L.micro && !full && (me.weather === "storm" || me.weather === "gale" && done("archery").length) && now - m.lastAttack < 420) go = false;   // bei Gewitter und Sturm wartet ein kluger Feldherr
     if (go && !known.length && now < L.firstAttack + 600 + me.W * 2) go = false;      // ohne Kunde vom Feind kein Feldzug; erst nach langer Zeit sucht das Heer selbst
-    if (go) { m.state = "attack"; m.host = ids(army); m.relief = null; m.reg = { x: rally.x, y: rally.y, end: now + 50 }; m.regAt = 0; m.launched = pop; m.wave++; m.lastAttack = now; m.foe = w ? w.id : undefined; m.flank = null; m.odds = 0; m.split = L.micro && pop >= 16; cmd.log("Angriff", m.wave, "mit", pop);
+    if (go) { m.state = "attack"; m.grit = cmd.random() < 0.35 ? 99 : 1.6 + cmd.random() * 0.9; m.host = ids(army);   // Mut dieser Welle: ein Drittel ficht den Angriff bis zum Ende aus
+      m.relief = null; m.reg = { x: rally.x, y: rally.y, end: now + 50 }; m.regAt = 0; m.launched = pop; m.wave++; m.lastAttack = now; m.foe = w ? w.id : undefined; m.flank = null; m.odds = 0; m.split = L.micro && pop >= 16; cmd.log("Angriff", m.wave, "mit", pop);
       // Bereitstellung: das Heer sammelt sich erst außer Sicht des Ziels, dann geht es gemeinsam los
       const t = aim(); m.muster = null; if (t && dist(t, rally) > 34) { const l = dist(t, rally); let p = null, bq = -1e9; m.sides = m.sides || [];
       // Welche Seite? Feindliche Türme und die zuletzt genommene Richtung zählen dagegen, ein langer Umweg auch.
@@ -337,17 +354,17 @@ ai((me, cmd) => {
       if (R) { const g = rest.filter(u => R.includes(u.id)), here = g.filter(u => dist(u, mid) < 14); if (!g.length) m.relief = null; else if (here.length * 2 > g.length) { m.host = m.host.concat(ids(g)); m.launched += g.length; m.relief = null; cmd.log("Verstärkung", g.length); } else if (m.n % 5 === 0) { const f = g.filter(u => !u.fighting); if (f.length) cmd.attackMove(ids(f), mid.x, mid.y, 0); } }
       else if (ready.length >= Math.max(6, pop * 0.35)) { m.relief = ids(ready); cmd.log("Nachschub", ready.length); }
       if (m.n % 5 === 2) { const f = rest.filter(u => !(m.relief && m.relief.includes(u.id)) && u.job === "idle" && !u.fighting && dist(u, rally) > 9); if (f.length) cmd.attackMove(ids(f), rally.x, rally.y); } }
-    const front = army.filter(u => dist(u, rally) > 14), around = foes.filter(e => e.military && front.some(u => dist(u, e) < 10)), near = around.length, mine = force(front), theirs = force(around) + known.reduce((a, e) => a + (FORT[e.type] && front.some(u => dist(u, e) < 7) ? FORT[e.type] : 0), 0);
+    const front = army.filter(u => dist(u, rally) > 14), around = foes.filter(e => e.military && front.some(u => dist(u, e) < 13)), near = around.length, mine = force(front), theirs = force(around) + known.reduce((a, e) => a + (FORT[e.type] && front.some(u => dist(u, e) < 7) ? FORT[e.type] : 0), 0);
     // geordneter Rückzug, bevor das Heer aufgerieben ist: sammeln, verstärken, wiederkommen
-    m.odds = L.micro && !full && theirs > mine * 1.7 && near > 2 ? (m.odds || 0) + 1 : 0;
-    if (!pop || m.odds > 3 || (L.micro && pop < m.launched * 0.5 && near > pop * 1.3)) { m.flank = m.muster = null; m.state = "build"; m.lastAttack = now; m.odds = 0; if (pop) { cmd.move(ids(army), rally.x, rally.y); cmd.log("Rückzug", pop, "gegen", near); } return; }
+    m.odds = L.micro && !full && theirs > mine * (m.grit || 1.8) && near > 2 ? (m.odds || 0) + 1 : 0;
+    if (!pop || m.odds > 1 || (L.micro && (m.grit || 0) < 9 && pop < m.launched * 0.4 && near > pop * 1.5)) { m.flank = m.muster = null; m.state = "build"; m.lastAttack = now; m.odds = 0; if (pop) withdraw(army, "gegen " + near); return; }
     // Zusammenbleiben: zieht sich der Zug auseinander, wartet die Spitze, bis alle aufgeschlossen haben. Ohne Not kämpft niemand allein.
     const line = army.filter(u => !SIEGE.includes(u.type)), nl = line.length;   // Belagerungsgerät ist viel langsamer und schließt erst am Sammelplatz auf
     if (nl > 3 && !threat.length) { const xs = line.map(u => u.x).sort((a, b) => a - b), ys = line.map(u => u.y).sort((a, b) => a - b), c = nearest(line, { x: xs[nl >> 1], y: ys[nl >> 1] }), part = p => line.filter(u => dist(u, p) < 9).length / nl, hot = near > 2 || front.filter(u => u.attacked).length > pop * 0.25;
       if (!m.reg && now > (m.regAt || 0) && part(c) < 0.7 && !(hot && part(c) > 0.45)) { m.reg = { x: c.x, y: c.y, end: now + 40 }; cmd.log("Aufschließen", Math.round(part(c) * 100)); }
       if (m.reg) { if (part(m.reg) >= 0.85 || now > m.reg.end || hot && part(m.reg) > 0.6) { m.reg = null; m.regAt = now + 20; } else { if (m.n % 3 === 0) { const g = line.filter(u => !u.fighting && dist(u, m.reg) > 6); if (g.length) cmd.attackMove(ids(g), m.reg.x, m.reg.y, near > 2 ? drill("stand", m.reg) : 0); } return; } } }
     if (m.muster) { const M = m.muster, slow = threat.length ? [] : army.filter(u => dist(u, M) > 7), hit = near > 2 && front.filter(u => u.attacked).length > pop * 0.2;
-      if (hit || now > M.end || slow.length < pop * 0.15) { m.muster = null; const w = L.micro && m.foe !== undefined && site(m.foe); if (w && !full && !hit && mine < guard(m.foe, w) * 0.65) { m.state = "build"; m.lastAttack = now - L.gap * 0.5; cmd.move(ids(army), rally.x, rally.y); cmd.log("Rückzug", pop, "gegen", Math.round(guard(m.foe, w))); return; } cmd.log("Sturm", pop); }
+      if (hit || now > M.end || slow.length < pop * 0.15) { m.muster = null; const w = L.micro && m.foe !== undefined && site(m.foe); if (w && !full && !hit && mine < guard(m.foe, w) * 0.65) { m.state = "build"; m.lastAttack = now - L.gap * 0.5; withdraw(army, "vor " + Math.round(guard(m.foe, w))); return; } cmd.log("Sturm", pop); }
       else { if (m.n % 4 === 0) { const g = slow.filter(u => u.job === "idle" && !u.fighting); if (g.length) cmd.attackMove(ids(g), M.x, M.y, drill("march", M)); } return; } }
     // nichts mehr bekannt: ausschwärmen und die Karte absuchen
     if (!known.length && !guesses(me).some(p => !cmd.explored(p.x, p.y))) { for (const u of army) if (u.job === "idle" && !u.fighting) { let p = null; for (let i = 0; i < 8; i++) { p = { x: 3 + cmd.random() * (me.W - 6), y: 3 + cmd.random() * (me.H - 6) }; if (!cmd.visible(p.x, p.y)) break; } cmd.attackMove(u.id, p.x, p.y); } return; }

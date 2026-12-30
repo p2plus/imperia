@@ -48,6 +48,7 @@ struct Ent {
   int builders = 0, buildersNow = 0;
   std::vector<QItem> queue; Order rally; int food = 0; Id farmer = 0; int gateOpen = 0; uint8_t served = 0;   // served: Bit 0 benötigtes Gebäude in der Nähe, Bit 1 Ertragsgebäude in der Nähe
   Id inside = 0; int guests = 0;   // Einheit: Gebäude, in dem sie Schutz sucht; Gebäude: Zahl der Schutzsuchenden
+  int chase = 0;  // so lange läuft die Einheit schon einem Fliehenden nach, ohne ihn zu erreichen
   int pace = 0;   // Marschtempo in Formation, 0 = eigenes
   int burn = 0; int8_t burnBy = -1;              // brennt noch so viele Schritte
   int panicUntil = 0, readyAt = 0; int16_t aura = 0;   // Panik bis; Heilruf wieder bereit ab; Held, der ausstrahlt (Definition + 1)

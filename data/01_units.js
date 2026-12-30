@@ -28,9 +28,14 @@ unit("catapult", { name: "Katapult", desc: "Flächenschaden aus großer Entfernu
   cost: { wood: 180, gold: 130 }, time: 34, hp: 80, attack: 38, type: "siege", range: 8.5, minRange: 2.2, reload: 4.5, projectile: "boulder", splash: 1.1,
   armor: { melee: 0, pierce: 6 }, bonus: { building: 45 }, speed: 0.72, los: 10, radius: 0.42, pop: 3, tags: ["siege", "military"] });
 
+// Nur über den Geheimcode „donnerwagen": keine Ausbildungsstätte, daher für niemanden baubar.
+unit("thunderwagon", { name: "Donnerwagen", desc: "Schnellfeuer-Katapult aus einer anderen Zeit. Gibt es nur per Geheimcode.", model: "catapult", age: 1,
+  cost: {}, time: 1, hp: 600, attack: 60, type: "siege", range: 9, reload: 0.5, projectile: "boulder", splash: 1.1,
+  armor: { melee: 6, pierce: 10 }, bonus: { building: 60 }, speed: 1.9, los: 12, radius: 0.42, pop: 1, tags: ["siege", "military"] });
+
 // ---- Spezialeinheiten ----
 unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepanzert, langsam, hält jede Linie.", trainAt: "barracks", age: 2, faction: "roman", trainAlso: "castle",
-  cost: { food: 65, gold: 45 }, time: 18, hp: 100, attack: 10, type: "melee", reload: 1.7, armor: { melee: 4, pierce: 4 }, bonus: { spear: 3, building: 3 },
+  cost: { food: 65, gold: 45 }, time: 18, hp: 105, attack: 10, type: "melee", reload: 1.7, armor: { melee: 4, pierce: 4 }, bonus: { spear: 3, building: 3 },
   speed: 1.02, los: 7, radius: 0.26, tags: ["infantry", "sword", "military", "elite"] });
 
 unit("berserker", { name: "Berserker", desc: "Wikingische Elite: schnell, brutal und heilt sich selbst.", trainAt: "barracks", age: 2, faction: "viking", trainAlso: "castle",

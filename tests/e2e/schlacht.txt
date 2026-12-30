@@ -1,0 +1,23 @@
+wait 5
+skirmish 1 2 1 0 0 11
+wait 5
+age 3
+spawn legionary 0 24 -9 7
+spawn archer 0 24 -9 11
+spawn cavalry 0 12 -9 14
+spawn catapult 0 3 -5 16
+spawn berserker 1 30 4 7
+spawn archer 1 24 5 10
+spawn cavalry 1 12 5 13
+charge 0 10 -3 10
+near -1 9
+zoom 20
+wait 75
+shot build/tmp/s/b1.png
+wait 90
+shot build/tmp/s/b2.png
+wait 100
+zoom 11
+wait 60
+shot build/tmp/s/b3.png
+wait 3

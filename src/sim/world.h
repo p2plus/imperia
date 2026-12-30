@@ -56,6 +56,9 @@ struct Ghost { int16_t def; int8_t owner; int16_t tx, ty; uint8_t w, h; };   // 
 
 struct PlayerStats { int gathered[NRES] = {0, 0, 0, 0}; int killed = 0, lost = 0, razed = 0, trained = 0, built = 0; int ageTick[4] = {0, 0, 0, 0}; int maxPop = 0; };
 
+// Geheimcodes: Schalter je Spieler, siehe cheats.inl
+enum CheatBit : uint32_t { CH_FAST = 1, CH_GATHER = 2, CH_GOD = 4, CH_KILL = 8, CH_POP = 16, CH_MAP = 32, CH_ALL = 63 };
+struct CheatInfo { const char *code, *name, *desc; uint32_t bit; }; extern const std::vector<CheatInfo> CHEATS; int findCheat(const std::string& text);
 struct Player {
   bool active = false, ai = false, defeated = false; int faction = 0, team = 0, difficulty = 1; std::string name;
   int res[NRES] = {0, 0, 0, 0};       // in Tausendstel
@@ -65,16 +68,19 @@ struct Player {
   std::string brain;                 // Gedächtnis der KI (JSON)
   int homeless = 0;                  // Schritte ohne Gebäude
   int peace = 0;                     // KI greift vorher nicht an (Sekunden)
+  uint32_t cheats = 0; bool cheated = false;
+  bool cheat(uint32_t b) const { return !ai && (cheats & b); }
   int have(int r) const { return res[r] / 1000; }
 };
 
-enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade };   // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
+enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat };   // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
-enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone };
+enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat };
 struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def = -1; int a = 0; std::string text; };
 
-struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 1; std::string name; int peace = 0; };
+constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
+struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 2; std::string name; int peace = 0; };
 struct Config { uint64_t seed = 1; int size = 96; int climate = 0; bool weather = true; int mission = -1;   // Klima: 0 gemäßigt, 1 nordisch, 2 südlich
   std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe
 constexpr int NMAPS = 5;
@@ -148,7 +154,7 @@ struct World {
   Ent& spawnUnit(int p, int def, V2 pos); Ent& spawnBuilding(int p, int def, int tx, int ty, bool rot, bool done);
   void kill(Ent& e, int byPlayer); void damage(Ent& victim, int attack, const Def& src, int srcOwner, Id srcId, int percent = 100);
   bool valid() const;                              // prüft einen geladenen Zustand vollständig
-  void applyCommand(const Command& c); void recomputeStats(int p); void finishTech(int p, int tech); void updateFog();
+  void applyCommand(const Command& c); void recomputeStats(int p); void finishTech(int p, int tech); void applyCheat(int p, int k); void dropQueued(int p, int t); void updateFog();
   void removeNode(int i); bool generateMap(const Config& c, std::string& err);
 
 private:

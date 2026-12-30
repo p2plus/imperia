@@ -1,0 +1,35 @@
+# über 200 Einheiten im laufenden Kampf bei ausgebauter Basis, Standardqualität
+wait 5
+skirmish 1 2 1 0 0 11
+wait 5
+give 9000 9000 9000 9000
+ai
+sim 7000
+age 3
+key a11
+wait 60
+bench start
+wait 300
+bench end Basis
+shot build/tmp/s/p0.png
+wait 3
+spawn legionary 0 60 -11 8
+spawn archer 0 48 -11 13
+spawn cavalry 0 24 -11 18
+spawn berserker 1 60 5 8
+spawn archer 1 48 5 13
+spawn cavalry 1 24 5 18
+charge 0 12 -4 12
+near -1 11
+zoom 26
+wait 40
+bench start
+wait 500
+bench end Schlacht
+shot build/tmp/s/p1.png
+wait 3
+zoom 45
+wait 40
+bench start
+wait 200
+bench end Weitester Blick

@@ -2,9 +2,11 @@
 // me  = eigene Lage und alles, was dieser Spieler SIEHT (kein Blick durch den Nebel).
 // cmd = Befehle, dieselben wie für Menschen. me.mem = Gedächtnis (wird mit dem Spielstand gespeichert).
 const LEVEL = [
-  { vill: 0.55, every: 3, wave: 0.6, firstAttack: 600, gap: 200, techs: false, trainers: 1, micro: false },   // leicht
-  { vill: 0.85, every: 1, wave: 0.9, firstAttack: 420, gap: 110, techs: true, trainers: 2, micro: true },     // mittel
-  { vill: 1.0, every: 1, wave: 1.0, firstAttack: 330, gap: 70, techs: true, trainers: 3, micro: true },       // schwer (einziger Vorteil: +15 % Sammeln, siehe README)
+  { vill: 0.40, every: 4, wave: 0.4, firstAttack: 960, gap: 320, techs: false, trainers: 1, micro: false },   // 0 sehr leicht
+  { vill: 0.55, every: 3, wave: 0.6, firstAttack: 600, gap: 200, techs: false, trainers: 1, micro: false },   // 1 leicht
+  { vill: 0.85, every: 1, wave: 0.9, firstAttack: 420, gap: 110, techs: true, trainers: 2, micro: true },     // 2 mittel
+  { vill: 1.0, every: 1, wave: 1.0, firstAttack: 330, gap: 70, techs: true, trainers: 3, micro: true },       // 3 schwer
+  { vill: 1.1, every: 1, wave: 1.0, firstAttack: 300, gap: 50, techs: true, trainers: 4, micro: true },       // 4 legendär (einziger Vorteil: +25 % Sammeln, siehe World::init)
 ];
 // Vorlieben je Volk: Gewichte der Truppen und wie früh angegriffen wird
 const STYLE = {
@@ -28,7 +30,7 @@ function guesses(me) {               // Startplätze liegen gleichmäßig auf ei
 }
 
 ai((me, cmd) => {
-  const L = LEVEL[me.difficulty] || LEVEL[1], S = STYLE[me.faction] || STYLE.roman, m = me.mem, now = me.time;
+  const L = LEVEL[me.difficulty] || LEVEL[2], S = STYLE[me.faction] || STYLE.roman, m = me.mem, now = me.time;
   m.n = (m.n || 0) + 1; if (m.n % L.every) return;
   const res = me.res, vill = me.units.filter(u => u.type === "villager"), mil = me.units.filter(u => u.military);
   const B = t => me.buildings.filter(b => b.type === t), done = t => B(t).filter(b => b.done), tcs = done("towncenter"), home = tcs[0] || me.buildings.find(b => b.done) || me.start;

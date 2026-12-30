@@ -1,0 +1,15 @@
+wait 5
+watch 4711
+wait 300
+shot build/tmp/s/z1.png
+wait 3
+sim 6000
+wait 500
+shot build/tmp/s/z2.png
+wait 3
+sim 40000
+wait 200
+expect over = 1
+expect ended = 1
+shot build/tmp/s/z3.png
+wait 3

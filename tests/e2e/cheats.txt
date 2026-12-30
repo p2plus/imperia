@@ -1,0 +1,71 @@
+wait 5
+skirmish 1 2 1 0 0 11
+wait 5
+key 257
+wait 3
+expect chat = 1
+# Buchstaben lösen in der Eingabezeile keine Tastenkürzel aus
+key 80
+wait 2
+expect paused = 0
+type hilfe
+key 257
+wait 6
+shot build/tmp/s/c1.png
+wait 3
+type quatsch
+key 257
+wait 3
+expect chat = 1
+type Füllhorn
+key 257
+wait 10
+expect chat = 0
+expect gold > 10000
+expect foegold < 1000
+key 257
+wait 2
+type volksfest
+key 257
+wait 10
+expect pop > 70
+key 257
+wait 2
+type zeitsprung
+key 257
+wait 10
+expect age = 2
+key 257
+wait 2
+type adlerauge
+key 257
+wait 10
+key 257
+wait 2
+type donnerwagen
+key 257
+wait 10
+expect count thunderwagon = 1
+unit thunderwagon
+wait 20
+expect selected thunderwagon = 1
+spawn berserker 1 12 5 5
+wait 150
+shot build/tmp/s/c2.png
+wait 3
+# Esc schließt nur die Eingabezeile
+key 257
+wait 3
+key esc
+wait 3
+expect chat = 0
+expect menu = 0
+key 257
+wait 2
+type Veni, vidi, vici!
+key 257
+wait 200
+expect won = 1
+expect foecheats = 0
+shot build/tmp/s/c3.png
+wait 3

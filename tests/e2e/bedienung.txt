@@ -1,0 +1,169 @@
+wait 5
+skirmish 1 2 1 0 0 11
+wait 5
+give 5000 5000 5000 5000
+# Doppelklick wählt alle desselben Typs, Gruppe 1
+dunit villager
+wait 20
+expect selected villager = 5
+mod ctrl
+key 49
+wait 2
+mod none
+expect group1 = 5
+key esc
+wait 3
+expect selected any = 0
+key 49
+wait 3
+expect selected villager = 5
+# Umschalt reiht Befehle aneinander
+ground 6 5 1
+wait 6
+mod shift
+ground 6 8 1
+wait 6
+ground -4 8 1
+wait 6
+mod none
+expect queued > 1
+# Mauer ziehen
+key esc
+wait 2
+key 49
+wait 3
+ui Bauen: Militär
+wait 5
+ui Mauer
+wait 5
+expect place = 1
+ground -5 4.5 9
+wait 2
+down_here
+wait 3
+ground 5 4.5 9
+wait 3
+shot build/tmp/s/k1.png
+wait 3
+up_here
+wait 8
+expect count wall > 5
+key esc
+wait 3
+# Sammelpunkt per Rechtsklick
+key a11
+wait 20
+expect selected towncenter = 1
+node berries
+wait 6
+expect rally = 1
+# Fünf auf einmal, dann abbrechen
+mod shift
+ui Dorfbewohner
+wait 6
+mod none
+expect queue towncenter = 5
+ui Warteschlange 3
+wait 6
+expect queue towncenter = 4
+# Aufstieg erforschen und Forschung in der Schlange
+sim 1700
+expect count villager > 7
+age 2
+ai_build market
+wait 5
+unit market
+wait 6
+expect selected market = 1
+shot build/tmp/s/k2.png
+wait 3
+ui 100 Holz verkaufen
+wait 6
+expect wood < 5600
+# Rahmen und Angriffsbewegung
+spawn spearman 0 6 -7 5
+wait 4
+key a12
+wait 4
+expect selected spearman > 5
+ui Angriffsbewegung
+wait 4
+ground 8 1 0
+wait 8
+expect order attackmove > 4
+# Speichern, Laden, Menü
+key a17
+wait 5
+sim 200
+key a18
+wait 8
+expect screen = 8
+expect count spearman > 5
+key esc
+wait 3
+key esc
+wait 5
+expect menu = 1
+shot build/tmp/s/k3.png
+wait 3
+ui Speichern
+wait 5
+ui Laden
+wait 6
+expect screen = 4
+shot build/tmp/s/k4.png
+wait 3
+key esc
+wait 4
+expect screen = 8
+ui Einstellungen
+wait 5
+ui Tastenbelegung
+wait 5
+ui Pause
+wait 5
+key 74
+wait 5
+expect key = 74
+ui Standard wiederherstellen
+wait 5
+expect key = 80
+ui Zurück
+wait 5
+ui Aufgeben
+wait 200
+expect ended = 1
+shot build/tmp/s/k5.png
+wait 3
+ui Karte ansehen
+wait 5
+expect showall = 1
+expect ended = 0
+key esc
+wait 5
+ui Zum Hauptmenü
+wait 5
+expect screen = 0
+# Mission
+mission roman1
+wait 200
+expect screen = 8
+shot build/tmp/s/k6.png
+wait 3
+spawn legionary 0 6 5 5
+ai_build barracks
+age 2
+sim 40
+wait 200
+expect won = 1
+expect goals = 3
+shot build/tmp/s/k7.png
+wait 3
+ui Nächste Mission
+wait 6
+expect screen = 3
+shot build/tmp/s/k8.png
+wait 3
+ui Mission beginnen
+wait 30
+expect screen = 8

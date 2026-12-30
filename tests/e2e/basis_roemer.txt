@@ -1,0 +1,13 @@
+wait 5
+skirmish 1 2 1 0 0 21
+wait 5
+give 3000 3000 3000 3000
+ai
+sim 9000
+weather clear
+center towncenter 0
+zoom 30
+yaw 0.35
+wait 120
+shot build/tmp/s/basis_roemer.png
+wait 3

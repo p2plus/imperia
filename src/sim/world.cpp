@@ -17,8 +17,8 @@ std::string World::init(const Defs& d, const Config& c) {
   ents.reserve(MAX_ENTS); players = {};
   std::vector<int> leaderUse(d.factions.size(), 0);
   for (int p = 0; p < nPlayers; p++) { auto& P = players[p]; auto& pc = c.players[p]; P.active = true; P.ai = pc.ai; P.faction = d.findFaction(pc.faction); if (P.faction < 0) return "Volk '" + pc.faction + "' gibt es nicht";
-    P.team = pc.team >= 0 ? pc.team : p; P.peace = pc.peace; P.difficulty = pc.difficulty; auto& L = d.factions[P.faction].leaders; P.name = !pc.name.empty() ? pc.name : L.empty() ? d.factions[P.faction].name : L[size_t(leaderUse[P.faction]++) % L.size()];
-    P.techs.assign(d.techs.size(), 0); P.techQueued.assign(d.techs.size(), 0); P.gatherBonus = pc.ai && pc.difficulty >= 2 ? 1150 : 1000;     // nur die höchste Stufe erhält einen Sammelbonus
+    P.team = pc.team >= 0 ? pc.team : p; P.peace = pc.peace; P.difficulty = std::clamp(pc.difficulty, 0, NLEVELS - 1); auto& L = d.factions[P.faction].leaders; P.name = !pc.name.empty() ? pc.name : L.empty() ? d.factions[P.faction].name : L[size_t(leaderUse[P.faction]++) % L.size()];
+    P.techs.assign(d.techs.size(), 0); P.techQueued.assign(d.techs.size(), 0); P.gatherBonus = pc.ai && pc.difficulty >= NLEVELS - 1 ? 1250 : 1000;     // nur die höchste Stufe erhält einen Sammelbonus
     P.res[FOOD] = 200000; P.res[WOOD] = 250000; P.res[GOLD] = 100000; P.res[STONE] = 100000; P.st.ageTick[1] = 0; P.brain = "{}";
     if (mission >= 0) { auto& mp = d.missions[mission].players[p]; for (int r = 0; r < NRES; r++) P.res[r] = mp.res[r] * 1000; P.age = std::clamp(mp.age, 1, 3); for (size_t t = 0; t < d.techs.size(); t++) if (d.techs[t].ageUp && d.techs[t].ageUp <= P.age) P.techs[t] = 1; }
     recomputeStats(p); }
@@ -46,6 +46,7 @@ void World::recomputeStats(int p) {
     s.hp = std::max(1, r(v[0])); s.attack = r(v[1]); s.range = r(v[2] * ONE); s.reload = std::max(4, r(v[3] * TPS)); s.armorM = r(v[4]); s.armorP = r(v[5]); s.speed = r(v[6] * ONE / TPS); s.los = std::max(1, r(v[7])); s.carry = r(v[8] * 1000); s.build = r(v[9] * 1000); s.train = r(v[10] * 1000); s.regen = r(v[11] * 100);
     for (int g = 0; g < NGATHER; g++) s.gather[g] = r(v[int(StatId::Gather0) + g] * 1000 / TPS);
   }
+  if (P.cheat(CH_GATHER)) for (auto& s : P.stats) for (int& g : s.gather) g *= 5;
   if (!old.empty()) for (auto& e : ents) if (e.alive && e.owner == p && old[e.def].hp != P.stats[e.def].hp) e.hp = int(int64_t(e.hp) * P.stats[e.def].hp / old[e.def].hp);
 }
 
@@ -186,6 +187,7 @@ void World::applyCommand(const Command& c) {
       if (buy ? P.have(GOLD) < g : P.have(r) < 100) { refuse(c.player, buy ? "Nicht genug Gold" : "Nicht genug zum Verkaufen"); break; }
       P.res[GOLD] += (buy ? -g : g) * 1000; P.res[r] += buy ? 100000 : -100000; price[r] = std::clamp(price[r] + (buy ? 30 : -30), 200, 4000); events.push_back({EvType::Deposit, c.player, P.start, 0, -1, GOLD, {}}); break; }
     case CmdType::Resign: P.defeated = true; P.defeatedAt = tick; for (auto& e : ents) if (e.alive && e.owner == c.player) kill(e, -1); events.push_back({EvType::Defeated, c.player, P.start, 0, -1, 1, {}}); checkVictory(); break;
+    case CmdType::Cheat: applyCheat(c.player, c.def); break;
   }
 }
 
@@ -250,7 +252,8 @@ void World::fire(Ent& e, Id target) {
 void World::damage(Ent& v, int atk, const Def& src, int owner, Id srcId, int pct) {
   if (!v.alive) return;
   const Def& d = def(v); const Stats& s = stats(v); int arm = src.dmg == PIERCE ? s.armorP : src.dmg == MELEE ? s.armorM : v.building ? 0 : s.armorM; int dmg = std::max(1, atk - arm); for (auto& b : src.bonus) if (d.tags & b.tag) dmg += b.dmg;
-  v.hp -= dmg * pct; v.attacker = srcId; if (tick - v.attackedAt > 160) events.push_back({EvType::UnderAttack, v.owner, v.pos, v.id, v.def, v.building, {}}); v.attackedAt = tick;
+  int loss = owner >= 0 && players[owner].cheat(CH_KILL) ? v.hp : dmg * pct; if (players[v.owner].cheat(CH_GOD)) loss = 0;
+  v.hp -= loss; v.attacker = srcId; if (tick - v.attackedAt > 160) events.push_back({EvType::UnderAttack, v.owner, v.pos, v.id, v.def, v.building, {}}); v.attackedAt = tick;
   if (v.hp <= 0) kill(v, owner);
 }
 void World::kill(Ent& e, int by) {
@@ -319,7 +322,7 @@ void World::doBuild(Ent& e, Order& o) {
     if (!goTo(e, b->id, {}, b->building ? IN_REACH : 700)) { if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) fin = true; else return; }
     else { e.act = Act::Hammer; V2 f = b->pos - e.pos; if (f.x || f.y) e.dir = withLen(f, ONE); if (!b->started) startWork(*b); if ((tick + int(e.id)) % 20 == 0) events.push_back({EvType::Work, e.owner, e.pos, e.id, e.def, 10, {}});
       const Def& d = def(*b); int total = std::max(1, d.time) * 1000, mh = maxHp(*b); b->buildersNow++; int n = std::max(1, b->builders);
-      if (!b->done) { int inc = int(int64_t(stats(e).build) * (n + 2) / (3 * n)); b->progress += inc; b->hp = std::min(mh, b->hp + int(int64_t(mh) * 9 / 10 * inc / total) + 1); if (b->progress >= total) completeBuilding(*b); }
+      if (!b->done) { int inc = int(int64_t(stats(e).build) * (n + 2) / (3 * n)); if (players[e.owner].cheat(CH_FAST)) inc = total; b->progress += inc; b->hp = std::min(mh, b->hp + int(int64_t(mh) * 9 / 10 * inc / total) + 1); if (b->progress >= total) completeBuilding(*b); }
       else { int dh = std::max(1, int(int64_t(mh) * stats(e).build / total / 2)); dh = std::min(dh, mh - b->hp); auto& P = players[e.owner]; bool ok = true; int c[NRES]; for (int r = 0; r < NRES; r++) { c[r] = int(int64_t(d.cost.r[r]) * 500 * dh / mh); if (d.cost.r[r] && !c[r]) c[r] = 1; if (P.res[r] < c[r]) ok = false; } if (!ok) { if (tick % 60 == 0) refuse(e.owner, "Zu wenig Rohstoffe für die Reparatur"); return; } for (int r = 0; r < NRES; r++) P.res[r] -= c[r]; b->hp += dh; }
       return; }
   }
@@ -378,7 +381,7 @@ void World::tickBuilding(Ent& e) {
   if (d.heal > 0 && (tick + int(e.id & 0xFFFF)) % TPS == 0) nearby(e.pos, int(d.healRange * ONE), [&](const Ent& o, int k) { if (players[o.owner].team == P.team && len(o.pos - e.pos) <= int(d.healRange * ONE) && !(def(o).tags & defs->tagBit("siege"))) ents[k].hp = std::min(maxHp(o), o.hp + int(d.heal * 100)); });
   if (e.queue.empty()) return;
   QItem& q = e.queue[0]; q.total = q.tech ? defs->techs[q.def].time : std::max(1, defs->defs[q.def].time * s.train / 1000);
-  if (q.progress < q.total) q.progress++;
+  if (q.progress < q.total) q.progress = P.cheat(CH_FAST) ? q.total : q.progress + 1;
   if (q.progress < q.total) return;
   if (q.tech) { int t = q.def; e.queue.erase(e.queue.begin()); finishTech(e.owner, t); return; }
   int pop = defs->defs[q.def].pop; if (P.pop + pop > P.popCap) { if (tick % 200 == 0) events.push_back({EvType::PopLimit, e.owner, e.pos, e.id, -1, P.popCap >= popLimit, {}}); return; }
@@ -417,6 +420,7 @@ void World::updateFog() {
   for (int p = 0; p < nPlayers; p++) if (players[p].active) std::fill(players[p].visible.begin(), players[p].visible.end(), 0);
   for (auto& e : ents) { if (!e.alive) continue; int r = std::clamp(e.done ? stats(e).los + sky().los : 1, e.done ? 2 : 1, 31); int cx = e.cx(), cy = e.cy();
     for (int p = 0; p < nPlayers; p++) { if (players[p].team != players[e.owner].team) continue; auto& P = players[p]; for (int y = -r; y <= r; y++) { int yy = cy + y; if (yy < 0 || yy >= H) continue; int w = spans[r][y + r], a = std::max(0, cx - w), b = std::min(W - 1, cx + w); for (int x = a; x <= b; x++) { P.visible[idx(x, yy)] = 1; P.explored[idx(x, yy)] = 1; } } } }
+  for (int p = 0; p < nPlayers; p++) if (players[p].cheat(CH_MAP)) { std::fill(players[p].visible.begin(), players[p].visible.end(), 1); std::fill(players[p].explored.begin(), players[p].explored.end(), 1); }
   for (auto& e : ents) if (e.alive && e.building) for (int p = 0; p < nPlayers; p++) if (!(e.seenBy >> p & 1) && (p == e.owner || visibleEnt(p, e))) e.seenBy |= uint8_t(1 << p);
   for (int p = 0; p < nPlayers; p++) { auto& g = players[p].ghosts; for (size_t i = 0; i < g.size();) { bool v = false; for (int y = g[i].ty; y < g[i].ty + g[i].h && !v; y++) for (int x = g[i].tx; x < g[i].tx + g[i].w; x++) if (visible(p, x, y)) { v = true; break; } if (v) g.erase(g.begin() + std::ptrdiff_t(i)); else i++; } }
 }
@@ -463,7 +467,7 @@ void World::step() {
   // Bevölkerung
   for (int p = 0; p < nPlayers; p++) players[p].pop = players[p].popCap = 0;
   for (auto& e : ents) if (e.alive) { auto& P = players[e.owner]; if (e.building) { if (e.done && !(def(e).pop == 1)) P.popCap += def(e).pop; } else P.pop += def(e).pop; }
-  for (int p = 0; p < nPlayers; p++) { auto& P = players[p]; P.popCap = std::min(P.popCap, popLimit); P.st.maxPop = std::max(P.st.maxPop, P.pop); }
+  for (int p = 0; p < nPlayers; p++) { auto& P = players[p]; P.popCap = P.cheat(CH_POP) ? popLimit : std::min(P.popCap, popLimit); P.st.maxPop = std::max(P.st.maxPop, P.pop); }
   if (tick % 20 == 1) { for (auto& n : nodes) n.gatherers = 0; for (auto& e : ents) if (e.alive && !e.building && !e.orders.empty() && e.orders[0].type == Ord::Gather) if (Node* n = node(e.orders[0].target)) n->gatherers++; }
   buildGrid(); servePaths();
   size_t cnt = ents.size(); hits.clear();
@@ -475,3 +479,4 @@ void World::step() {
 void World::rebuildDerived() { ents.reserve(MAX_ENTS); compVer.fill(0); mapVersion++; for (auto& c : comp) c.clear(); buildGrid(); }
 }
 #include "save.inl"
+#include "cheats.inl"

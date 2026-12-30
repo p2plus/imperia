@@ -10,8 +10,9 @@ struct Archive {
     else { if (bad || n > left) { bad = true; std::memset(p, 0, n); return; } std::memcpy(p, in, n); in += n; left -= n; }
   }
   template <class T> requires std::is_arithmetic_v<T> || std::is_enum_v<T> void one(T& v) { if constexpr (std::is_same_v<T, bool>) { uint8_t b = v; bytes(&b, 1); v = b != 0; } else bytes(&v, sizeof v); }
-  void one(std::string& s) { uint32_t n = uint32_t(s.size()); one(n); if (mode == Read) { if (n > left) { bad = true; return; } s.resize(n); } if (n) bytes(s.data(), n); }
-  template <class T> void one(std::vector<T>& v) { uint32_t n = uint32_t(v.size()); one(n); if (mode == Read) { if (n > left) { bad = true; return; } v.clear(); v.resize(n); }
+  void one(std::string& s) { uint32_t n = uint32_t(s.size()); one(n); if (mode == Read) { if (bad || n > left) { bad = true; return; } s.resize(n); } if (n) bytes(s.data(), n); }
+  template <class T> void one(std::vector<T>& v) { uint32_t n = uint32_t(v.size()); one(n); if (mode == Read) { if (bad || n > left || (!std::is_same_v<T, uint8_t> && n > (std::is_same_v<T, Ent> ? uint32_t(MAX_ENTS) : 100000u))) { bad = true; return; } v.clear();
+      if constexpr (std::is_same_v<T, uint8_t>) v.resize(n); else { for (uint32_t i = 0; i < n && !bad; i++) { v.emplace_back(); one(v.back()); } return; } }   // Elemente einzeln lesen: gefälschte Längen belegen keinen Speicher
     if constexpr (std::is_same_v<T, uint8_t>) { if (n) bytes(v.data(), n); } else for (auto& x : v) one(x); }
   template <class T, size_t N> void one(T (&a)[N]) { for (auto& x : a) one(x); }
   void one(V2& v) { all(v.x, v.y); }
@@ -25,7 +26,7 @@ struct Archive {
   void one(Ent& e) { all(e.id, e.alive); if (!e.alive) return; all(e.building, e.def, e.owner, e.pos, e.dir, e.hp, e.cooldown, e.target, e.skip, e.attacker, e.attackedAt, e.seenBy, e.orders, e.path, e.pathIdx, e.wantPath, e.pathPartial, e.hold, e.noPathUntil, e.pathTarget, e.pathGoal, e.pathRange, e.anchor, e.lastPos, e.stuck, e.swingAt,
     e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen); }
   void one(PlayerStats& s) { all(s.gathered, s.killed, s.lost, s.razed, s.trained, s.built, s.ageTick, s.maxPop); }
-  void one(Player& p) { all(p.active, p.ai, p.defeated, p.faction, p.team, p.difficulty, p.name, p.res, p.age, p.pop, p.popCap, p.gatherBonus, p.techs, p.techQueued, p.start, p.st, p.defeatedAt, p.explored, p.visible, p.ghosts, p.brain, p.peace, p.homeless); }
+  void one(Player& p) { all(p.active, p.ai, p.defeated, p.faction, p.team, p.difficulty, p.name, p.res, p.age, p.pop, p.popCap, p.gatherBonus, p.techs, p.techQueued, p.start, p.st, p.defeatedAt, p.explored, p.visible, p.ghosts, p.brain, p.peace, p.homeless, p.cheats, p.cheated); }
   template <class... T> void all(T&... v) { (one(v), ...); }
 };
 template <class A> void World::serialize(A& a) {
@@ -50,12 +51,12 @@ bool World::valid() const {
     if (e.building && (e.tx < 0 || e.ty < 0 || e.w < 1 || e.h < 1 || e.tx + e.w > W || e.ty + e.h > H)) return false; for (auto& o : e.orders) if (!order(o)) return false; for (auto& p : e.path) if (!in(p)) return false;
     for (auto& q : e.queue) if (q.def < 0 || q.def >= (q.tech ? T : D) || (!q.tech && defs->defs[q.def].isBuilding)) return false; }
   for (auto& p : projs) if (p.def < 0 || p.def >= D || !own(p.owner) || !in(p.from) || !in(p.pos) || !in(p.to) || p.total < 1 || p.t < 0 || p.kind > ProjKind::Boulder) return false;
-  for (auto& c : pending) if (c.type > CmdType::Trade || c.units.size() > MAX_ENTS) return false;
-  for (int p = 0; p < MAXP; p++) { auto& P = players[p]; if (p >= nPlayers) { if (P.active) return false; continue; } if (P.faction < 0 || size_t(P.faction) >= defs->factions.size() || P.team < 0 || P.team > 15 || P.age < 1 || P.age > 3 || P.techs.size() != size_t(T) || P.techQueued.size() != size_t(T) || P.explored.size() != N || P.visible.size() != N || !in(P.start)) return false;
+  for (auto& c : pending) if (c.type > CmdType::Cheat || c.units.size() > MAX_ENTS) return false;
+  for (int p = 0; p < MAXP; p++) { auto& P = players[p]; if (p >= nPlayers) { if (P.active) return false; continue; } if (P.faction < 0 || size_t(P.faction) >= defs->factions.size() || P.team < 0 || P.team > 15 || P.cheats > CH_ALL || P.difficulty < 0 || P.difficulty >= NLEVELS || P.age < 1 || P.age > 3 || P.techs.size() != size_t(T) || P.techQueued.size() != size_t(T) || P.explored.size() != N || P.visible.size() != N || !in(P.start)) return false;
     for (auto& g : P.ghosts) if (g.def < 0 || g.def >= D || !own(g.owner) || g.tx < 0 || g.ty < 0 || g.tx + g.w > W || g.ty + g.h > H) return false; }
   return true;
 }
-static const uint32_t MAGIC = 0x33504D49;   // "IMP3"
+static const uint32_t MAGIC = 0x34504D49;   // "IMP4"
 std::vector<uint8_t> World::save() const { Archive a{}; a.mode = Archive::Write; uint32_t m = MAGIC; uint64_t sig = defs->signature(); a.all(m, sig); const_cast<World*>(this)->serialize(a); uint64_t h = hash(); a.one(h); return a.out; }
 std::string World::load(const Defs& d, const std::vector<uint8_t>& data) {
   Archive a{}; a.mode = Archive::Read; a.in = data.data(); a.left = data.size(); uint32_t m = 0; uint64_t sig = 0, h = 0; a.all(m, sig);

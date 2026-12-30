@@ -17,6 +17,7 @@ int main(int argc, char** argv) {
   const char* F[] = {"roman", "viking", "japan"}; std::vector<Job> jobs;
   if (has("--missions")) { Defs d; script::Script sc; if (auto e = sc.load(d, data); !e.empty()) { std::fprintf(stderr, "%s\n", e.c_str()); return 2; } for (int s = 0; s < seeds; s++) for (size_t m = 0; m < d.missions.size(); m++) { Job j; j.mission = int(m); j.seed = d.missions[m].seed; for (auto& p : d.missions[m].players) j.f.push_back(p.faction); jobs.push_back(j); } }   // die KI spielt Spieler 0
   else if (has("--4v4")) for (int s = 0; s < seeds; s++) { Job j; for (int k = 0; k < 8; k++) j.f.push_back(F[(s + k) % 3]); j.seed = s0 + s; j.teams = true; jobs.push_back(j); }
+  else if (has("--drei")) for (int s = 0; s < seeds; s++) jobs.push_back({.f = {F[s % 3], F[(s + 1) % 3], F[(s + 2) % 3]}, .seed = s0 + s});   // jedes Volk genau einmal
   else if (has("--ffa")) for (int s = 0; s < seeds; s++) jobs.push_back({.f = {F[s % 3], F[(s + 1) % 3], F[(s + 2) % 3], F[s % 3]}, .seed = s0 + s});
   else for (int a = 0; a < 3; a++) for (int b = has("--cross") ? a + 1 : a; b < 3; b++) for (int s = 0; s < seeds; s++) { if (!only.empty() && only != std::string(F[a]) + "-" + F[b]) continue; bool sw = s & 1; jobs.push_back({.f = {F[sw ? b : a], F[sw ? a : b]}, .seed = s0 + s}); }   // Seiten abwechselnd
   std::atomic<size_t> next{0}; std::vector<std::thread> th; int nt = verbose ? 1 : std::max(1, std::min(8, int(std::thread::hardware_concurrency()) - 2));

@@ -1,0 +1,36 @@
+wait 5
+skirmish 1 2 1 0 0 21
+wait 5
+give 5000 5000 5000 5000
+age 3
+weather clear
+clear 7 11 12
+sim 3
+wind 100 0
+near 8 11
+zoom 15
+raise palisade 6 12
+raise gate 7 12
+raise palisade 10 12
+raise tower 12 10
+spawn archer 0 5 6 9
+wait 20
+unit gate
+wait 4
+ui Bogenschützen auf das Tor
+wait 4
+sim 260
+expect inside = 3
+near 8 13
+zoom 11
+spawn swordsman 1 6 7 17
+spawn ram 1 1 10 18
+weather storm
+wind 800 2
+wait 60
+bolt 8 15.5
+wait 1
+shot build/tmp/s/blitz.png
+wait 40
+shot build/tmp/s/blitz2.png
+wait 3

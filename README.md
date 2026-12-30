@@ -50,13 +50,15 @@ Im *Schnellen Spiel* wählst du für jeden Gegner Volk und Stufe einzeln, in der
 |---|---|
 | Sehr leicht | Baut langsam, greift spät und mit wenigen Truppen an |
 | Leicht | Kleine Wirtschaft, keine Technologien, seltene Angriffe |
-| Mittel | Solide Wirtschaft, forscht, kontert deine Truppen |
+| Mittel | Solide Wirtschaft, forscht, kontert deine Truppen, klärt auf, befestigt sich, sammelt sich vor dem Angriff und zieht sich zurück |
 | Schwer | Volle Wirtschaft, frühe und häufige Angriffe |
 | Legendär | Wie Schwer, noch angriffslustiger und mit 25 % schnellerem Sammeln |
 
 Nur Legendär hat einen Vorteil. Alle Stufen sehen nur, was ihre Einheiten sehen, und benutzen dieselben Befehle wie du.
 
-**Zuschauen:** *Schnelles Spiel → KI-Partie ansehen* oder `Imperia.app/Contents/MacOS/Imperia --zuschauen --seed 4711`. Die Kamera folgt dem Geschehen. Wer selbst lenkt, behält sie zehn Sekunden.
+**Zuschauen:** *Schnelles Spiel → KI-Partie ansehen* oder `Imperia.app/Contents/MacOS/Imperia --zuschauen --seed 4711`. Mit `--gegner 2` treten drei Reiche an, jedes Volk genau einmal; `--gegner 3` gibt vier Reiche, `--gegner 7` acht, dazu `--buendnis` für zwei Bündnisse. `--groesse 0…3` und `--karte 0…5` wählen die Karte.
+
+Die Regie zeigt Kämpfe, Überfälle und Märsche, ohne die Kamera zu drehen. Sobald du selbst lenkst (Maus, Minikarte, Pfeiltasten), gehört die Kamera dir. Die Eingabetaste oder der Knopf *Regie* schaltet sie wieder ein.
 
 ## Geheimcodes
 
@@ -81,17 +83,50 @@ Eingabetaste drücken, Code tippen, Eingabetaste. `hilfe` zeigt die Liste im Spi
 ## Völker
 
 - **Römer:** Baumeister mit schwerer Infanterie. Bauen 30 % schneller, Mauern und Türme sind stärker. Spezialeinheit *Legionär*, Technologie *Testudo*.
-- **Wikinger:** früher Druck. Holz 20 % schneller, Infanterie mit 25 % mehr Leben. Spezialeinheit *Berserker* heilt sich selbst, *Plünderei* bringt Gold für zerstörte Gebäude.
+- **Wikinger:** früher Druck. Holz 20 % schneller, Infanterie mit 20 % mehr Leben. Spezialeinheit *Berserker* heilt sich selbst, *Plünderei* bringt Gold für zerstörte Gebäude.
 - **Japaner:** Präzision und Tempo. Felder und Beeren +5 %, stärkere Bogenschützen. Spezialeinheit *Samurai*, Technologie *Bushido*.
 
-Speere schlagen Reiter, Reiter schlagen Bogenschützen und Belagerung, Bogenschützen schlagen langsame Infanterie, Schwerter schlagen Speere. Rammen und Katapulte brechen Gebäude. Von oben nach unten richten Angriffe mehr Schaden an. Regen, Gewitter, Nebel und Schnee ändern Sicht, Reichweite, Tempo und Ernte.
+Jedes Volk erforscht im dritten Zeitalter in der Kaserne eine eigene Formation: *Testudo* (Römer, kaum Pfeilschaden), *Schildwall* (Wikinger, ein Drittel weniger Schaden) und *Kranichflügel*, Kakuyoku no jin (Japaner, die Flügel umfassen den Feind, 20 % mehr Angriff). Sie wirken ab fünf Mann. Linie, Kolonne und Keil gibt es ab dem zweiten Zeitalter.
+
+### Helden
+
+Ab dem zweiten Zeitalter bildet das Dorfzentrum einen Helden aus. Du wählst einen von vieren, nur einer dient zur selben Zeit. Fällt er, wählst du neu. Der *Heilruf* heilt Truppen im Umkreis und braucht danach eine Pause.
+
+| Volk | Helden |
+|---|---|
+| Römer | Aurelia Corvina (Truppen +15 % Angriff), Decimus Ferrox (Zweikampf), Lucius Vulso (zäh, keine Panik), Flavia Sagitta (Bogen) |
+| Wikinger | Ingrid Sturmtochter (Tempo, keine Panik), Bjarke Bärenhaut (Lebenskraft), Runa Heilhand (stärkster Heilruf), Ulfar Schnellaxt (Reiter) |
+| Japaner | Masako Kurogane (Truppen +12 % Angriff), Raizō Kage (schnelle Hiebe), Chiyo Shirayuki (Heilung, keine Panik), Genzō Takemori (reitender Schütze) |
+
+### Befestigung
+
+Steinmauern und Steintore brechen nur Rammen und Katapulte. Palisaden reißt jeder ein, nur Pfeile richten nichts aus. Auf jedem Tor finden drei Bogenschützen Platz: Tor anklicken und *Bogenschützen auf das Tor* wählen, oder Schützen mit Rechtsklick hinschicken. Oben schießen sie zwei Kacheln weiter und sind geschützt, bis das Tor fällt.
+
+### Wetter
+
+| Wetter | Wirkung |
+|---|---|
+| Klar, Nebel | Türme schießen Brandpfeile. Im Nebel sinkt die Sicht |
+| Regen, Schnee | Keine Brandpfeile, Truppen langsamer |
+| Sturmwind | Keine Brandpfeile, Truppen langsamer, Pfeile tragen mit dem Wind weiter und gegen ihn kürzer |
+| Gewitter | Wie Sturm, dazu Blitze. Sie treffen meist Metall, hin und wieder jeden. Umstehende geraten in Panik |
+
+Der Pfeil neben dem Wetter zeigt, wohin der Wind weht.
+
+### Kundschafter und Vorkommen
+
+Jedes Volk beginnt mit einem Kundschafter. *Erkunden* lässt ihn selbstständig suchen. Gold und Stein gehen zur Neige, nach einer Weile taucht anderswo ein neues Vorkommen auf, das gefunden werden will.
+
+### Kampf
+
+Speere schlagen Reiter, Reiter schlagen Bogenschützen und Belagerung, Bogenschützen schlagen langsame Infanterie, Schwerter schlagen Speere. Rammen und Katapulte brechen Gebäude. Von oben nach unten richten Angriffe mehr Schaden an.
 
 ## Eigene Mods
 
-Lege `.js`-Dateien nach `~/Library/Application Support/Imperia/mods/` und starte das Spiel neu. Sie laden nach den Grunddaten in alphabetischer Reihenfolge. Das Hauptmenü nennt geladene Mods. Ein vollständiges Beispiel steht in `mods/beispiel_spaeher.js`:
+Lege `.js`-Dateien nach `~/Library/Application Support/Imperia/mods/` und starte das Spiel neu. Sie laden nach den Grunddaten in alphabetischer Reihenfolge. Das Hauptmenü nennt geladene Mods. Ein vollständiges Beispiel steht in `mods/beispiel_kurier.js`:
 
 ```js
-unit("scout", { name: "Späher", model: "cavalry", trainAt: "towncenter", age: 1, cost: { food: 80 }, time: 16,
+unit("kurier", { name: "Kurier", model: "cavalry", trainAt: "towncenter", age: 1, cost: { food: 80 }, time: 16,
   hp: 45, attack: 3, type: "melee", reload: 1.8, speed: 2.2, los: 11, radius: 0.36, tags: ["cavalry", "military"] });
 patch("house", { cost: { wood: 40 } });   // vorhandene Werte ändern
 ```
@@ -115,6 +150,8 @@ tests/lauf.sh                                        # Komponententests
 tests/e2e.sh                                         # Spielabläufe in der echten App
 tests/e2e.sh leistung                                # Bildrate
 build/release/imperia_headless --cross --seeds 40    # KI gegen KI, alle Paarungen
+build/release/imperia_headless --drei --seeds 12      # drei Reiche, jedes Volk einmal
+build/release/imperia_headless --4v4 --size 208       # acht Reiche in zwei Bündnissen
 build/release/imperia_headless --duell 2-3 --seeds 8 # Stufe gegen Stufe
 ```
 

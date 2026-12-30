@@ -1325,10 +1325,203 @@ def ram_unit(name):
     return m.finish()
 
 
+# ------------------------------------------------------------------ Kundschafter: leichter Reiter ohne Rüstung
+def scout(name):
+    f = name.split("_")[0]
+    m = Model(name)
+    b, coat, mane = horse(m, f)
+    tack(b, f, HORSES[f]["sc"])
+    o = V(0, .022, .225)
+    L = looks(f)
+    L.upper = LINEN if f != "viking" else WOOL
+    rider_legs(b, f, o)
+    torso(b, L, o=o, skirt=False, belt=True, core=False)
+    al, hl = arm(m, "arm_l", L, o=o, sx=.145)
+    ar, hr = arm(m, "arm_r", L, o=o, sx=.145)
+    cape(b, o, TEAM, z0=.30, z1=.568, w=.125, y=.11)
+    if f == "roman":
+        head(b, L, o=o, hair=HAIR)
+        dome(b, HC + o + V(0, .008, .035), .092, .095, .06, LEATHER)
+    elif f == "viking":
+        head(b, L, o=o, hair=RED_HAIR, beard=RED_HAIR, hairstyle="long")
+        hood(b, o, WOOL_DARK, liri=False)
+    else:
+        head(b, L, o=o, hair=BLACK_HAIR)
+        jingasa(b, o, mat=STRAW, mon=False)
+    # Wimpel an langer Stange, Umhängetasche und Horn: aus der Ferne sofort erkennbar
+    x, y = hr.x, hr.y
+    ar.tube([(x, y, .42), (x, y, 1.42)], .012, WOOD_LIGHT, seg=5)
+    ar.mesh([V(x - .005, y + .01, 1.41), V(x - .005, y + .32, 1.33), V(x - .005, y + .01, 1.23), V(x + .005, y + .01, 1.41), V(x + .005, y + .32, 1.33), V(x + .005, y + .01, 1.23)],
+            [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)], TEAM_PLAIN)
+    b.box((.05, .11, .09), V(-.13, .06, .40) + o, LEATHER)
+    b.tube([V(.13, -.04, .43) + o, V(.15, .03, .39) + o, V(.14, .10, .42) + o], [.012, .02, .032], BONE, seg=7)
+    return m.finish()
+
+
+# ------------------------------------------------------------------ Helden: bekannte Gestalt, unverwechselbar geschmückt
+_plain = Model
+_extra = None
+
+
+class Model(_plain):          # die Grundfiguren rufen finish() selbst auf; hier kommt der Schmuck dazu
+    def finish(self, *a, **k):
+        if _extra:
+            _extra(self)
+        return super().finish(*a, **k)
+
+
+def dressed(fn, extra):
+    def make(name):
+        global _extra
+        _extra = extra
+        try:
+            return fn(name)
+        finally:
+            _extra = None
+    return make
+
+
+PURPLE = Mat("Purple", "#5b2458", CLOTH)
+WHITE = Mat("HeroWhite", "#f0ece2", CLOTH)
+NIGHT = Mat("Night", "#1c1d2b", CLOTH)
+RIDE = V(0, .022, .225)
+
+
+def standard(b, o, top, eagle=False):     # Feldzeichen auf dem Rücken
+    x, y = .05, .12
+    b.tube([V(x, y, .32) + o, V(x, y, top) + o], .013, WOOD_DARK, seg=6)
+    b.tube([V(x - .15, y, top - .06) + o, V(x + .15, y, top - .06) + o], .011, GOLD, seg=6)
+    b.box((.26, .012, .27), V(x, y, top - .20) + o, TEAM)
+    b.box((.28, .016, .022), V(x, y, top - .335) + o, GOLD)
+    b.ball(.03, V(x, y, top) + o, GOLD, seg=8, rings=5)
+    if eagle:
+        for s in (1, -1):
+            b.tube([V(x, y, top + .035) + o, V(x + .07 * s, y, top + .075) + o, V(x + .15 * s, y, top + .10) + o], [.03, .024, .006], GOLD, seg=6)
+        b.ball(.022, V(x, y - .02, top + .075) + o, GOLD, seg=6, rings=5)
+
+
+def crown(b, o, mat=GOLD, n=7, r=.098, z=.055):
+    c = HC + o
+    loft(b, [(c + V(0, .006, z), r, r + .004), (c + V(0, .006, z + .022), r, r + .004)], mat, seg=10, cap0=False, cap1=False, smooth=False)
+    for i in range(n):
+        t = i * 2 * math.pi / n
+        b.ball(.012, c + V(math.cos(t) * r, .006 + math.sin(t) * r, z + .03), mat, seg=5, rings=4)
+
+
+def staff(ar, x, y, top, kind):
+    ar.tube([(x, y, .05), (x, y, top)], .014, WOOD_DARK, seg=6)
+    if kind == "rings":
+        ar.tube([(x + .055 * math.cos(a * math.pi / 5), y, top + .05 + .055 * math.sin(a * math.pi / 5)) for a in range(11)], .009, GOLD, seg=5)
+        for s in (1, -1):
+            ar.ball(.016, (x + .04 * s, y, top + .02), GOLD, seg=6, rings=4)
+    else:
+        for s in (1, -1):
+            ar.tube([(x, y, top - .02), (x + .07 * s, y, top + .05), (x + .06 * s, y, top + .15)], [.014, .011, .004], BONE, seg=5)
+        ar.ball(.034, (x, y, top + .02), Mat("Rune", "#6fd3c9", METAL), seg=8, rings=6)
+
+
+def h_corvina(m):
+    b = m.part("body"); O = V(0, 0, 0)
+    cape(b, O, PURPLE, z0=.10, z1=.57, w=.15, y=.105); standard(b, O, 1.24, eagle=True)
+
+
+def h_ferrox(m):
+    b = m.part("body"); O = V(0, 0, 0)
+    cape(b, O, RED_LEATHER, z0=.26, w=.125, y=.1)
+    crown(b, O, mat=GOLD, r=.108, z=.02)
+    for s in (1, -1):
+        b.ball(.05, (.125 * s, 0, .575), GOLD, seg=8, rings=6, squash=(1, 1, .7))
+    blade(m.part("arm_l"), V(.15, -.05, .33), (-1, -.4), .30, .042, guard=GOLD, tip=.06)
+
+
+def h_vulso(m):
+    b = m.part("body"); al = m.part("arm_l"); O = V(0, 0, 0)
+    cape(b, O, TEAM, z0=.12, w=.14, y=.105); crown(b, O, r=.105, z=.03)
+    c = V(.16, -.155, .36)
+    disc(al, c, .165, .03, GOLD, sz=1.75, seg=16); disc(al, c + V(0, -.012, 0), .145, .02, TEAM_PLAIN, sz=1.78, seg=16)
+    al.box((.022, .012, .46), c + V(0, -.024, 0), GOLD); al.box((.24, .012, .022), c + V(0, -.024, 0), GOLD)
+    al.ball(.05, c + V(0, -.03, 0), GOLD, seg=10, rings=6, squash=(1, .7, 1))
+
+
+def h_sagitta(m):
+    b = m.part("body"); O = V(0, 0, 0)
+    cape(b, O, WHITE, z0=.13, w=.135, y=.1); crown(b, O, r=.1, z=.045, n=9)
+
+
+def h_ingrid(m):
+    b = m.part("body"); O = V(0, 0, 0)
+    for s in (1, -1):          # Flügel am Helm, blonde Zöpfe
+        b.tube([HC + V(.09 * s, .02, .05), HC + V(.15 * s, .05, .15), HC + V(.13 * s, .07, .25)], [.028, .026, .004], WHITE, seg=6)
+        b.tube([HC + V(.075 * s, -.03, -.03), HC + V(.085 * s, -.07, -.13), HC + V(.075 * s, -.085, -.25)], [.022, .02, .012], BLOND, seg=6)
+    cape(b, O, TEAM, z0=.10, z1=.57, w=.15, y=.105); standard(b, O, 1.20)
+
+
+def h_bjarke(m):
+    b = m.part("body")
+    for s in (1, -1):
+        b.ball(.085, (.135 * s, .01, .575), BEAR, seg=8, rings=6, squash=(1, 1, .8))
+        for k in range(3):
+            b.tube([(.10 * s + .035 * s * k, -.05, .60), (.105 * s + .04 * s * k, -.095, .635)], [.012, .002], BONE, seg=5)
+    cape(b, V(0, 0, 0), BEAR, z0=.10, z1=.59, w=.17, y=.1)
+
+
+def h_runa(m):
+    b = m.part("body"); ar = m.part("arm_r"); O = V(0, 0, 0)
+    cape(b, O, INDIGO, z0=.07, z1=.575, w=.15, y=.095)
+    for s in (1, -1):
+        b.tube([HC + V(.05 * s, .01, .09), HC + V(.12 * s, .02, .18), HC + V(.10 * s, .03, .29)], [.014, .011, .003], BONE, seg=5)
+        b.tube([HC + V(.115 * s, .02, .175), HC + V(.17 * s, .02, .22)], [.009, .002], BONE, seg=5)
+    staff(ar, -.17, -.05, .98, "rune")
+
+
+def h_ulfar(m):
+    b = m.part("body"); o = RIDE
+    cape(b, o, FUR, z0=.24, z1=.58, w=.15, y=.115)
+    axe(m.part("arm_l"), V(.16, -.05, .34) + o, d=(-1, -.3), length=.32, head=.11, double=True, haft=WOOD_DARK)
+    b.ball(.05, HC + o + V(0, .0, .10), BEAR, seg=7, rings=5)
+
+
+def h_masako(m):
+    b = m.part("body"); O = V(0, 0, 0)
+    cape(b, O, TEAM, z0=.10, z1=.57, w=.15, y=.105); standard(b, O, 1.26)
+    al = m.part("arm_l")          # Kriegsfächer
+    pts = [V(.17, -.07, .34)] + [V(.17 + math.cos(a) * .15, -.10, .36 + math.sin(a) * .15) for a in [math.pi * k / 8 for k in range(9)]]
+    n = len(pts); al.mesh(pts + [p + V(0, .012, 0) for p in pts], [tuple(range(n)), tuple(reversed(range(n, 2 * n)))] + [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)][::-1], GOLD)
+    al.ball(.05, V(.17, -.108, .43), LACQUER_RED, seg=10, rings=6, squash=(1, .2, 1))
+
+
+def h_raizo(m):
+    b = m.part("body"); O = V(0, 0, 0)
+    loft(b, [(HC + V(0, .004, -.055), .098, .1), (HC + V(0, .004, .0), .1, .102)], NIGHT, seg=10, cap0=False, cap1=False)
+    b.tube([HC + V(.02, .09, -.03), HC + V(.05, .19, -.05), HC + V(.02, .28, -.12)], [.03, .024, .006], LACQUER_RED, seg=5)
+    b.tube([HC + V(-.02, .09, -.03), HC + V(-.03, .18, -.08), HC + V(-.05, .25, -.18)], [.028, .022, .006], LACQUER_RED, seg=5)
+    for s in (1, -1):          # gekreuzte Scheiden
+        b.tube([(.15 * s, .105, .36), (-.15 * s, .12, .70)], .017, NIGHT, seg=6)
+
+
+def h_chiyo(m):
+    b = m.part("body"); O = V(0, 0, 0)
+    cape(b, O, WHITE, z0=.06, z1=.575, w=.155, y=.095); hood(b, O, WHITE, liri=False)
+    staff(m.part("arm_r"), -.17, -.05, .98, "rings")
+
+
+def h_genzo(m):
+    b = m.part("body"); o = RIDE
+    quiver(b, V(-.05, .10, .36) + o, V(.09, .13, .66) + o)
+    bow(m.part("arm_l"), V(.16, -.05, .34) + o, upper=.36, lower=.22, mat=LACQUER, wrap=LACQUER_RED)
+    crown(b, o, r=.112, z=.02)
+
+
+HEROES = {
+    "roman_hero_1": (swordsman, h_corvina), "roman_hero_2": (swordsman, h_ferrox), "roman_hero_3": (legionary, h_vulso), "roman_hero_4": (archer, h_sagitta),
+    "viking_hero_1": (spearman, h_ingrid), "viking_hero_2": (berserker, h_bjarke), "viking_hero_3": (villager, h_runa), "viking_hero_4": (cavalry, h_ulfar),
+    "japan_hero_1": (samurai, h_masako), "japan_hero_2": (samurai, h_raizo), "japan_hero_3": (villager, h_chiyo), "japan_hero_4": (cavalry, h_genzo)}
+
 # ------------------------------------------------------------------ Aufträge
 ROLES = {"villager": villager, "militia": villager, "spearman": spearman, "swordsman": swordsman, "archer": archer,
-         "cavalry": cavalry, "catapult": catapult, "ram": ram_unit}
+         "cavalry": cavalry, "scout": scout, "catapult": catapult, "ram": ram_unit}
 
 JOBS = {f"{f}_{role}": fn for f in FACTIONS for role, fn in ROLES.items()}
 JOBS.update({"roman_legionary": legionary, "viking_berserker": berserker, "japan_samurai": samurai})
-assert len(JOBS) == 27
+JOBS.update({k: dressed(fn, extra) for k, (fn, extra) in HEROES.items()})
+assert len(JOBS) == 42

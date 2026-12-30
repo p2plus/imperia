@@ -34,8 +34,10 @@ wait 20
 expect count villager = 5
 # Formation wechseln und marschieren
 key esc
-spawn spearman 0 12 5 6
-wait 10
+age 2
+spawn spearman 0 12 -4 5
+center spearman 0
+wait 60
 dunit spearman
 wait 20
 expect selected spearman > 7
@@ -57,6 +59,8 @@ shot build/tmp/s/mil3.png
 wait 3
 # In Deckung und Entwarnung
 key esc
+center towncenter 0
+wait 60
 unit towncenter
 wait 20
 ui Glocke: in Deckung

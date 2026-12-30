@@ -1,0 +1,39 @@
+wait 5
+skirmish 1 2 1 0 0 21
+wait 5
+give 5000 5000 5000 5000
+age 3
+weather clear
+clear 7 11 12
+sim 3
+wind 100 0
+near 8 11
+zoom 15
+raise palisade 6 12
+raise gate 7 12
+raise palisade 10 12
+raise tower 12 10
+spawn archer 0 5 6 9
+wait 20
+unit gate
+wait 4
+ui Bogenschützen auf das Tor
+wait 4
+sim 260
+expect inside = 3
+near 8 13
+zoom 11
+spawn swordsman 1 6 7 17
+spawn ram 1 1 10 18
+wait 120
+shot build/tmp/s/wehr1.png
+wait 3
+weather storm
+wind 800 2
+spawn legionary 0 14 4 15
+wait 300
+bolt 5 15
+wait 1
+shot build/tmp/s/wehr2.png
+wait 3
+expect inside > 0

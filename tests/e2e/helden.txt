@@ -1,0 +1,34 @@
+wait 5
+skirmish 1 2 1 0 0 21
+wait 5
+weather clear
+clear 7 11 12
+sim 3
+near 6 9
+zoom 11
+spawn hero_roman_1 0 1 2 7
+spawn hero_roman_2 0 1 3.4 7
+spawn hero_roman_3 0 1 4.8 7
+spawn hero_roman_4 0 1 6.2 7
+spawn hero_viking_1 0 1 2 8.8
+spawn hero_viking_2 0 1 3.4 8.8
+spawn hero_viking_3 0 1 4.8 8.8
+spawn hero_viking_4 0 1 6.2 8.8
+spawn hero_japan_1 0 1 2 10.6
+spawn hero_japan_2 0 1 3.4 10.6
+spawn hero_japan_3 0 1 4.8 10.6
+spawn hero_japan_4 0 1 6.2 10.6
+spawn scout 0 1 8 9
+wait 60
+near 4.5 9.5
+wait 40
+shot build/tmp/s/helden.png
+wait 3
+expect count scout = 2
+center scout 0
+wait 60
+unit scout
+wait 4
+ui Erkunden
+wait 4
+expect order explore = 1

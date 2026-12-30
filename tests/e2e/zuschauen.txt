@@ -7,9 +7,36 @@ sim 6000
 wait 500
 shot build/tmp/s/z2.png
 wait 3
-sim 40000
+sim 120000
 wait 200
 expect over = 1
 expect ended = 1
 shot build/tmp/s/z3.png
 wait 3
+# Regie: dreht nicht, wer selbst steuert, behält die Kamera, Enter schaltet sie wieder ein
+watch 5101 2 1 0
+wait 200
+expect regie = 1
+expect yaw = 0
+down 100 760
+wait 3
+up 100 760
+wait 200
+expect regie = 0
+expect yaw = 0
+shot build/tmp/s/z4.png
+wait 3
+key 257
+wait 5
+expect regie = 1
+expect chat = 0
+move 700 400
+wait 3
+down 700 400
+wait 3
+up 700 400
+wait 5
+expect regie = 0
+ui Regie: aus
+wait 5
+expect regie = 1

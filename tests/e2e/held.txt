@@ -1,0 +1,31 @@
+wait 5
+skirmish 1 2 1 0 0 21
+wait 5
+give 5000 5000 5000 5000
+age 3
+tech testudo
+weather clear
+clear 7 11 12
+sim 3
+unit towncenter
+wait 4
+shot build/tmp/s/held0.png
+wait 3
+ui Aurelia Corvina
+wait 4
+sim 900
+expect count hero_roman_1 = 1
+spawn legionary 0 20 -3 5
+wound 0 50
+center hero_roman_1 0
+zoom 13
+wait 60
+unit hero_roman_1
+wait 6
+shot build/tmp/s/held1.png
+wait 3
+ui Heilruf
+wait 12
+shot build/tmp/s/held2.png
+wait 3
+expect selected hero_roman_1 = 1

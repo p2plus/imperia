@@ -8,3 +8,7 @@
 - **Eigener OpenGL-3.3-Renderer.** raylib liefert Fenster, Eingabe und 2D. Bei Auflösung „Automatisch" sinkt die Renderauflösung schrittweise, wenn die Bildzeit über 18,5 ms steigt.
 - **Schrift ImperiaSans** ist Alegreya Sans mit Versalziffern unter neuem Namen (OFL, Lizenz in `assets/fonts`, Skript `tools/schrift.py`).
 - **Fernsteuerung für Prüfungen.** `--play datei` bedient dieselben Wege wie Maus und Tastatur, mit festem Zeitschritt.
+- **Befestigung als kleinster Schnitt.** `World::planWall` legt zuerst Tore an Stellen, die auf offenes Gelände führen, und schließt den Ring dann mit möglichst wenigen Stücken. Wald, Wasser und Fels zählen als Mauer. Ringe, die einem Nachbarn den einzigen Weg nehmen, werden verworfen.
+- **Die KI wägt ab.** Sie merkt sich gesehene Truppen, vergleicht Kampfkraft und wird mit der Wartezeit mutiger, damit keine Partie einfriert. Bei deutlicher Überlegenheit greift sie jederzeit an.
+- **Wetter wirkt im Kern.** Windrichtung und Blitz kommen aus dem Zufallsgenerator der Partie und werden gespeichert, Partien bleiben also reproduzierbar.
+- **Neue Vorkommen statt endloser Vorräte.** So enden lange Partien nicht im Stillstand, und Kundschafter behalten eine Aufgabe.

@@ -361,6 +361,32 @@ def d_testudo(p):
         stroke(p, [(x, .32), (x, -.3)], .018, GOLD_I, lay + 1)
 
 
+def d_shieldwall(p):      # überlappende Rundschilde
+    for i, x in enumerate((-.3, .3, 0)):
+        lay = 0 if i < 2 else 2
+        disc(p, x, -.02, .25, IRON_I, lay)
+        disc(p, x, -.02, .215, RED if i == 2 else BLUE, lay + 1)
+        disc(p, x, -.02, .07, GOLD_I, lay + 2)
+    for x in (-.3, 0, .3):
+        stroke(p, [(x, .2), (x, .42)], .02, LEATHER_I, 0)
+
+
+def d_cranewing(p):       # Flügel nach vorn, Mitte zurück
+    for s in (-1, 1):
+        for k in range(1, 4):
+            disc(p, .115 * k * s, -.26 + .055 * k * k, .06, GOLD_I, 2)
+        stroke(p, [(0, -.28), (.16 * s, -.18), (.30 * s, .06), (.38 * s, .34)], .02, RED, 0)
+    disc(p, 0, -.26, .075, GOLD_L, 2)
+
+
+def d_explore(p):         # Kompass
+    disc(p, 0, 0, .37, GOLD_I, 0, seg=24)
+    disc(p, 0, 0, .31, LEATHER_I, 1, seg=24)
+    poly2(p, [(0, .28), (.075, 0), (-.075, 0)], RED, 3)
+    poly2(p, [(0, -.28), (-.075, 0), (.075, 0)], GOLD_L, 3)
+    disc(p, 0, 0, .035, IRON_I, 4)
+
+
 def d_plunder(p):
     ell(p, 0, -.14, .34, .3, LEATHER_I, 0)
     rect(p, -.1, .14, .1, .24, LEATHER_I, 1)
@@ -465,6 +491,7 @@ BLU = "#1b2c4c"
 JOBS = {
     "icon_fortify": _plated(NEU, d_fortify), "icon_arm": _plated(MIL, d_arm), "icon_shelter": _plated(ECO, d_shelter), "icon_work": _plated(ECO, d_work),
     **{f"icon_form{i}": _plated(BLU, _dots(l)) for i, l in enumerate(FORM)},
+    "icon_shieldwall": _plated(MIL, d_shieldwall), "icon_cranewing": _plated(MIL, d_cranewing), "icon_explore": _plated(BLU, d_explore),
     "icon_food": _plated(ECO, d_food),
     "icon_wood": _plated(GRN, d_wood),
     "icon_gold": _plated(ECO, d_gold),

@@ -1,7 +1,7 @@
-// Beispiel-Mod: ein schneller Späher ab dem ersten Zeitalter und billigere Häuser.
+// Beispiel-Mod: ein schneller Kurier ab dem ersten Zeitalter und billigere Häuser.
 // Zum Ausprobieren nach ~/Library/Application Support/Imperia/mods/ kopieren und das Spiel neu starten.
-unit("scout", {
-  name: "Späher", desc: "Schneller Reiter für die Aufklärung. Kaum Kampfkraft.",
+unit("kurier", {
+  name: "Kurier", desc: "Schneller Reiter für die Aufklärung. Kaum Kampfkraft.",
   model: "cavalry",                      // vorhandenes Modell wiederverwenden
   trainAt: "towncenter", age: 1, cost: { food: 80 }, time: 16, hp: 45, attack: 3, type: "melee", reload: 1.8,
   speed: 2.2, los: 11, radius: 0.36, tags: ["cavalry", "military"],

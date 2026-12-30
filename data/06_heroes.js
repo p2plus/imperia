@@ -2,7 +2,7 @@
 // hero: heal/healRange/cooldown = Heilruf (LP, Kacheln, Sekunden). auraRange, attack, speed (Faktoren), armor = Ausstrahlung auf eigene Truppen
 // im Umkreis. steadfast: Truppen im Umkreis geraten bei Blitzschlag nicht in Panik. pro/con: Stärke und Schwäche für die Anzeige.
 const held = (id, faction, d) => unit(id, Object.assign({ trainAt: "towncenter", trainAlso: "castle", age: 2, faction, cost: { food: 260, gold: 180 }, time: 40, type: "melee", reload: 1.5, los: 9, radius: 0.27, pop: 2 }, d,
-  { tags: ["hero", "military", "metal"].concat(d.tags || ["infantry"]) }));
+  { model: "hero_" + id.slice(-1), tags: ["hero", "military", "metal"].concat(d.tags || ["infantry"]) }));
 
 // ---- Römer ----
 held("hero_roman_1", "roman", { name: "Aurelia Corvina", desc: "Führt aus der zweiten Reihe. Unter ihrem Feldzeichen schlägt jede Kohorte härter zu.",

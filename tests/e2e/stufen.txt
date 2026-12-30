@@ -1,9 +1,9 @@
 wait 10
 ui Schnelles Spiel
 wait 5
-ui Gegner
+ui Mitspieler
 wait 3
-ui Gegner
+ui Mitspieler
 wait 3
 ui Stufe Gegner 1
 wait 3

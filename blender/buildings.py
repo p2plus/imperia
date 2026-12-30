@@ -1,0 +1,492 @@
+"""IMPERIA – Gebäude der drei Völker (Vertrag: blender/MODELLE.md, Abschnitt „Gebäude“).
+
+Römer:    heller Putz, Marmorsäulen, flache rote Ziegeldächer, Bögen
+Wikinger: dunkle Bohlen, steile Stroh-/Grasdächer, gekreuzte Drachengiebel, Schilde
+Japaner:  weißer Putz mit Fachwerk, geschwungene Schieferdächer mit Walm, rote Pfosten
+Front = -Y, 1 Einheit = 1 Kachel, Mitte der Grundfläche im Ursprung."""
+import math
+from kit import (Model, Mat, rot, TEAM, TEAM_PLAIN, STONE, MARBLE, PLASTER_W, WOOD, WOOD_DARK, WOOD_LIGHT, ROOF_RED,
+                 ROOF_SLATE, STRAW, TURF, STEEL, IRON, BRONZE, GOLD, LEATHER, LINEN, ROCKM, SOILM, LEAFM, FIRE, DARK,
+                 PLAIN, PLANKS, PLASTER, STONEWORK, METAL, SOIL)
+
+FACTIONS = ("roman", "viking", "japan")
+RED_LACQ = Mat("RedLacquer", "#a33226", PLAIN)
+PLASTER_J = Mat("PlasterJ", "#ece7da", PLASTER)
+OCHRE = Mat("Ochre", "#c98f4e", PLASTER)
+STONE_D = Mat("StoneDark", "#77736c", STONEWORK)
+STONE_J = Mat("StoneJ", "#8b8983", STONEWORK)
+LOG = Mat("Log", "#6f4a2a", PLANKS)
+LOG_END = Mat("LogEnd", "#c39a63", PLAIN)
+HAY = Mat("Hay", "#d3b04c", STRAW.kind)
+CROP = {"roman": Mat("Wheat", "#d8b545", PLAIN), "viking": Mat("Rye", "#b7a048", PLAIN), "japan": Mat("Rice", "#8fbf4a", PLAIN)}
+WATER = Mat("Paddy", "#5f8f9a", PLAIN)
+BUN = Mat("Target", "#e9ddc0", PLAIN)
+ORE = Mat("Ore", "#e8b93a", METAL)
+
+STYLE = {
+    "roman": dict(wall=PLASTER_W, base=STONE, roof=ROOF_RED, trim=MARBLE, post=MARBLE, ridge=ROOF_RED.tint(.8), pitch=.36, curve=0, hip=0, dark=WOOD, rows=6),
+    "viking": dict(wall=LOG, base=STONE_D, roof=STRAW, trim=WOOD_LIGHT, post=WOOD_DARK, ridge=WOOD_DARK, pitch=.86, curve=0, hip=0, dark=WOOD_DARK, rows=5),
+    "japan": dict(wall=PLASTER_J, base=STONE_J, roof=ROOF_SLATE, trim=WOOD_DARK, post=RED_LACQ, ridge=ROOF_SLATE.tint(.65), pitch=.5, curve=.42, hip=.55, dark=WOOD_DARK, rows=6),
+}
+
+
+def flag(m, x, y, z0, z1, w=.42, h=.26):
+    """Mast mit wehender Fahne in Teamfarbe (eigenes Teil, Drehpunkt am Mast)"""
+    b = m.part("base")
+    b.cyl(.022, .016, z1 - z0, (x, y, (z0 + z1) / 2), WOOD_DARK, seg=6)
+    b.ball(.035, (x, y, z1 + .02), GOLD, seg=6, rings=4)
+    f = m.part("flag", pivot=(x, y, z1 - h / 2 - .03))
+    f.poly([(0, -h / 2), (w * .55, -h / 2 + .02), (w, -h * .32), (w * .82, 0), (w, h * .4), (w * .5, h / 2 - .02), (0, h / 2)], .014, (x + .015, y, z1 - h / 2 - .03), TEAM)
+
+
+def banner(p, x, y, z, w=.2, h=.5, side="y"):
+    """hängendes Tuch in Teamfarbe an einer Wand (side: Blickrichtung y vorn/hinten, x seitlich)"""
+    r = rot(z=90) if side == "x" else None
+    with p.at((x, y, z), r):
+        p.cyl(.014, .014, w + .08, (0, 0, h / 2), WOOD_DARK, seg=5, r=rot(y=90))
+        p.poly([(-w / 2, h / 2), (-w / 2, -h * .3), (0, -h / 2), (w / 2, -h * .3), (w / 2, h / 2)], .016, (0, 0, 0), TEAM)
+
+
+def shield(p, x, y, z, r=.13, side="y"):
+    with p.at((x, y, z), rot(z=90) if side == "x" else None):
+        p.cyl(r, r, .03, (0, 0, 0), TEAM_PLAIN, seg=10, r=rot(x=90)); p.cyl(r * 1.08, r * 1.08, .018, (0, 0, 0), IRON, seg=10, r=rot(x=90)); p.ball(r * .3, (0, 0, 0), STEEL, seg=6, rings=4, squash=(1, 1.1, 1))
+
+
+def column(p, x, y, z0, h, r=.07, mat=MARBLE):
+    p.box((r * 2.8, r * 2.8, .05), (x, y, z0 + .025), mat); p.cyl(r * 1.05, r * .85, h - .1, (x, y, z0 + h / 2), mat, seg=9); p.box((r * 2.8, r * 2.8, .05), (x, y, z0 + h - .025), mat)
+
+
+def door(p, f, x, y, z0, w=.32, h=.5):
+    S = STYLE[f]
+    p.box((w + .1, .05, h + .06), (x, y, z0 + h / 2 + .03), S["trim"]); p.box((w, .06, h), (x, y - .004, z0 + h / 2), WOOD_DARK if f != "japan" else LINEN)
+    if f == "japan":
+        for i in (-1, 0, 1): p.box((.018, .07, h), (x + i * w / 3, y - .004, z0 + h / 2), WOOD_DARK)
+        p.box((w, .07, .018), (x, y - .004, z0 + h * .5), WOOD_DARK)
+    elif f == "roman": p.cyl(w / 2 + .05, w / 2 + .05, .05, (x, y, z0 + h + .03), S["trim"], seg=12, r=rot(x=90)); p.cyl(w / 2, w / 2, .056, (x, y - .003, z0 + h), DARK, seg=12, r=rot(x=90))
+    else: p.box((.03, .075, h), (x, y - .004, z0 + h / 2), IRON)
+
+
+def window(p, f, x, y, z, w=.16, h=.2, side="y"):
+    S = STYLE[f]
+    with p.at((x, y, z), rot(z=90) if side == "x" else None):
+        p.box((w + .05, .045, h + .05), (0, 0, 0), S["trim"]); p.box((w, .055, h), (0, 0, 0), DARK if f != "japan" else LINEN)
+        if f == "japan": p.box((.016, .065, h), (0, 0, 0), WOOD_DARK); p.box((w, .065, .016), (0, 0, 0), WOOD_DARK)
+
+
+def finials(p, w, d, h, pos, axis, over):
+    """gekreuzte Giebelbretter (Drachenköpfe) der Wikinger"""
+    L = (w if axis == 'x' else d) / 2 + over; W = (d if axis == 'x' else w) / 2 + over
+    with p.at(pos, rot(z=0 if axis == 'x' else 90)):
+        for e in (1, -1):
+            for s in (1, -1):
+                p.tube([(e * L, -s * W * 1.02, -.03), (e * L, 0, h + .03), (e * (L + .03), s * W * .22, h * 1.24), (e * (L + .1), s * W * .24, h * 1.36)], [.032, .034, .03, .018], WOOD_DARK, seg=5)
+
+
+def hall(p, f, w, d, h, pos=(0, 0, 0), axis='x', roof=None, rh=None, over=.13, wins=(2, 1), dr=True, dw=.32, dh=.48, base=.1, wall=None, roofmat=None, hip=None):
+    """Baukörper im Stil des Volkes; pos = Bodenmitte, axis = Firstrichtung. Gibt die Firsthöhe zurück."""
+    S = STYLE[f]; x, y, z = pos; W = wall or S["wall"]; span = d if axis == 'x' else w
+    p.box((w + .1, d + .1, base), (x, y, z + base / 2), S["base"], bevel=.02); z += base
+    p.box((w, d, h), (x, y, z + h / 2), W, cuts=1)
+    if f == "viking":
+        for sx in (-1, 1):
+            for sy in (-1, 1): p.cyl(.05, .05, h + .06, (x + sx * w / 2, y + sy * d / 2, z + h / 2), WOOD_DARK, seg=7)
+        for k in (.3, .7): p.box((w + .05, d + .05, .035), (x, y, z + h * k), WOOD_DARK)
+    if f == "japan":
+        nx = max(2, round(w / .5)); ny = max(2, round(d / .5))
+        for i in range(nx + 1):
+            for sy in (-1, 1): p.box((.05, .05, h), (x - w / 2 + w * i / nx, y + sy * d / 2, z + h / 2), WOOD_DARK)
+        for i in range(1, ny):
+            for sx in (-1, 1): p.box((.05, .05, h), (x + sx * w / 2, y - d / 2 + d * i / ny, z + h / 2), WOOD_DARK)
+        p.box((w + .06, d + .06, .05), (x, y, z + h - .03), WOOD_DARK); p.box((w + .05, d + .05, .12), (x, y, z + .06), WOOD)
+    if f == "roman":
+        p.box((w + .07, d + .07, .05), (x, y, z + h - .025), S["trim"]); p.box((w + .04, d + .04, .14), (x, y, z + .07), OCHRE.tint(.8))
+    n, k = wins; wz = z + h * .58
+    for i in range(n):
+        wx = x + w * ((i + .5) / n - .5) if n else x
+        for sy in (-1, 1):
+            if sy < 0 and dr and abs(wx - x) < dw * .8: continue
+            window(p, f, wx, y + sy * (d / 2 + .005), wz, h=min(.2, h * .36))
+    for i in range(k):
+        for sx in (-1, 1): window(p, f, x + sx * (w / 2 + .005), y + d * ((i + .5) / k - .5), wz, h=min(.2, h * .36), side="x")
+    if dr: door(p, f, x, y - d / 2 - .01, z, dw, min(dh, h * .8))
+    rh = rh or span * S["pitch"]; top = z + h
+    if roof == "none": return top
+    p.roof(w, d, rh, (x, y, top), roofmat or S["roof"], over=over, thick=.1 if f == "viking" else .07, curve=S["curve"], axis=axis, hip=S["hip"] if hip is None else hip, rows=S["rows"], ridge=S["ridge"])
+    if (S["hip"] if hip is None else hip) == 0:
+        for e in (-1, 1):
+            if axis == 'x': p.gable(d, rh * .97, (x + e * (w / 2 - .03), y, top), W, axis='x')
+            else: p.gable(w, rh * .97, (x, y + e * (d / 2 - .03), top), W, axis='y')
+    if f == "viking": finials(p, w, d, rh, (x, y, top), axis, over)
+    if f == "japan":
+        L = (w if axis == 'x' else d) / 2 + over - (S["hip"] if hip is None else hip) * (span / 2 + over)
+        for e in (-1, 1):
+            c = (x + e * L, y, top + rh + .09) if axis == 'x' else (x, y + e * L, top + rh + .09); p.box((.07, .07, .13), c, GOLD, bevel=.02)
+    return top + rh
+
+
+def crate(p, x, y, z=0, s=.2, mat=WOOD): p.box((s, s, s), (x, y, z + s / 2), mat, bevel=.012); p.box((s * 1.04, s * 1.04, .025), (x, y, z + s * .5), WOOD_DARK)
+def barrel(p, x, y, z=0, r=.09, h=.22): p.cyl(r * .85, r * .85, h, (x, y, z + h / 2), WOOD, seg=9); p.cyl(r, r, h * .5, (x, y, z + h / 2), WOOD, seg=9); p.cyl(r * 1.03, r * 1.03, .02, (x, y, z + h * .72), IRON, seg=9); p.cyl(r * 1.03, r * 1.03, .02, (x, y, z + h * .28), IRON, seg=9)
+def sack(p, x, y, z=0, r=.09): p.ball(r, (x, y, z + r * .8), LINEN, seg=7, rings=5, squash=(1, .85, 1)); p.cyl(.025, .035, .05, (x, y, z + r * 1.75), LEATHER, seg=5)
+
+
+def fence(p, x0, y0, x1, y1, h=.24, mat=WOOD):
+    n = max(1, round(math.hypot(x1 - x0, y1 - y0) / .35))
+    for i in range(n + 1): p.box((.045, .045, h), (x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, h / 2), mat)
+    a = math.degrees(math.atan2(y1 - y0, x1 - x0)); L = math.hypot(x1 - x0, y1 - y0)
+    for z in (h * .45, h * .85): p.box((L, .025, .035), ((x0 + x1) / 2, (y0 + y1) / 2, z), mat, r=rot(z=a))
+
+
+def logs(p, x, y, n=4, L=.8, r=.075, axis='x'):
+    row = n; z = r
+    with p.at((x, y, 0), rot(z=0 if axis == 'x' else 90)):
+        while row > 0:
+            for i in range(row):
+                c = (0, (i - (row - 1) / 2) * r * 2, z); p.cyl(r, r, L, c, LOG, seg=8, r=rot(y=90)); p.cyl(r * .82, r * .82, L + .012, c, LOG_END, seg=8, r=rot(y=90))
+            row -= 1; z += r * 1.74
+
+
+# ------------------------------------------------------------------ Dorfzentrum 4×4
+def towncenter(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]
+    p.box((3.9, 3.9, .08), (0, 0, .04), S["base"].tint(1.05), bevel=.03)
+    if f == "roman":
+        hall(p, f, 2.5, 1.5, 1.0, (0, .75, .08), 'x', wins=(4, 2), rh=.62)
+        for x in (-1.1, -.66, -.22, .22, .66, 1.1): column(p, x, -.35, .18, .86, .075)
+        p.box((2.6, .9, .1), (0, -.3, .13), MARBLE); p.box((2.6, 1.0, .1), (0, -.28, 1.09), MARBLE)
+        p.roof(2.5, .95, .34, (0, -.28, 1.14), ROOF_RED, axis='x', rows=4, over=.08)
+        p.poly([(-.6, 0), (.6, 0), (0, .36)], .08, (0, -.86, 1.12), MARBLE); p.cyl(.11, .11, .03, (0, -.91, 1.25), BRONZE, seg=12, r=rot(x=90))
+        for i in range(3): p.box((1.3 - i * .18, .14, .05 * (3 - i)), (0, -.8 - i * .13, .08 + .025 * (3 - i)), MARBLE)
+        for x in (-1.45, 1.45): hall(p, f, .8, 2.4, .62, (x, .35, .08), 'y', wins=(0, 3), dr=False, rh=.3)
+        for x in (-.9, .9): banner(p, x, -.8, .68, .22, .52)
+        p.cyl(.36, .36, .12, (0, -1.5, .12), MARBLE, seg=14); p.cyl(.3, .3, .02, (0, -1.5, .18), WATER, seg=14); p.cyl(.05, .08, .3, (0, -1.5, .3), MARBLE, seg=8)
+        flag(m, 1.62, -1.55, .08, 2.0, .55, .34)
+        a = m.part("age2"); a.box((.62, .62, 1.7), (-1.5, -1.3, .93), PLASTER_W, cuts=1); a.box((.74, .74, .1), (-1.5, -1.3, 1.8), MARBLE); a.roof(.62, .62, .32, (-1.5, -1.3, 1.85), ROOF_RED, hip=.98, rows=4, over=.12); window(a, f, -1.5, -1.62, 1.35); window(a, f, -1.18, -1.3, 1.35, side="x"); banner(a, -1.5, -1.64, .85, .26, .6)
+        b = m.part("age3"); b.box((.16, .16, .5), (1.62, -.95, .33), MARBLE); b.box((.26, .26, .1), (1.62, -.95, .13), MARBLE); b.ball(.11, (1.62, -.95, .75), GOLD, seg=8, rings=6); b.cyl(.09, .05, .24, (1.62, -.95, .6), GOLD, seg=8)
+        for x in (-1.0, 0, 1.0): b.cyl(.05, .02, .22, (x, .75, 1.92), GOLD, seg=6); b.ball(.06, (x, .75, 2.05), GOLD, seg=6, rings=4)
+    elif f == "viking":
+        z = hall(p, f, 1.7, 3.1, .85, (0, .2, .08), 'y', wins=(0, 4), dw=.5, dh=.7, over=.2, rh=1.35)
+        for s in (-1, 1):
+            hall(p, f, .7, 1.9, .5, (s * 1.35, .45, .08), 'y', wins=(0, 2), dr=False, rh=.55, over=.1, roofmat=TURF)
+            for i in range(5): shield(p, s * .88, -1.0 + i * .55, .78, .13, "x")
+            p.tube([(s * .55, -1.6, .1), (s * .55, -1.6, 1.0), (s * .5, -1.75, 1.35), (s * .5, -1.95, 1.4)], [.08, .07, .06, .035], WOOD_DARK, seg=7)
+        banner(p, -.52, -1.38, .62, .2, .6); banner(p, .52, -1.38, .62, .2, .6)
+        p.cyl(.24, .26, .1, (1.35, -1.35, .12), STONE_D, seg=10); p.cyl(.12, .02, .28, (1.35, -1.35, .28), FIRE, seg=6)
+        for a_ in range(4): p.cyl(.03, .03, .36, (1.35, -1.35, .18), LOG, seg=5, r=rot(x=72, z=a_ * 45))
+        barrel(p, -1.6, -1.1, .08); barrel(p, -1.38, -1.2, .08); crate(p, -1.55, -1.45, .08)
+        flag(m, -1.6, -1.65, .08, 2.1, .55, .34)
+        a = m.part("age2")
+        for s in (-1, 1): a.poly([(0, 0), (.24, .1), (.2, .3), (.38, .42), (.3, .5), (.08, .42), (0, .2)], .06, (0, -1.6 if s < 0 else 2.0, 2.4), WOOD_LIGHT, r=rot(z=-90 if s < 0 else 90))
+        a.box((.7, .7, 1.3), (1.4, 1.5, .73), LOG, cuts=1); a.roof(.7, .7, .6, (1.4, 1.5, 1.38), STRAW, hip=.98, rows=4, over=.1); shield(a, 1.4, 1.13, 1.05, .15)
+        b = m.part("age3"); b.poly([(-.16, 0), (.16, 0), (.2, .7), (0, .95), (-.2, .7)], .13, (-.98, -1.62, .08), STONE_D, bevel=.02); b.poly([(-.05, .2), (.05, .2), (.05, .7), (-.05, .7)], .15, (-.98, -1.62, .08), GOLD)
+        for i in range(5): b.box((.1, .1, .1), (0, -1.0 + i * .6, z + .06), GOLD, bevel=.03)
+    else:
+        p.box((3.1, 2.7, .3), (0, .4, .2), STONE_J, taper=.95, bevel=.03)
+        hall(p, f, 2.6, 2.1, .75, (0, .4, .34), 'x', wins=(5, 3), dw=.5, dh=.6, over=.32, rh=.62, hip=.6)
+        hall(p, f, 1.6, 1.2, .5, (0, .4, 1.62), 'x', wins=(3, 2), dr=False, over=.28, rh=.56, base=.05)
+        for x in (-.9, .9): p.cyl(.05, .05, .8, (x, -.98, .74), RED_LACQ, seg=8)
+        for i in range(4): p.box((.8, .13, .08 * (4 - i)), (0, -1.02 - i * .12, .08 + .04 * (4 - i)), STONE_J)
+        for x in (-1, 1): p.box((.18, .18, .08), (x * .75, -1.6, .12), STONE_J); p.box((.07, .07, .28), (x * .75, -1.6, .28), STONE_J); p.box((.17, .17, .14), (x * .75, -1.6, .48), FIRE); p.roof(.16, .16, .1, (x * .75, -1.6, .55), STONE_D, hip=.95, rows=2, over=.05, thick=.03)
+        banner(p, -1.05, -.68, .8, .22, .56); banner(p, 1.05, -.68, .8, .22, .56)
+        flag(m, 1.7, -1.7, .08, 2.1, .38, .6)
+        a = m.part("age2"); hall(a, f, .8, .8, .55, (-1.45, -1.0, .08), 'x', wins=(1, 1), dr=False, over=.18, rh=.36); hall(a, f, .55, .55, .4, (-1.45, -1.0, .98), 'x', wins=(1, 1), dr=False, over=.16, rh=.32, base=.04)
+        b = m.part("age3"); hall(b, f, .95, .75, .36, (0, .4, 2.58), 'x', wins=(2, 1), dr=False, over=.24, rh=.44, base=.05)
+        for s in (-1, 1): b.poly([(0, 0), (.12, .05), (.1, .2), (.2, .32), (.06, .26), (0, .12)], .04, (s * .35, .4, 3.4), GOLD, r=rot(z=0 if s > 0 else 180))
+    return m.finish()
+
+
+# ------------------------------------------------------------------ Haus 2×2
+def house(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base")
+    if f == "roman":
+        hall(p, f, 1.5, .85, .62, (0, .35, 0), 'x', wins=(3, 1)); hall(p, f, .62, .8, .5, (-.44, -.38, 0), 'y', wins=(1, 1), dr=False, rh=.22)
+        p.box((.85, .7, .05), (.38, -.4, .025), STONE); p.cyl(.03, .03, .5, (.72, -.68, .28), WOOD, seg=5); p.cyl(.03, .03, .5, (.05, -.68, .28), WOOD, seg=5); p.box((.8, .5, .03), (.38, -.42, .54), TEAM, r=rot(x=6)); barrel(p, .68, -.25, .05, .07, .17)
+        a = m.part("age2"); a.box((.5, .5, .38), (.5, .4, 1.0), PLASTER_W); a.roof(.5, .5, .2, (.5, .4, 1.18), ROOF_RED, hip=.95, rows=3, over=.08); window(a, f, .5, .14, 1.02, .12, .14)
+        b = m.part("age3"); column(b, .05, -.72, .04, .5, .05); column(b, .72, -.72, .04, .5, .05); b.cyl(.09, .06, .16, (-.8, -.86, .08), BRONZE, seg=8); b.ball(.12, (-.8, -.86, .24), LEAFM, seg=6, rings=4)
+    elif f == "viking":
+        z = hall(p, f, 1.05, 1.55, .48, (0, .1, 0), 'y', wins=(0, 2), rh=.95, over=.16); shield(p, .36, -.71, .42, .12); shield(p, -.36, -.71, .42, .12)
+        barrel(p, .78, -.6); logs(p, -.78, .1, 2, .6, .06, 'y'); p.tube([(.72, .45, 0), (.72, .45, .5)], .03, WOOD_DARK, seg=5); p.tube([(.72, -.1, 0), (.72, -.1, .5)], .03, WOOD_DARK, seg=5); p.box((.03, .52, .26), (.72, .175, .36), TEAM)
+        a = m.part("age2"); a.box((.24, .24, .5), (.18, .5, z - .18), STONE_D); a.box((.3, .3, .05), (.18, .5, z + .08), STONE_D)
+        b = m.part("age3"); b.poly([(0, 0), (.13, .05), (.1, .17), (.2, .25), (.05, .24)], .04, (0, -.92, z + .02), GOLD, r=rot(z=-90)); crate(b, .75, -.3, 0, .18)
+    else:
+        hall(p, f, 1.4, 1.05, .52, (0, .2, .1), 'x', wins=(3, 2), over=.22, rh=.5); p.box((1.55, .35, .1), (0, -.52, .11), WOOD)
+        for x in (-.7, .7): p.box((.05, .05, .14), (x, -.64, .06), WOOD_DARK)
+        for x in (-.2, 0, .2): p.box((.17, .015, .2), (x, -.4, .6), TEAM)
+        p.cyl(.02, .02, .4, (.78, -.75, .2), WOOD_DARK, seg=5); p.ball(.075, (.78, -.75, .42), RED_LACQ, seg=8, rings=6)
+        a = m.part("age2"); hall(a, f, .75, .6, .3, (0, .2, 1.06), 'x', wins=(2, 1), dr=False, over=.15, rh=.32, base=.04)
+        b = m.part("age3"); b.ball(.14, (-.8, -.75, .22), LEAFM, seg=7, rings=5); b.box((.2, .2, .1), (-.8, -.75, .05), STONE_J); b.box((.06, .06, .1), (0, .2, 1.84), GOLD, bevel=.02)
+    return m.finish()
+
+
+# ------------------------------------------------------------------ Mühle, Holzfäller, Bergwerk 2×2
+def mill(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base")
+    if f == "roman":
+        p.cyl(.62, .5, 1.15, (.1, .2, .575), PLASTER_W, seg=14); p.cyl(.66, .66, .12, (.1, .2, .06), STONE, seg=14); p.cyl(.68, .02, .5, (.1, .2, 1.4), ROOF_RED, seg=14, smooth=False); door(p, f, .1, -.38, .08, .28, .42)
+        c = (.1, -.5, 1.05); s = m.part("spin", pivot=c); p.cyl(.05, .05, .3, (.1, -.38, 1.05), WOOD_DARK, seg=6, r=rot(x=90))
+    elif f == "viking":
+        z = hall(p, f, 1.0, 1.0, .62, (.2, .25, 0), 'y', wins=(0, 1), rh=.8); c = (-.52, .2, .62); s = m.part("spin", pivot=c); p.box((.9, .16, .06), (-.5, .5, .03), WATER); p.cyl(.05, .05, .5, (-.4, .2, .62), WOOD_DARK, seg=6, r=rot(y=90))
+    else:
+        hall(p, f, 1.05, .9, .6, (.15, .3, .05), 'x', wins=(2, 1), over=.2, rh=.45); c = (.15, -.42, .72); s = m.part("spin", pivot=c); p.cyl(.05, .05, .4, (.15, -.25, .72), WOOD_DARK, seg=6, r=rot(x=90))
+        for x in (-.12, .42): p.box((.05, .05, .75), (x, -.5, .37), WOOD_DARK)
+    if f == "viking":
+        for k in range(8):
+            a = k * 45; d = (math.cos(math.radians(a)), math.sin(math.radians(a)))
+            s.box((.05, .05, .5), (c[0] + d[0] * .25, c[1], c[2] + d[1] * .25), WOOD, r=rot(y=90 - a)); s.box((.16, .2, .03), (c[0] + d[0] * .5, c[1], c[2] + d[1] * .5), WOOD_LIGHT, r=rot(y=-a))
+        s.cyl(.09, .09, .16, c, IRON, seg=8, r=rot(x=90))
+    else:
+        for k in range(4):
+            a = k * 90 + 20
+            with s.at(c, rot(y=a)): s.box((.045, .04, .72), (0, 0, .38), WOOD_DARK); s.box((.22, .015, .52), (.1, 0, .46), LINEN if k % 2 else TEAM)
+        s.cyl(.07, .07, .12, c, IRON, seg=8, r=rot(x=90))
+    sack(p, .72, -.62); sack(p, .86, -.5, 0, .08); sack(p, .78, -.6, .15, .07); p.box((.4, .3, .1), (-.55, -.68, .05), WOOD); p.box((.36, .26, .05), (-.55, -.68, .11), HAY)
+    if f != "roman": banner(p, .62 if f == "viking" else .5, -.27 if f == "viking" else -.17, .5, .16, .36)
+    else: banner(p, -.42, -.12, .62, .18, .4, "x")
+    return m.finish()
+
+
+def lumbercamp(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]
+    p.box((1.8, 1.8, .03), (0, 0, .015), SOILM)
+    if f == "viking": hall(p, f, 1.1, .75, .5, (-.2, .45, 0), 'x', wins=(2, 0), rh=.6, dr=False)
+    else:
+        for x in (-.75, .35):
+            for y in (.1, .8): p.box((.08, .08, .62), (x, y, .31), S["post"] if f == "japan" else WOOD_DARK)
+        p.box((1.1, .06, .5), (-.2, .8, .28), S["wall"]); p.roof(1.15, .75, .34 if f == "roman" else .4, (-.2, .45, .62), S["roof"], axis='x', curve=S["curve"], hip=S["hip"], rows=5, ridge=S["ridge"], over=.1 if f == "roman" else .16)
+    logs(p, .1, -.5, 4, .9, .08); logs(p, .72, .35, 2, .7, .08, 'y'); p.cyl(.13, .15, .2, (-.65, -.45, .1), LOG, seg=9); p.cyl(.12, .12, .01, (-.65, -.45, .205), LOG_END, seg=9)
+    p.tube([(-.65, -.45, .2), (-.52, -.5, .5)], .016, WOOD_LIGHT, seg=5); p.poly([(-.02, 0), (.1, .05), (.1, -.07), (-.02, -.05)], .025, (-.64, -.46, .24), STEEL)
+    for x in (-.5, -.05): p.box((.3, .18, .28), (x, .5, .16), LOG_END if x < -.2 else WOOD)
+    flag(m, -.84, -.82, 0, 1.15, .32, .2); return m.finish()
+
+
+def mine(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]
+    p.rock(.62, (.25, .5, .15), ROCKM, squash=(1.15, .7, 1.05), rough=.5); p.rock(.34, (.72, .1, .08), ROCKM, rough=.6); p.rock(.3, (-.4, .72, .1), ROCKM, rough=.6)
+    p.box((.46, .3, .5), (.18, .08, .25), DARK); 
+    for x in (-.08, .44): p.box((.08, .1, .58), (x, -.08, .29), WOOD_DARK)
+    p.box((.68, .12, .09), (.18, -.08, .6), WOOD_DARK)
+    for s in (-1, 1): p.box((.02, .9, .03), (.18 + s * .09, -.45, .02), IRON)
+    p.box((.26, .34, .17), (.18, -.55, .17), WOOD, taper=1.2); p.rock(.12, (.18, -.55, .27), ORE, rough=.7, sub=1)
+    for x in (.09, .27): 
+        for y in (-.65, -.45): p.cyl(.05, .05, .03, (x, y, .06), IRON, seg=8, r=rot(y=90))
+    # Förderkran
+    p.tube([(-.7, -.35, 0), (-.7, -.35, .95)], .045, WOOD_DARK, seg=6); p.tube([(-.7, -.35, .9), (-.25, -.5, 1.05)], .035, WOOD, seg=5); p.tube([(-.7, -.35, .5), (-.45, -.43, .97)], .025, WOOD, seg=5); p.tube([(-.27, -.5, 1.03), (-.27, -.5, .4)], .008, LINEN, seg=4); p.box((.16, .16, .13), (-.27, -.5, .35), WOOD)
+    p.rock(.13, (.68, -.55, .06), ORE, rough=.7, sub=1); p.rock(.11, (.82, -.38, .05), STONE.tint(1.05), rough=.7, sub=1)
+    if f == "japan": p.roof(.7, .35, .2, (.18, -.05, .64), S["roof"], axis='x', curve=.4, hip=.4, rows=4, ridge=S["ridge"], over=.08)
+    elif f == "roman": p.poly([(-.42, 0), (.42, 0), (0, .24)], .16, (.18, -.08, .64), MARBLE); p.roof(.8, .2, .02, (.18, -.08, .64), ROOF_RED, axis='y', rows=2, over=.02)
+    else: finials(p, .7, .12, .34, (.18, -.08, .6), 'y', .03)
+    flag(m, -.8, .3, 0, 1.2, .32, .2); return m.finish()
+
+
+# ------------------------------------------------------------------ Feld 3×3 (begehbar)
+def farm(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); C = CROP[f]
+    p.box((2.86, 2.86, .04), (0, 0, .02), SOILM)
+    if f == "japan": p.box((2.66, 2.66, .02), (0, 0, .045), WATER)
+    n = 9
+    for i in range(n):
+        y = -1.22 + 2.44 * i / (n - 1)
+        if f != "japan": p.box((2.6, .15, .05), (0, y, .055), SOILM.tint(1.15), taper=(1, .4))
+        for k in range(15):
+            x = -1.22 + 2.44 * k / 14 + m.rng.uniform(-.04, .04); h = m.rng.uniform(.12, .19); t = m.rng.uniform(.88, 1.12)
+            p.cyl(.045, .012, h, (x, y + m.rng.uniform(-.02, .02), .06 + h / 2), C.tint(t), seg=3, caps=False, smooth=False)
+    mat = {"roman": STONE, "viking": WOOD, "japan": SOILM.tint(1.25)}[f]
+    if f == "viking":
+        for a, b in (((-1.42, -1.42), (-.4, -1.42)), ((.4, -1.42), (1.42, -1.42)), ((-1.42, 1.42), (1.42, 1.42)), ((-1.42, -1.42), (-1.42, 1.42)), ((1.42, -1.42), (1.42, 1.42))): fence(p, *a, *b, .2)
+    else:
+        for s in (-1, 1): p.box((2.95, .1, .1), (0, s * 1.42, .05), mat); p.box((.1, 2.75, .1), (s * 1.42, 0, .05), mat)
+    p.box((.04, .04, .2), (1.3, -1.3, .1), WOOD_DARK); p.box((.18, .02, .12), (1.3, -1.3, .17), TEAM); return m.finish()
+
+
+# ------------------------------------------------------------------ Militärgebäude 3×3
+def yard(p, f):
+    p.box((2.9, 2.9, .04), (0, 0, .02), SOILM.tint(1.3) if f != "japan" else STONE_J.tint(1.15))
+
+
+def barracks(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]; yard(p, f)
+    if f == "roman":
+        hall(p, f, 2.5, .9, .72, (0, .85, .03), 'x', wins=(5, 1)); hall(p, f, .75, 1.6, .55, (-.95, -.45, .03), 'y', wins=(0, 3), dr=False, rh=.26); hall(p, f, .75, 1.6, .55, (.95, -.45, .03), 'y', wins=(0, 3), dr=False, rh=.26)
+        for x in (-.4, .4): column(p, x, .25, .03, .7, .06)
+        p.box((1.0, .2, .08), (0, .25, .76), MARBLE)
+    elif f == "viking":
+        hall(p, f, 2.4, 1.15, .62, (0, .65, .03), 'x', wins=(4, 1), rh=1.0, over=.16)
+        for i in range(6): 
+            if i not in (2, 3): shield(p, -1.0 + i * .4, .04, .42, .13)
+        for x in (-1.25, -1.05, 1.05, 1.25): p.cyl(.05, .015, .7, (x, -1.25, .35), LOG, seg=6)
+    else:
+        hall(p, f, 2.3, 1.15, .62, (0, .65, .1), 'x', wins=(5, 2), over=.24, rh=.56); p.box((2.7, .06, .32), (0, -1.32, .2), PLASTER_J); p.roof(2.6, .1, .09, (0, -1.32, .36), ROOF_SLATE, axis='x', rows=2, over=.05, thick=.03); p.box((.7, .1, .5), (0, -1.32, .28), RED_LACQ)
+    banner(p, -.55, .24 if f == "roman" else .03, .5, .2, .46); banner(p, .55, .24 if f == "roman" else .03, .5, .2, .46)
+    # Übungsplatz: Puppe und Waffenständer
+    for x in (-.35, .3): p.cyl(.03, .03, .5, (x, -.6, .27), WOOD_DARK, seg=5); p.cyl(.09, .07, .26, (x, -.6, .4), HAY, seg=7); p.box((.4, .04, .04), (x, -.6, .47), WOOD); p.ball(.065, (x, -.6, .6), LINEN, seg=7, rings=5)
+    p.box((.6, .05, .04), (0, -.95, .3), WOOD)
+    for x in (-.27, .27): p.box((.04, .04, .32), (x, -.95, .16), WOOD_DARK)
+    for i in range(4): p.tube([(-.2 + i * .13, -.9, .03), (-.2 + i * .13, -.98, .62)], .012, WOOD_LIGHT, seg=4); p.cyl(.025, .002, .1, (-.2 + i * .13, -.985, .66), STEEL, seg=4)
+    flag(m, 1.32, -1.3 if f != "japan" else -1.1, 0, 1.75, .46, .3); return m.finish()
+
+
+def target(p, x, y, z=.32, r=.2):
+    for i, (k, c) in enumerate(((1, BUN), (.72, RED_LACQ), (.44, BUN), (.2, RED_LACQ))): p.cyl(r * k, r * k, .04, (x, y - .008 * i, z), c, seg=12, r=rot(x=90))
+    for s in (-1, 1): p.tube([(x + s * .04, y + .03, z + .22), (x + s * .15, y + .1, .03)], .015, WOOD_DARK, seg=4)
+    p.tube([(x, y + .03, z + .22), (x, y + .28, .03)], .015, WOOD_DARK, seg=4)
+
+
+def archery(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]; yard(p, f)
+    hall(p, f, 1.05, 2.2, .6, (-.85, .2, .03), 'y', wins=(0, 4), rh={"roman": .34, "viking": .8, "japan": .5}[f], over=.14)
+    for i, x in enumerate((.15, .65, 1.15)): target(p, x, .95, .34, .19); p.box((.02, 1.7, .012), (x + .25, .0, .045), LINEN)
+    p.box((1.4, .06, .5), (.65, 1.3, .28), S["wall"]); p.roof(1.4, .12, .1, (.65, 1.3, .53), S["roof"], axis='x', rows=2, over=.05, thick=.04)
+    for x in (.0, 1.3): p.box((.06, .06, .5), (x, -1.0, .27), WOOD_DARK)
+    p.box((1.36, .05, .05), (.65, -1.0, .34), WOOD); 
+    for i in range(4): p.tube([(.2 + i * .3, -1.04, .12), (.13 + i * .3, -1.06, .32), (.2 + i * .3, -1.04, .55)], .014, WOOD_LIGHT, seg=4)
+    if f == "japan": p.box((.7, .5, .02), (.65, -.72, .06), LINEN)
+    barrel(p, 1.3, -.7, .03, .08, .24)
+    for i in range(5): p.cyl(.007, .007, .3, (1.27 + .015 * i, -.72 + .02 * (i % 3), .34), LINEN, seg=3)
+    banner(p, -.85, -.94, .72 if f != "japan" else .78, .3, .26); flag(m, 1.32, -1.32, 0, 1.7, .46, .3); return m.finish()
+
+
+def horse(p, x, y, mat, z=.03):
+    p.ball(.16, (x, y, z + .36), mat, seg=8, rings=5, squash=(.75, 1.5, .85)); p.tube([(x, y - .18, z + .42), (x, y - .3, z + .6)], [.075, .055], mat, seg=6); p.ball(.07, (x, y - .37, z + .6), mat, seg=6, rings=4, squash=(.7, 1.4, .8))
+    for sx in (-1, 1):
+        for sy in (-1, 1): p.cyl(.025, .03, .28, (x + sx * .07, y + sy * .15, z + .14), mat.tint(.8), seg=5)
+
+
+def stable(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]; yard(p, f); w, d = 2.4, .95
+    y = .8; h = .68; p.box((w, .07, h), (0, y + d / 2, .04 + h / 2), S["wall"])
+    for i in range(5): p.box((.07, d, h * .75 if 0 < i < 4 else h), (-w / 2 + w * i / 4, y, .04 + h * (.375 if 0 < i < 4 else .5)), S["wall"] if i in (0, 4) else WOOD); p.box((.09, .09, h), (-w / 2 + w * i / 4, y - d / 2, .04 + h / 2), S["post"])
+    p.box((w + .1, .08, .08), (0, y - d / 2, h), S["trim"])
+    p.roof(w, d, {"roman": .36, "viking": .72, "japan": .46}[f], (0, y, h + .04), S["roof"], axis='x', curve=S["curve"], hip=S["hip"], rows=S["rows"], ridge=S["ridge"], over=.18)
+    if not S["hip"]:
+        for e in (-1, 1): p.gable(d, {"roman": .35, "viking": .7}[f], (e * (w / 2 - .02), y, h + .04), S["wall"], axis='x')
+    if f == "viking": finials(p, w, d, .72, (0, y, h + .04), 'x', .18)
+    for i, c in ((0, LEATHER), (1, Mat("HorseDark", "#3c2a20", PLAIN)), (3, Mat("HorseGrey", "#b7b0a6", PLAIN))): horse(p, -w / 2 + w * (i + .5) / 4, y - .25, c)
+    for x, yy, z in ((.3, .85, .1), (.3, .85, .28)): p.box((.42, .3, .18), (x, yy, .04 + z), HAY, bevel=.02)
+    for a, b in (((-1.35, -1.35), (-.35, -1.35)), ((.35, -1.35), (1.35, -1.35)), ((-1.35, -1.35), (-1.35, .2)), ((1.35, -1.35), (1.35, .2))): fence(p, *a, *b, .3, WOOD if f != "japan" else RED_LACQ)
+    p.box((.7, .22, .14), (-.75, -.75, .11), WOOD); p.box((.62, .15, .02), (-.75, -.75, .18), WATER); p.cyl(.22, .16, .16, (.75, -.75, .12), HAY, seg=8)
+    banner(p, -.6, y - d / 2 - .06, .52, .26, .24); banner(p, .6, y - d / 2 - .06, .52, .26, .24); flag(m, 0, -1.36, 0, 1.6, .46, .3); return m.finish()
+
+
+def siegeworks(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]; yard(p, f); w, d, h = 1.7, 1.5, .95; x0, y0 = -.4, .5
+    for sx in (-1, 0, 1):
+        for sy in (-1, 1): p.box((.12, .12, h), (x0 + sx * w / 2, y0 + sy * d / 2, .04 + h / 2), S["post"] if f != "roman" else WOOD_DARK)
+    p.box((w, .07, h * .8), (x0, y0 + d / 2, .04 + h * .4), S["wall"]); p.box((.07, d, h * .8), (x0 - w / 2, y0, .04 + h * .4), S["wall"])
+    for sy in (-1, 1): p.box((w + .2, .1, .1), (x0, y0 + sy * d / 2, h), S["dark"])
+    p.roof(w, d, {"roman": .45, "viking": .95, "japan": .62}[f], (x0, y0, h + .05), S["roof"], axis='x', curve=S["curve"], hip=S["hip"], rows=S["rows"], ridge=S["ridge"], over=.16)
+    if f == "viking": finials(p, w, d, .95, (x0, y0, h + .05), 'x', .16)
+    if f == "roman":
+        for e in (-1, 1): p.gable(d, .44, (x0 + e * (w / 2 - .02), y0, h + .05), PLASTER_W, axis='x')
+    # halbfertiges Katapult
+    for s in (-1, 1): p.box((.08, 1.0, .1), (x0 + s * .25, y0 - .1, .3), WOOD_LIGHT); p.box((.07, .07, .5), (x0 + s * .25, y0 - .2, .55), WOOD_LIGHT)
+    p.box((.6, .08, .08), (x0, y0 - .2, .78), WOOD_LIGHT); p.tube([(x0, y0 + .2, .35), (x0, y0 - .55, .95)], .035, WOOD, seg=6); p.ball(.09, (x0, y0 - .58, .98), IRON, seg=7, rings=4, squash=(1, 1, .5))
+    for sx in (-1, 1): 
+        for yy in (.25, -.45): p.cyl(.17, .17, .05, (x0 + sx * .34, y0 + yy, .2), WOOD, seg=12, r=rot(y=90)); p.cyl(.05, .05, .07, (x0 + sx * .34, y0 + yy, .2), IRON, seg=8, r=rot(y=90))
+    logs(p, 1.02, .75, 3, 1.0, .08, 'y')
+    for i, (x, y, z) in enumerate(((.8, -.55, .12), (1.02, -.6, .12), (.9, -.42, .12), (.91, -.53, .29))): p.ball(.115, (x, y, z), ROCKM, seg=8, rings=6)
+    p.cyl(.26, .26, .05, (1.0, -1.15, .3), WOOD, seg=12, r=rot(x=78)); p.box((.6, .34, .05), (-.7, -.95, .4), WOOD)
+    for sx in (-1, 1): p.box((.05, .3, .38), (-.7 + sx * .24, -.95, .2), WOOD_DARK)
+    p.box((.2, .05, .02), (-.7, -.95, .44), STEEL); crate(p, -1.2, -1.0, .03, .26)
+    banner(p, x0 - .45, y0 - d / 2 - .07, .78, .24, .32); banner(p, x0 + .45, y0 - d / 2 - .07, .78, .24, .32); flag(m, 1.32, -1.35 + .1, 0, 1.7, .46, .3); return m.finish()
+
+
+def smithy(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]; yard(p, f)
+    top = hall(p, f, 1.5, 1.3, .66, (-.5, .6, .03), 'x', wins=(2, 1), rh={"roman": .4, "viking": .85, "japan": .55}[f])
+    p.box((.52, .52, 1.75), (.72, .8, .9), STONE_D if f != "roman" else STONE, taper=.7); p.box((.44, .44, .08), (.72, .8, 1.78), STONE_D); p.cyl(.1, .1, .04, (.72, .8, 1.83), FIRE, seg=8)
+    p.box((.36, .1, .3), (.72, .51, .28), DARK); p.box((.28, .08, .14), (.72, .49, .2), FIRE)
+    for x in (.05, 1.3): p.box((.09, .09, .78), (x, -.75, .42), S["post"])
+    p.box((1.4, .08, .08), (.68, -.75, .82), S["dark"]); p.box((1.45, 1.0, .05), (.68, -.28, .93), S["roof"], r=rot(x=12)); 
+    # Amboss, Wasserfass, Waffen
+    p.cyl(.13, .14, .2, (.68, -.35, .14), LOG, seg=8); p.box((.3, .12, .1), (.68, -.35, .3), IRON); p.cyl(.05, .004, .16, (.45, -.35, .31), IRON, seg=6, r=rot(y=-90)); p.box((.13, .06, .06), (.7, -.36, .4), STEEL); p.tube([(.7, -.36, .4), (.88, -.42, .44)], .012, WOOD_LIGHT, seg=4)
+    barrel(p, 1.2, -.3, .03, .12, .28); p.box((.8, .05, .05), (-.7, -.72, .42), WOOD)
+    for x in (-1.05, -.35): p.box((.05, .05, .45), (x, -.72, .25), WOOD_DARK)
+    for i in range(3): shield(p, -.95 + i * .25, -.77, .28, .11)
+    for i in range(3): p.box((.03, .012, .42), (-.98 + i * .13, -1.05, .27), STEEL, r=rot(x=-18)); p.box((.1, .02, .02), (-.98 + i * .13, -1.0, .12), BRONZE)
+    crate(p, -.35, -1.1, .03, .22); p.rock(.12, (-.35, -1.1, .27), IRON, rough=.6, sub=1); flag(m, 1.32, -1.32, 0, 1.55, .42, .28); return m.finish()
+
+
+# ------------------------------------------------------------------ Turm, Mauer, Tor
+def tower(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base")
+    if f == "roman":
+        p.box((.96, .96, .3), (0, 0, .15), STONE_D, taper=.93); p.box((.82, .82, 1.95), (0, 0, 1.25), STONE, cuts=2); p.box((.98, .98, .12), (0, 0, 2.26), MARBLE); p.box((.92, .92, .1), (0, 0, 2.36), STONE)
+        for x in (-.36, 0, .36):
+            for y in (-.36, 0, .36):
+                if x or y: p.box((.2, .2, .24), (x, y, 2.5), STONE)
+        p.cyl(.03, .03, .4, (0, 0, 2.6), WOOD_DARK, seg=5); door(p, f, 0, -.42, .3, .24, .38)
+        for z in (1.2, 1.75): window(p, f, 0, -.42, z, .1, .2); window(p, f, .42, 0, z, .1, .2, "x"); window(p, f, -.42, 0, z, .1, .2, "x")
+        banner(p, -.26, -.43, 1.45, .17, .6); banner(p, .26, -.43, 1.45, .17, .6)
+        top = 2.4
+    elif f == "viking":
+        for sx in (-1, 1):
+            for sy in (-1, 1): p.tube([(sx * .42, sy * .42, 0), (sx * .32, sy * .32, 1.95)], .06, LOG, seg=6)
+        for z in (.55, 1.15):
+            for a in range(4):
+                with p.at((0, 0, 0), rot(z=a * 90)): p.tube([(-.4 + z * .05, -.4 + z * .05, z - .45), (.4 - z * .05, -.4 + z * .05, z + .1)], .025, WOOD, seg=5); p.box((.78, .05, .06), (0, -.38 + z * .05, z), WOOD_DARK)
+        p.box((.94, .94, .08), (0, 0, 1.75), WOOD); p.box((.9, .9, .38), (0, 0, 1.96), LOG, cuts=1); p.box((.78, .78, .2), (0, 0, 2.16), DARK)
+        for sx in (-1, 1):
+            for sy in (-1, 1): p.box((.07, .07, .5), (sx * .39, sy * .39, 2.3), WOOD_DARK)
+        p.roof(.86, .86, .62, (0, 0, 2.5), STRAW, axis='x', rows=4, over=.09, ridge=WOOD_DARK, thick=.09); finials(p, .86, .86, .62, (0, 0, 2.5), 'x', .06)
+        for s in (-1, 1): shield(p, -.22 * s, -.47, 1.97, .13); shield(p, s * .47, 0, 1.97, .13, "x")
+        p.tube([(-.1, -.44, 0), (-.06, -.36, 1.75)], .016, WOOD_LIGHT, seg=4); p.tube([(.1, -.44, 0), (.06, -.36, 1.75)], .016, WOOD_LIGHT, seg=4)
+        for i in range(8): p.box((.18, .025, .02), (0, -.435 + i * .009, .2 + i * .2), WOOD_LIGHT)
+        top = 3.1
+    else:
+        p.box((.96, .96, .75), (0, 0, .375), STONE_J, taper=.8, cuts=1); p.box((.7, .7, .7), (0, 0, 1.1), PLASTER_J, cuts=1)
+        for sx in (-1, 1):
+            for sy in (-1, 1): p.box((.07, .07, .72), (sx * .35, sy * .35, 1.1), WOOD_DARK)
+        p.roof(.72, .72, .26, (0, 0, 1.44), ROOF_SLATE, axis='x', curve=.4, hip=.9, rows=4, over=.14); p.box((.58, .58, .55), (0, 0, 1.88), PLASTER_J, cuts=1); p.box((.66, .66, .05), (0, 0, 1.75), RED_LACQ)
+        for sx in (-1, 1):
+            for sy in (-1, 1): p.box((.05, .05, .56), (sx * .29, sy * .29, 1.88), WOOD_DARK)
+        for z, d in ((1.15, .355), (1.95, .295)): window(p, f, 0, -d, z, .2, .16); window(p, f, d, 0, z, .2, .16, "x"); window(p, f, -d, 0, z, .2, .16, "x")
+        p.roof(.6, .6, .42, (0, 0, 2.15), ROOF_SLATE, axis='x', curve=.42, hip=.5, rows=5, over=.18, ridge=ROOF_SLATE.tint(.65)); banner(p, -.24, -.37, 1.08, .14, .5); banner(p, .24, -.37, 1.08, .14, .5); top = 2.6
+    flag(m, 0, 0, top, top + .62, .36, .22); return m.finish()
+
+
+def wall(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base")
+    if f == "roman":
+        p.box((1, 1, .14), (0, 0, .07), STONE_D); p.box((1, 1, .8), (0, 0, .5), STONE, cuts=2); p.box((1, 1, .06), (0, 0, .93), MARBLE)
+        for sx in (-1, 1):
+            for sy in (-1, 1): p.box((.3, .3, .2), (sx * .34, sy * .34, 1.05), STONE)
+    elif f == "viking":
+        p.box((1, 1, .3), (0, 0, .15), STONE_D)
+        for i in range(4):
+            for j in range(4):
+                if i in (0, 3) or j in (0, 3): h = m.rng.uniform(.98, 1.12); x, y = -.375 + i * .25, -.375 + j * .25; p.cyl(.12, .12, h - .1, (x, y, h / 2 - .05), LOG, seg=7); p.cyl(.12, .01, .16, (x, y, h - .02), LOG_END, seg=7)
+        p.box((.96, .96, .05), (0, 0, .72), WOOD); p.box((1, 1, .06), (0, 0, .5), WOOD_DARK)
+    else:
+        p.box((1, 1, .45), (0, 0, .225), STONE_J, cuts=1); p.box((.86, .86, .42), (0, 0, .64), PLASTER_J); p.box((1, 1, .04), (0, 0, .83), WOOD_DARK)
+        p.box((1, 1, .16), (0, 0, .93), ROOF_SLATE, taper=.55); p.box((.5, .5, .06), (0, 0, 1.03), ROOF_SLATE.tint(.65), bevel=.02)
+    return m.finish()
+
+
+def gate(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]; W = {"roman": STONE, "viking": LOG, "japan": STONE_J}[f]
+    for s in (-1, 1):
+        p.box((.72, .96, 1.35 if f != "japan" else .8), (s * 1.13, 0, .675 if f != "japan" else .4), W, cuts=1)
+        if f == "roman":
+            p.box((.8, 1.0, .08), (s * 1.12, 0, 1.38), MARBLE)
+            for y in (-.36, 0, .36):
+                for x in (-.25, .25): p.box((.2, .2, .2), (s * 1.12 + x, y, 1.5), STONE)
+            banner(p, s * 1.13, -.5, .85, .24, .6)
+        elif f == "viking":
+            p.cyl(.1, .09, 1.95, (s * .82, -.42, .97), WOOD_DARK, seg=8); p.cyl(.1, .09, 1.95, (s * .82, .42, .97), WOOD_DARK, seg=8); shield(p, s * 1.15, -.5, .95, .17)
+            for x in (-.24, 0, .24):
+                for y in (-.36, .36): p.cyl(.11, .01, .22, (s * 1.13 + x, y, 1.42), LOG_END, seg=7)
+        else:
+            p.box((.66, .84, .5), (s * 1.13, 0, 1.03), PLASTER_J); p.cyl(.075, .075, 1.6, (s * .8, -.36, .8), RED_LACQ, seg=9); p.cyl(.075, .075, 1.6, (s * .8, .36, .8), RED_LACQ, seg=9); banner(p, s * 1.13, -.46, 1.0, .22, .46)
+    if f == "roman":
+        p.box((1.6, .8, .34), (0, 0, 1.5), STONE, cuts=1); p.box((1.7, .9, .07), (0, 0, 1.7), MARBLE); p.poly([(-.5, 0), (.5, 0), (0, .3)], .5, (0, 0, 1.73), MARBLE); p.cyl(.11, .11, .56, (0, 0, 1.84), TEAM_PLAIN, seg=12, r=rot(x=90))
+    elif f == "viking":
+        p.box((2.0, .95, .1), (0, 0, 1.72), WOOD); p.roof(1.9, .8, .7, (0, 0, 1.95), STRAW, axis='x', rows=4, over=.1, ridge=WOOD_DARK, thick=.09); finials(p, 1.9, .8, .7, (0, 0, 1.95), 'x', .1); p.box((1.4, .02, .22), (0, -.48, 1.6), TEAM)
+    else:
+        p.box((1.9, .1, .12), (0, -.36, 1.5), RED_LACQ); p.box((1.9, .1, .12), (0, .36, 1.5), RED_LACQ); p.roof(2.4, .85, .5, (0, 0, 1.58), ROOF_SLATE, axis='x', curve=.42, hip=.4, rows=5, over=.18, ridge=ROOF_SLATE.tint(.65)); p.box((.5, .05, .24), (0, -.42, 1.36), TEAM)
+    d = m.part("door", pivot=(0, 0, 0))
+    for i in range(7): d.box((.2, .09, 1.18), (-.64 + i * .213, 0, .6), WOOD if i % 2 else WOOD_DARK)
+    for z in (.3, .9): d.box((1.46, .13, .07), (0, 0, z), IRON if f != "japan" else BRONZE)
+    return m.finish()
+
+
+JOBS = {f"{f}_{k}": fn for f in FACTIONS for k, fn in dict(towncenter=towncenter, house=house, mill=mill, lumbercamp=lumbercamp, mine=mine, farm=farm, barracks=barracks, archery=archery,
+        stable=stable, siegeworks=siegeworks, smithy=smithy, tower=tower, wall=wall, gate=gate).items()}

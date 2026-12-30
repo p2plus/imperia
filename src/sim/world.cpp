@@ -29,7 +29,7 @@ std::string World::init(const Defs& d, const Config& c) {
     spawnBuilding(p, d.towncenter, sx - 2, sy - 2, false, true); V2 out = V2{W * ONE / 2, H * ONE / 2} - P.start;
     for (int i = 0; i < 6; i++) { double a = std::atan2(out.y, out.x) + (i - 2.5) * .32; int def = i == 5 ? d.find("spearman") : d.villager; if (def < 0) def = d.villager;
       V2 pos = freeSpotNear({P.start.x + int(std::cos(a) * 3.3 * ONE), P.start.y + int(std::sin(a) * 3.3 * ONE)}, p, 6); spawnUnit(p, def, pos); }
-    if (mission >= 0) for (auto& u : d.missions[mission].players[p].units) for (int i = 0; i < u.second; i++) spawnUnit(p, d.find(u.first), freeSpotNear({P.start.x + (out.x > 0 ? 1 : -1) * (4 * ONE + i / 5 * 700), P.start.y + (i % 5 - 2) * 700}, p, 8)); }
+    if (mission >= 0) for (auto& u : d.missions[mission].players[p].units) for (int i = 0; i < u.second && ents.size() < MAX_ENTS; i++) spawnUnit(p, d.find(u.first), freeSpotNear({P.start.x + (out.x > 0 ? 1 : -1) * (4 * ONE + i / 5 * 700), P.start.y + (i % 5 - 2) * 700}, p, 8)); }
   updateFog(); events.clear(); return "";
 }
 
@@ -126,9 +126,9 @@ void World::clearPath(Ent& e) { e.path.clear(); e.pathIdx = 0; e.wantPath = fals
 void World::setOrder(Ent& e, const Order& o, bool queue) {
   if (queue && !e.orders.empty()) { if (e.orders.size() < 40) e.orders.push_back(o); return; }
   e.orders.clear(); if (o.type != Ord::None) e.orders.push_back(o);
-  e.target = 0; e.stuck = 0; e.returning = false; e.workNode = 0xFF; e.anchor = e.pos; clearPath(e);
+  e.target = e.skip = 0; e.stuck = 0; e.returning = false; e.workNode = 0xFF; e.anchor = e.pos; clearPath(e);
 }
-void World::nextOrder(Ent& e) { if (!e.orders.empty()) e.orders.erase(e.orders.begin()); e.target = 0; e.stuck = 0; e.returning = false; e.workNode = 0xFF; e.anchor = e.pos; clearPath(e); }
+void World::nextOrder(Ent& e) { if (!e.orders.empty()) e.orders.erase(e.orders.begin()); e.target = e.skip = 0; e.stuck = 0; e.returning = false; e.workNode = 0xFF; e.anchor = e.pos; clearPath(e); }
 
 void World::applyCommand(const Command& c) {
   if (c.player < 0 || c.player >= nPlayers || players[c.player].defeated || over) return;
@@ -171,7 +171,7 @@ void World::applyCommand(const Command& c) {
       std::string why; if (!techAvailable(c.player, c.def, &why)) { refuse(c.player, why.c_str()); break; } int miss = 0; if (!canAfford(c.player, t.cost, &miss)) { static const char* m[] = {"Nicht genug Nahrung", "Nicht genug Holz", "Nicht genug Gold", "Nicht genug Stein"}; refuse(c.player, m[miss]); break; }
       pay(c.player, t.cost); P.techQueued[c.def] = 1; b->queue.push_back({true, c.def, 0, t.time}); break; }
     case CmdType::Cancel: { Ent* b = us.empty() ? nullptr : us[0]; size_t i = size_t(c.def); if (!b || !b->building || c.def < 0 || i >= b->queue.size()) break; QItem q = b->queue[i]; if (q.tech) P.techQueued[q.def] = 0; pay(c.player, q.tech ? defs->techs[q.def].cost : defs->defs[q.def].cost, 1000); b->queue.erase(b->queue.begin() + std::ptrdiff_t(i)); break; }
-    case CmdType::Rally: for (Ent* e : us) if (e->building) { if (c.target == e->id) e->rally = {}; else if (node(c.target)) e->rally = {Ord::Gather, c.target, node(c.target)->pos, -1}; else if (Ent* t = get(c.target); t && t->owner == c.player && t->building && def(*t).food > 0) e->rally = {Ord::Gather, c.target, t->pos, -1}; else e->rally = {Ord::Move, 0, c.pos, -1}; } break;
+    case CmdType::Rally: if (c.pos.x < 0 || c.pos.y < 0 || c.pos.x >= W * ONE || c.pos.y >= H * ONE) break; for (Ent* e : us) if (e->building) { if (c.target == e->id) e->rally = {}; else if (node(c.target)) e->rally = {Ord::Gather, c.target, node(c.target)->pos, -1}; else if (Ent* t = get(c.target); t && t->owner == c.player && t->building && def(*t).food > 0) e->rally = {Ord::Gather, c.target, t->pos, -1}; else e->rally = {Ord::Move, 0, c.pos, -1}; } break;
     case CmdType::Delete: for (Ent* e : us) if (e->alive) { if (e->building && !e->done) pay(c.player, def(*e).cost, 1000 - int(int64_t(e->progress) / std::max(1, def(*e).time))); kill(*e, -1); } break;
     case CmdType::Resign: P.defeated = true; P.defeatedAt = tick; for (auto& e : ents) if (e.alive && e.owner == c.player) kill(e, -1); events.push_back({EvType::Defeated, c.player, P.start, 0, -1, 1, {}}); checkVictory(); break;
   }
@@ -223,10 +223,10 @@ void World::separate() {
 // ---------------------------------------------------------------- Kampf
 Id World::acquire(const Ent& e, int tiles, bool buildings) const {
   Id best = 0; int64_t bd = int64_t(tiles) * ONE * tiles * ONE; const Def& d = def(e); int64_t mn = int64_t(d.minRange) * d.minRange;
-  if (!d.preferBuildings) nearby(e.pos, tiles * ONE, [&](const Ent& o, int) { if (!hostile(e.owner, o.owner) || !visible(e.owner, o.cx(), o.cy())) return; int64_t l = len2(o.pos - e.pos); if (l < mn) return; if (!e.building && !(defs->defs[o.def].tags & defs->tagBit("military"))) l = l * 5 / 2; if (l < bd) { bd = l; best = o.id; } });
+  if (!d.preferBuildings) nearby(e.pos, tiles * ONE, [&](const Ent& o, int) { if (!hostile(e.owner, o.owner) || o.id == e.skip || !visible(e.owner, o.cx(), o.cy())) return; int64_t l = len2(o.pos - e.pos); if (l < mn) return; if (!e.building && !(defs->defs[o.def].tags & defs->tagBit("military"))) l = l * 5 / 2; if (l < bd) { bd = l; best = o.id; } });
   if (best || !buildings) return best;
   uint32_t wall = defs->tagBit("wall"), farm = defs->tagBit("farmland"); bool part = e.pathPartial;
-  for (auto& o : ents) if (o.alive && o.building && hostile(e.owner, o.owner) && (o.seenBy >> e.owner & 1)) { uint32_t t = defs->defs[o.def].tags; int64_t l = distTo(e, o.id); l *= l; if (t & wall) { if (!part) continue; } else if (t & farm) l *= 4; else if (part) l *= 9; if (l < bd) { bd = l; best = o.id; } }
+  for (auto& o : ents) if (o.alive && o.building && o.id != e.skip && hostile(e.owner, o.owner) && (o.seenBy >> e.owner & 1)) { uint32_t t = defs->defs[o.def].tags; int64_t l = distTo(e, o.id); l *= l; if (t & wall) { if (!part) continue; } else if (t & farm) l *= 4; else if (part) l *= 9; if (l < bd) { bd = l; best = o.id; } }
   return best;
 }
 void World::fire(Ent& e, Id target) {
@@ -274,7 +274,7 @@ void World::doGather(Ent& e, Order& o) {
   const Stats& s = stats(e); Node* n = node(o.target); Ent* f = get(o.target); if (f && (!f->building || f->owner != e.owner || def(*f).food <= 0)) f = nullptr;
   int kind = n ? nodeKind(n->type) : f ? int(G_FARM) : int(e.gatherKind); int rs = gatherRes(kind);
   if (e.carry >= s.carry && e.carryType == rs) e.returning = true;
-  if (e.returning) { Id d = nearestDrop(e.owner, e.carryType, e.pos); if (!d || e.carry <= 0) { e.returning = false; if (!d) { e.act = Act::Idle; return; } }
+  if (e.returning) { Id d = nearestDrop(e.owner, e.carryType, e.pos); if (!d || e.carry <= 0) { e.returning = false; if (!d) { nextOrder(e); return; } }
     else { if (goTo(e, d, {}, IN_REACH)) { deposit(e); e.returning = false; clearPath(e); if (e.orders.size() > 1) { nextOrder(e); return; } } else if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) nextOrder(e); return; } }
   if (!n && !f) { if (!afterGather(e, o)) { if (e.carry > 0) e.returning = true; else nextOrder(e); } return; }
   if (f) {
@@ -349,7 +349,7 @@ void World::tickUnit(Ent& e) {
     case Ord::Move: if (goTo(e, 0, o.pos, 130) || (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size()))) nextOrder(e); break;
     case Ord::AttackMove: {
       if (scan && (!e.target || phase % 32 == 0)) { Id t = acquire(e, s.los, true); if (t && t != e.target) { Ent *a = get(t), *b = get(e.target); if (!b || (b->building && !a->building) || (a->building == b->building && distTo(e, t) + ONE < distTo(e, e.target))) { e.target = t; clearPath(e); } } }
-      if (e.target) { if (!doAttack(e, e.target)) { e.target = 0; bool p = e.pathPartial; clearPath(e); e.pathPartial = p; if (p) { Id t = acquire(e, s.los + 3, true); if (t) e.target = t; else nextOrder(e); } } break; }
+      if (e.target) { if (!doAttack(e, e.target)) { bool p = e.pathPartial; if (p) e.skip = e.target; e.target = 0; clearPath(e); e.pathPartial = p; if (p) { Id t = acquire(e, s.los + 3, true); if (t) e.target = t; else nextOrder(e); } } break; }
       if (goTo(e, 0, o.pos, 130)) nextOrder(e); else if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) { e.target = acquire(e, s.los + 3, true); if (!e.target) nextOrder(e); } break; }
     case Ord::Attack: if (!doAttack(e, o.target)) { bool blocked = get(o.target) && e.pathPartial; if (blocked) { Id t = acquire(e, s.los, true); if (t && t != o.target) { o = {Ord::AttackMove, 0, targetPos(o.target), -1}; e.target = t; clearPath(e); break; } } nextOrder(e); } break;
     case Ord::Gather: doGather(e, o); break;

@@ -33,7 +33,8 @@ struct QItem { bool tech = false; int16_t def = 0; int progress = 0; int total =
 struct Ent {
   Id id = 0; bool alive = false, building = false; int16_t def = -1; int8_t owner = -1;
   V2 pos; V2 dir{0, ONE}; int hp = 0;            // hp in 1/100
-  int cooldown = 0; Id target = 0; Id attacker = 0; int attackedAt = -100000;
+  int cooldown = 0; Id target = 0; Id skip = 0; Id attacker = 0;   // skip = zuletzt unerreichbares Ziel
+  int attackedAt = -100000;
   uint8_t seenBy = 0;
   // --- Einheit ---
   std::vector<Order> orders; std::vector<V2> path; int pathIdx = 0;
@@ -141,6 +142,7 @@ struct World {
   // --- intern, aber für Tests zugänglich ---
   Ent& spawnUnit(int p, int def, V2 pos); Ent& spawnBuilding(int p, int def, int tx, int ty, bool rot, bool done);
   void kill(Ent& e, int byPlayer); void damage(Ent& victim, int attack, const Def& src, int srcOwner, Id srcId, int percent = 100);
+  bool valid() const;                              // prüft einen geladenen Zustand vollständig
   void applyCommand(const Command& c); void recomputeStats(int p); void finishTech(int p, int tech); void updateFog();
   void removeNode(int i); bool generateMap(const Config& c, std::string& err);
 

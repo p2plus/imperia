@@ -9,7 +9,7 @@ const LEVEL = [
 // Vorlieben je Volk: Gewichte der Truppen und wie früh angegriffen wird
 const STYLE = {
   roman: { spearman: 1, swordsman: 1, legionary: 3.2, archer: 1.6, cavalry: 0.8, towers: 3, rush: 0 },
-  viking: { spearman: 1, swordsman: 1, berserker: 3.4, archer: 1, cavalry: 0.8, towers: 1, rush: 1 },
+  viking: { spearman: 0.8, swordsman: 0.6, berserker: 3.6, archer: 1.4, cavalry: 0.9, towers: 1, rush: 1 },
   japan: { spearman: 1, swordsman: 0.8, samurai: 2.6, archer: 2.6, cavalry: 0.8, towers: 1, rush: 0 },
 };
 const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "plunder", "bowsaw", "croprotation", "arrows1", "testudo", "bushido", "conscription", "blades2", "armor2", "arrows2", "leather1", "horseshoe", "masonry", "ballistics", "stonemining"];
@@ -75,7 +75,7 @@ ai((me, cmd) => {
   }
   const toward = { x: home.x + (me.W / 2 - home.x) * 0.25, y: home.y + (me.H / 2 - home.y) * 0.25 };
   const military = (type, n) => { if (B(type).length < n && !sites.some(s => s.type === type)) return put(type, toward, 0, 18, 1, 3); };
-  if (vill.length >= (S.rush ? 11 : 13) * L.vill) military("barracks", 1);
+  if (vill.length >= 13 * L.vill) military("barracks", 1);
   if (me.age >= 2) {
     if (done("barracks").length) { if (S.archer >= 1.5) { military("archery", 1); military("smithy", 1); military("stable", 1); } else { military("smithy", 1); military("stable", 1); military("archery", 1); } }
     if (done("archery").length + done("stable").length) military("siegeworks", 1);
@@ -125,7 +125,7 @@ ai((me, cmd) => {
   want.spearman += see("cavalry") * 0.9; want.archer += inf * 0.16; want.cavalry += see("archer") * 0.35 + (see("catapult") + see("ram")) * 0.6; want.swordsman += see("spearman") * 0.2; want[me.unique] += see("swordsman") * 0.15;
   if (me.age >= 2) want.spearman *= 0.7;
   const totalMil = mil.length, milCap = me.popLimit - target, pressing = threat.length > mil.length;
-  const armyWish = me.age === 1 ? (S.rush ? 7 : 4) : 999;
+  const armyWish = me.age === 1 ? 4 : 999;
   if (totalMil < Math.min(armyWish, milCap) || pressing) {
     if (me.age >= 2 && done("siegeworks").length && totalMil > 7) { if ((n.ram || 0) < (me.age === 2 ? 2 : 3) && ok(cmd.cost("ram"))) { if (cmd.train("ram")) take(cmd.cost("ram")); } if (me.age === 3 && (n.catapult || 0) < 3 && ok(cmd.cost("catapult"))) { if (cmd.train("catapult")) take(cmd.cost("catapult")); } }
     const types = Object.keys(want).filter(t => cmd.can(t)).sort((a, b) => (n[a] || 0) / want[a] - (n[b] || 0) / want[b]); let free = me.buildings.reduce((k, b) => k + (b.done && b.items.length < 2 && ["barracks", "archery", "stable"].includes(b.type) ? 1 : 0), 0);
@@ -154,8 +154,8 @@ ai((me, cmd) => {
    
     return guesses(me).filter(p => !cmd.explored(p.x, p.y))[0] || null; };
   if (m.state === "build") {
-    const early = me.age === 1 && !S.rush && !full;
-    if (pop && now > me.peace && (full || (!early && pop >= size && now > (S.rush ? L.firstAttack * 0.75 : L.firstAttack) && now > m.lastAttack + L.gap))) { m.state = "attack"; m.launched = pop; m.wave++; m.lastAttack = now; m.foe = undefined; cmd.log("Angriff", m.wave, "mit", pop); }
+    const early = me.age === 1 && !full;
+    if (pop && now > me.peace && (full || (!early && pop >= size && now > L.firstAttack && now > m.lastAttack + L.gap * (S.rush ? 0.5 : 1)))) { m.state = "attack"; m.launched = pop; m.wave++; m.lastAttack = now; m.foe = undefined; cmd.log("Angriff", m.wave, "mit", pop); }
     else if (m.n % 5 === 0) { const far = army.filter(u => u.job === "idle" && !u.fighting && dist(u, rally) > 9); if (far.length) cmd.attackMove(ids(far), rally.x, rally.y); }
   }
   if (m.state === "attack") {

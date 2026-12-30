@@ -26,7 +26,8 @@ bool World::generateMap(const Config& c, std::string& err) {
   }
   // einzelne Kacheln glätten
   for (int it = 0; it < 2; it++) { auto t = terrain; for (int y = 1; y < H - 1; y++) for (int x = 1; x < W - 1; x++) for (Terrain k : {WATER, MOUNTAIN}) {
-    int c4 = 0; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) c4 += terrain[idx(x + dx, y + dy)] == k; int i = idx(x, y); if (terrain[i] == k && c4 < 3) t[i] = k == WATER ? SAND : GRASS; else if (terrain[i] != k && c4 > 5) t[i] = k; } terrain = t; }
+    int c4 = 0; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) c4 += terrain[idx(x + dx, y + dy)] == k; int i = idx(x, y); if (terrain[i] == k && c4 < 3) t[i] = k == WATER ? SAND : GRASS; else if (terrain[i] != k && c4 > 5) t[i] = k; }
+    terrain = t; }
   auto solid = [&](int i) { return terrain[i] == WATER || terrain[i] == MOUNTAIN; };
   // Verbindung aller Startplätze zur Mitte
   auto flood = [&](int sx, int sy) { std::vector<uint8_t> f(N, 0); std::vector<int> q{idx(sx, sy)}; f[q[0]] = 1; while (!q.empty()) { int k = q.back(); q.pop_back(); int x = k % W, y = k / W;

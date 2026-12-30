@@ -22,7 +22,7 @@ struct Archive {
   void one(Proj& p) { all(p.kind, p.from, p.pos, p.to, p.target, p.src, p.owner, p.def, p.attack, p.pct, p.t, p.total); }
   void one(Ghost& g) { all(g.def, g.owner, g.tx, g.ty, g.w, g.h); }
   void one(Command& c) { all(c.type, c.player, c.queue, c.rotated, c.units, c.target, c.pos, c.def); }
-  void one(Ent& e) { all(e.id, e.alive); if (!e.alive) return; all(e.building, e.def, e.owner, e.pos, e.dir, e.hp, e.cooldown, e.target, e.attacker, e.attackedAt, e.seenBy, e.orders, e.path, e.pathIdx, e.wantPath, e.pathPartial, e.hold, e.noPathUntil, e.pathTarget, e.pathGoal, e.pathRange, e.anchor, e.lastPos, e.stuck, e.swingAt,
+  void one(Ent& e) { all(e.id, e.alive); if (!e.alive) return; all(e.building, e.def, e.owner, e.pos, e.dir, e.hp, e.cooldown, e.target, e.skip, e.attacker, e.attackedAt, e.seenBy, e.orders, e.path, e.pathIdx, e.wantPath, e.pathPartial, e.hold, e.noPathUntil, e.pathTarget, e.pathGoal, e.pathRange, e.anchor, e.lastPos, e.stuck, e.swingAt,
     e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen); }
   void one(PlayerStats& s) { all(s.gathered, s.killed, s.lost, s.razed, s.trained, s.built, s.ageTick, s.maxPop); }
   void one(Player& p) { all(p.active, p.ai, p.defeated, p.faction, p.team, p.difficulty, p.name, p.res, p.age, p.pop, p.popCap, p.gatherBonus, p.techs, p.techQueued, p.start, p.st, p.defeatedAt, p.explored, p.visible, p.ghosts, p.brain, p.peace, p.homeless); }
@@ -33,6 +33,27 @@ template <class A> void World::serialize(A& a) {
   for (auto& p : players) a.one(p);
 }
 uint64_t World::hash() const { Archive a{}; a.mode = Archive::Hash; const_cast<World*>(this)->serialize(a); return a.h; }
+// Die Prüfsumme schützt nur vor Zufallsfehlern. Spielstände können weitergegeben werden, daher wird jeder Index geprüft.
+bool World::valid() const {
+  if (W < 48 || W > 220 || H != W || nPlayers < 1 || nPlayers > MAXP || climate < 0 || climate > 2 || weather < 0 || (weather && size_t(weather) >= defs->weathers.size()) || popLimit < 1 || popLimit > 1000 || tick < 0) return false;
+  size_t N = size_t(W) * H; int D = int(defs->defs.size()), T = int(defs->techs.size());
+  if (terrain.size() != N || height.size() != N || block.size() != N || occ.size() != N || nodeAt.size() != N || ents.size() > MAX_ENTS || nodes.size() > N * 2 || projs.size() > 20000) return false;
+  if (mission < -1 || mission >= int(defs->missions.size())) return false;
+  if (mission >= 0) { auto& M = defs->missions[mission]; if (goalDone.size() != M.goals.size() || fired.size() != M.triggers.size() || size_t(nPlayers) != M.players.size()) return false; }
+  auto in = [&](V2 p) { return p.x >= 0 && p.y >= 0 && p.x < W * ONE && p.y < H * ONE; }; auto wide = [](V2 p) { return std::abs(int64_t(p.x)) < (1 << 24) && std::abs(int64_t(p.y)) < (1 << 24); }; auto own = [&](int o) { return o >= 0 && o < nPlayers; };
+  auto order = [&](const Order& o) { return o.type <= Ord::Deposit && in(o.pos); };
+  for (size_t i = 0; i < N; i++) if (terrain[i] > DIRT || block[i] > 4 || nodeAt[i] < 0 || size_t(nodeAt[i]) > nodes.size() || (occ[i] && (occ[i] & 0xFFFF) >= ents.size())) return false;
+  for (auto& n : nodes) if (n.type >= NodeType::COUNT || !in(n.pos) || !wide(n.dest) || !inMap(n.tx, n.ty)) return false;
+  for (auto s : freeSlots) if (s >= ents.size() || ents[s].alive) return false;
+  for (size_t i = 0; i < ents.size(); i++) { auto& e = ents[i]; if (!e.alive) continue; if ((e.id & 0xFFFF) != i || isNode(e.id) || e.def < 0 || e.def >= D || !own(e.owner) || !in(e.pos) || !in(e.anchor) || defs->defs[e.def].isBuilding != e.building || e.carryType >= NRES || e.gatherKind >= NGATHER || e.act > Act::Hunt || e.pathIdx < 0 || !wide(e.pathGoal) || !wide(e.workPos) || !order(e.rally) || e.orders.size() > 64 || e.queue.size() > 16) return false;
+    if (e.building && (e.tx < 0 || e.ty < 0 || e.w < 1 || e.h < 1 || e.tx + e.w > W || e.ty + e.h > H)) return false; for (auto& o : e.orders) if (!order(o)) return false; for (auto& p : e.path) if (!in(p)) return false;
+    for (auto& q : e.queue) if (q.def < 0 || q.def >= (q.tech ? T : D) || (!q.tech && defs->defs[q.def].isBuilding)) return false; }
+  for (auto& p : projs) if (p.def < 0 || p.def >= D || !own(p.owner) || !in(p.from) || !in(p.pos) || !in(p.to) || p.total < 1 || p.t < 0 || p.kind > ProjKind::Boulder) return false;
+  for (auto& c : pending) if (c.type > CmdType::Resign || c.units.size() > MAX_ENTS) return false;
+  for (int p = 0; p < MAXP; p++) { auto& P = players[p]; if (p >= nPlayers) { if (P.active) return false; continue; } if (P.faction < 0 || size_t(P.faction) >= defs->factions.size() || P.team < 0 || P.team > 15 || P.age < 1 || P.age > 3 || P.techs.size() != size_t(T) || P.techQueued.size() != size_t(T) || P.explored.size() != N || P.visible.size() != N || !in(P.start)) return false;
+    for (auto& g : P.ghosts) if (g.def < 0 || g.def >= D || !own(g.owner) || g.tx < 0 || g.ty < 0 || g.tx + g.w > W || g.ty + g.h > H) return false; }
+  return true;
+}
 static const uint32_t MAGIC = 0x32504D49;   // "IMP2"
 std::vector<uint8_t> World::save() const { Archive a{}; a.mode = Archive::Write; uint32_t m = MAGIC; uint64_t sig = defs->signature(); a.all(m, sig); const_cast<World*>(this)->serialize(a); uint64_t h = hash(); a.one(h); return a.out; }
 std::string World::load(const Defs& d, const std::vector<uint8_t>& data) {
@@ -40,7 +61,7 @@ std::string World::load(const Defs& d, const std::vector<uint8_t>& data) {
   if (m != MAGIC) return "Keine IMPERIA-Spielstanddatei"; if (sig != d.signature()) return "Der Spielstand gehört zu anderen Spieldaten (Mods geändert?)";
   World t; t.defs = &d; t.brain = brain; t.serialize(a); a.one(h);
   if (a.bad || a.left) return "Spielstand ist beschädigt"; if (h != t.hash()) return "Spielstand ist beschädigt (Prüfsumme)";
-  if (t.mission >= int(d.missions.size())) return "Mission fehlt in den Spieldaten";
+  if (!t.valid()) return "Spielstand ist beschädigt (ungültige Werte)";
   *this = t; for (int p = 0; p < nPlayers; p++) { players[p].stats.clear(); recomputeStats(p); } rebuildDerived(); events.clear(); return "";
 }
 }

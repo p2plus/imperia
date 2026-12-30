@@ -39,7 +39,7 @@ std::string Defs::link() {
   for (auto& m : missions) {
     if (m.players.empty() || m.players.size() > size_t(MAXP)) return "Mission '" + m.id + "': 1 bis 4 Spieler nötig";
     if (!m.weather.empty() && findWeather(m.weather) < 0) return "Mission '" + m.id + "': Wetter '" + m.weather + "' gibt es nicht";
-    auto units = [&](const std::vector<std::pair<std::string, int>>& l) { for (auto& u : l) if (int k = find(u.first); k < 0 || defs[k].isBuilding) return false; return true; };
+    auto units = [&](const std::vector<std::pair<std::string, int>>& l) { for (auto& u : l) if (int k = find(u.first); k < 0 || defs[k].isBuilding || u.second < 0 || u.second > 200) return false; return true; };
     for (auto& p : m.players) if (findFaction(p.faction) < 0 || !units(p.units)) return "Mission '" + m.id + "': Volk oder Einheit unbekannt";
     for (auto& t : m.triggers) if (t.owner >= int(m.players.size()) || !units(t.units)) return "Mission '" + m.id + "': Ereignis ungültig";
     if (m.goals.empty()) return "Mission '" + m.id + "': keine Ziele";
@@ -59,7 +59,7 @@ uint64_t Defs::signature() const {
   for (auto& t : techs) { s(t.id); f(t.time); b(t.cost.r, sizeof t.cost.r); for (auto& e : t.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
   for (auto& x : factions) { s(x.id); for (auto& e : x.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
   for (auto& w : weathers) { s(w.id); f(w.speed); f(w.farm); f(w.range); f(w.los); }
-  for (auto& m : missions) { s(m.id); f(double(m.goals.size())); f(double(m.triggers.size())); }
+  for (auto& m : missions) { s(m.id); f(m.timeLimit); f(double(m.players.size())); for (auto& p : m.players) s(p.faction); for (auto& g : m.goals) { f(int(g.type)); s(g.what); f(g.count); } for (auto& t : m.triggers) { f(t.at); f(t.owner); for (auto& u : t.units) { s(u.first); f(u.second); } } }
   return h;
 }
 }

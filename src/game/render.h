@@ -17,7 +17,7 @@ struct M4 { float m[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};   //
 struct Part { std::string name; V3 pivot; uint32_t first = 0, count = 0, base = 0, farFirst = 0, farCount = 0; };
 struct Model { std::vector<Part> parts; V3 lo, hi; int part(const char* n) const { for (size_t i = 0; i < parts.size(); i++) if (parts[i].name == n) return int(i); return -1; } };
 struct Cam { V3 target; float dist = 26, yaw = 0, pitch = .92f, fov = .62f; V3 eye() const; };   // yaw 0 = Blick nach Norden
-struct Quality { float scale = 1; int shadow = 2048; bool refl = true, ao = true, vol = true, blur = true, bloom = true, detail = true, grass = true; };
+struct Quality { float scale = 1, bright = 1; int shadow = 2048; bool refl = true, ao = true, vol = true, blur = true, bloom = true, detail = true, grass = true; };
 struct Sky { V3 sun{-.5f, .78f, .42f}, col{3.3f, 2.95f, 2.4f}; float cloud = 0, wet = 0, snow = 0, wind = .2f, haze = .0012f, vol = .012f, flash = 0; V3 lift{0, 0, .012f}, gain{1.02f, 1, .97f}; float sat = 1.14f, exp = .82f; };
 struct Particle { V3 p, v; float life = 1, max = 1, size = .2f, grow = 0, grav = 0, drag = 0; float r = 1, g = 1, b = 1, a = 1; int kind = 0; float rot = 0; };   // kind 0 Rauch (weich), 1 Glut (additiv), 2 Strich (Regen), 3 Flocke
 struct Tint { uint32_t team = 0xFFFFFF; float sway = 0, mark = 0, opacity = 1; };

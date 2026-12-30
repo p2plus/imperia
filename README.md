@@ -15,7 +15,10 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 - drei völker, drei zeitalter, technologiebaum, zwölf helden
 - kampagne (9 missionen), freies spiel mit bis zu 8 reichen, zuschauermodus
 - computergegner in fünf stufen. schummeln nicht, nur die höchste sammelt 25 % schneller
-- nebel des krieges, wetter mit auswirkung, brücken, furten, mauern, tore mit schützen drauf
+- nebel des krieges, wetter mit auswirkung, mauern, tore mit schützen drauf
+- acht kartentypen. auf zweien kommst du ohne brücke nicht weiter: beim einen sitzt der gegner überm fluss, beim anderen liegt das gold auf der insel
+- kartenvorschau vor dem start. was du siehst, wird gespielt
+- einstellungen für farben (auch bei rot-grün-schwäche), minikarte, tempo, helligkeit, speichern, tasten
 - regeln, einheiten und gegner stehen in javascript. datei ändern, spiel neu starten, fertig
 - alle modelle kommen aus blender-skripten. engine ist c++20, dazu raylib und quickjs-ng
 
@@ -23,6 +26,7 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 |---|---|
 | ![rom](docs/bilder/rom.jpg) rom | ![wikinger](docs/bilder/wikinger.jpg) wikinger |
 | ![japan](docs/bilder/japan.jpg) japan | ![menü](docs/bilder/menue.jpg) menü |
+| ![brücke](docs/bilder/bruecke.jpg) zwei brücken, ein wachturm, viel ärger | ![karten](docs/bilder/karten.jpg) kartenvorschau |
 | ![tor](docs/bilder/tor.jpg) tor mit bogenschützen | ![gewitter](docs/bilder/gewitter.jpg) gewitter. metall ist keine gute idee |
 
 ## bauen
@@ -40,10 +44,11 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 ## was passt
 
 - partien laufen durch, von der ersten hütte bis zum letzten turm
-- simulation ist deterministisch, gleicher seed gleiches spiel. 62 tests grün
+- simulation ist deterministisch, gleicher seed gleiches spiel. 64 tests grün
 - spielstände, kampagne, mods, tastenbelegung
 - helden, wetter, belagerung mit rammen und katapulten
-- formationen, wenn du selbst spielst
+- formationen, die auch unterwegs halten
+- brücken: computergegner bauen sie zum angreifen, zum erkunden und um an gold zu kommen. auf der eigenen läuft man schneller
 
 ![formation](docs/bilder/formation.jpg)
 
@@ -53,8 +58,9 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 - **lange partien.** manche sind nach einer stunde noch offen
 - **rückzug.** etwa die hälfte der fliehenden kommt nicht heim
 - **mauern der computergegner** sind nur in rund 60 % der stichproben dicht
-- **formationen der computergegner** sieht man kaum
-- **bildrate.** 320 einheiten auf einem haufen: 43 fps. ziel sind 60
+- **zange, lockvogel, belagerung** können die computergegner jetzt, machen es aber noch zu selten
+- **abbau am anderen ufer** klappt, kommt aber oft spät
+- **bildrate.** 330 einheiten auf einem haufen: 46 fps. ziel sind 60
 - **einheitenmodelle** sind noch schlicht, die gebäude sind weiter
 - nur deutsch, nur macos, kein mehrspieler
 
@@ -62,7 +68,8 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 
 - [ ] viertes volk
 - [ ] völker weiter auseinanderziehen, rom als angriffsmacht statt häuslebauer
-- [ ] computergegner: belagerung, zange, lockvogel, schildwall, zweites lager
+- [x] computergegner: belagerung, zange, lockvogel, zweites lager
+- [x] karten, auf denen man brücken wirklich braucht
 - [ ] schönere einheiten
 - [ ] 60 fps in großen schlachten
 - [ ] sprachen: erst englisch, dann mal sehen. texte müssen dafür noch aus dem code raus

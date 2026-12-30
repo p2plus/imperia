@@ -1,0 +1,21 @@
+# Marschverbände: Bilder mitten auf dem Weg, nicht am Ziel
+wait 5
+skirmish 1 2 1 0 4 21
+wait 5
+weather clear
+age 3
+clear 12 -6 22
+sim 2
+spawn legionary 0 21 0 -8
+near 9 -7
+zoom 15
+wait 60
+dunit legionary
+wait 10
+rclick 1000 330
+sim 5
+wait 30
+shot build/tmp/s/v1.png
+sim 4
+wait 30
+shot build/tmp/s/v2.png

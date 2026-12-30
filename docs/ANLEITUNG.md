@@ -42,6 +42,39 @@ Alle Tasten lassen sich unter *Einstellungen → Tastenbelegung* ändern. Das Sp
 | Eingabetaste | Geheimcode eingeben |
 | Esc | Abbrechen, Auswahl aufheben, Menü |
 
+## Karten und Brücken
+
+Im *Schnellen Spiel* zeigt die Vorschau genau die Karte, die gespielt wird, mit allen Startplätzen. Gleiche Kartennummer, gleiche Karte.
+
+| Kartentyp | Besonderheit |
+|---|---|
+| Mischland | Von allem etwas |
+| Seenland | Viele Seen, enge Landbrücken |
+| Hochland | Pässe und Kuppen, wer oben steht, trifft härter |
+| Waldland | Dichter Wald, schmale Wege |
+| Steppe | Offenes Land für Reiter |
+| Flussland | Flüsse mit Furten, Brücken kürzen Wege ab |
+| Stromland | Tiefe Ströme ohne Furt, ohne Brücke kommt niemand hinüber |
+| Schatzinsel | Gold und Stein auf einer Insel in der Mitte |
+
+- **Bauen:** Dorfbewohner auswählen, *Bauen: Wirtschaft → Brücke*, dann vom Ufer aus über das Wasser ziehen. Das erste Stück muss Land berühren.
+- **Nutzen:** Auf eigenen und verbündeten Brücken geht es ein Viertel schneller. In einer Furt sind alle langsamer.
+- **Gefahr:** Auch Feinde dürfen hinüber. Ein Turm am Brückenkopf lohnt sich, und eine Brücke lässt sich abreißen oder zerstören.
+- **Minikarte:** Brücken sind hell eingezeichnet. *Rohstoffe* hebt Gold, Stein und Nahrung hervor, *Truppen* blendet Einheiten ein und aus.
+
+## Einstellungen
+
+| Reiter | Inhalt |
+|---|---|
+| Grafik | Qualität, Auflösung, Vollbild, Bewegungsunschärfe, VSync, Bildrate, Helligkeit |
+| Ton | Klänge, Musik |
+| Kamera | Zwei-Finger-Geste, Geschwindigkeit, Bildschirmrand, Zoomrichtung, Erschütterungen |
+| Spiel | Anfangstempo, automatisches Speichern, Pause im Hintergrund |
+| Anzeige | Größe der Oberfläche, Minikarte, Farben der Reiche, Lebensbalken, Hinweise, Aufblitzen bei Gewitter |
+| Tastenbelegung | Alle Tasten |
+
+*Freund und Feind* zeigt dich blau, Verbündete in kühlen und Gegner in warmen Farben. Die letzte Aufstellung im Schnellen Spiel bleibt gespeichert.
+
 ## Computergegner
 
 Im *Schnellen Spiel* wählst du für jeden Gegner Volk und Stufe einzeln, in der Kampagne „Leichter", „Normal" oder „Schwerer".
@@ -56,7 +89,7 @@ Im *Schnellen Spiel* wählst du für jeden Gegner Volk und Stufe einzeln, in der
 
 Nur Legendär hat einen Vorteil. Alle Stufen sehen nur, was ihre Einheiten sehen, und benutzen dieselben Befehle wie du.
 
-**Zuschauen:** *Schnelles Spiel → KI-Partie ansehen* oder `Imperia.app/Contents/MacOS/Imperia --zuschauen --seed 4711`. Mit `--gegner 2` treten drei Reiche an, jedes Volk genau einmal; `--gegner 3` gibt vier Reiche, `--gegner 7` acht, dazu `--buendnis` für zwei Bündnisse. `--groesse 0…3` und `--karte 0…5` wählen die Karte.
+**Zuschauen:** *Schnelles Spiel → KI-Partie ansehen* oder `Imperia.app/Contents/MacOS/Imperia --zuschauen --seed 4711`. Mit `--gegner 2` treten drei Reiche an, jedes Volk genau einmal; `--gegner 3` gibt vier Reiche, `--gegner 7` acht, dazu `--buendnis` für zwei Bündnisse. `--groesse 0…4` und `--karte 0…7` wählen die Karte.
 
 Die Regie zeigt Kämpfe, Überfälle und Märsche, ohne die Kamera zu drehen. Sobald du selbst lenkst (Maus, Minikarte, Pfeiltasten), gehört die Kamera dir. Die Eingabetaste oder der Knopf *Regie* schaltet sie wieder ein.
 

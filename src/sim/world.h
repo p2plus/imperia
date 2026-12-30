@@ -49,6 +49,7 @@ struct Ent {
   std::vector<QItem> queue; Order rally; int food = 0; Id farmer = 0; int gateOpen = 0; uint8_t served = 0;   // served: Bit 0 benötigtes Gebäude in der Nähe, Bit 1 Ertragsgebäude in der Nähe
   Id inside = 0; int guests = 0;   // Einheit: Gebäude, in dem sie Schutz sucht; Gebäude: Zahl der Schutzsuchenden
   int chase = 0;  // so lange läuft die Einheit schon einem Fliehenden nach, ohne ihn zu erreichen
+  int16_t squad = 0; V2 slot;   // marschiert im Verband (Nummer + 1); Platz darin: x nach rechts, y nach vorn
   int pace = 0;   // Marschtempo in Formation, 0 = eigenes
   int burn = 0; int8_t burnBy = -1;              // brennt noch so viele Schritte
   int panicUntil = 0, readyAt = 0; int16_t aura = 0;   // Panik bis; Heilruf wieder bereit ab; Held, der ausstrahlt (Definition + 1)
@@ -60,6 +61,9 @@ struct Ent {
 };
 
 struct Proj { ProjKind kind = ProjKind::Arrow; V2 from, pos, to; Id target = 0, src = 0; int8_t owner = 0; int16_t def = 0; int attack = 0, pct = 100; int t = 0, total = 1; bool fire = false; };
+
+// Verband auf dem Marsch: ein gedachter Punkt zieht den Weg entlang, jeder hält seinen Platz dazu
+struct Squad { bool on = false; int8_t owner = 0; Ord type = Ord::Move; V2 pos, goal, face{0, ONE}; std::vector<V2> path; int at = 0, speed = 0, wait = 0, rest = 0; bool halt = false; int count = 0; };
 
 struct Ghost { int16_t def; int8_t owner; int16_t tx, ty; uint8_t w, h; };   // im Nebel gemerktes, inzwischen zerstörtes Gebäude
 
@@ -92,8 +96,8 @@ struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def =
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
 struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 2; std::string name; int peace = 0; };
 struct Config { uint64_t seed = 1; int size = 96; int climate = 0; bool weather = true; int mission = -1;   // Klima: 0 gemäßigt, 1 nordisch, 2 südlich
-  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland
-constexpr int NMAPS = 6;
+  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland, 6 Stromland (ohne Furt), 7 Schatzinsel
+constexpr int NMAPS = 8;
 
 struct SimTest;   // Zugriff der Komponententests
 struct Brain { virtual ~Brain() = default; virtual void think(struct World& w, int player) = 0; };
@@ -160,6 +164,13 @@ struct World {
   bool healCall(Ent& e);                                     // Heilruf des Helden, false = niemand verletzt
   static bool canHurt(const Def& src, const Def& v) { return !(v.immune >> src.dmg & 1); }
   struct WallPlan { std::vector<V2> walls; struct Gate { V2 pos; bool rot; }; std::vector<Gate> gates; };
+  // Brückenstelle: gerade Querung vom eigenen Ufer aus. gain = gesparter Weg in Kacheln, 9999 = Ziel ist sonst nicht erreichbar
+  struct Crossing { V2 at; bool vert = false; int len = 0, gain = 0; };
+  bool planBridge(int p, V2 target, Crossing& out);         // Ziel als Kachel
+  bool linked(int p, int x, int y);                         // Fußweg vom Startplatz in die Nähe dieser Kachel?
+  Id farNode(int p, int kind);                              // nächstes erkundetes Vorkommen, zu dem noch kein Weg führt
+  std::vector<Squad> squads;
+  V2 squadSpot(const Squad& s, const Ent& e, int* room = nullptr) const;         // wo dieser Platz gerade auf der Karte liegt
   std::vector<V2> route(V2 from, V2 to) const;   // Anmarschweg über Land in Kacheln, Gebäude zählen nicht als Hindernis
   bool planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan& out);   // kürzester geschlossener Ring um das Dorf, nutzt Wald, Wasser und Fels; Tore nur an Wege nach draußen
   bool reaches(int p, V2 from, Id building);                 // kommt man heran, ohne etwas einzureißen?
@@ -205,6 +216,7 @@ private:
   bool advance(Ent& e); void requestPath(Ent& e, Id target, V2 goal, int range);
   void findPath(Ent& e); void doGather(Ent& e, Order& o); void doBuild(Ent& e, Order& o); bool doAttack(Ent& e, Id target);
   Id acquire(const Ent& e, int rangeTiles, bool buildings) const; void fire(Ent& e, Id target); void completeBuilding(Ent& b); void setTiles(const Ent& b, bool on);
+  void tickSquads(); bool squadStep(Ent& e); std::vector<V2> marchPath(int p, V2 from, V2 to) const;
   void ejectUnits(const Ent& b); V2 freeSpotNear(V2 p, int player, int maxR) const; void deposit(Ent& e); void pay(int p, const Cost& c, int permille = -1000);
   void refuse(int p, const char* why, V2 pos = {}); bool afterGather(Ent& e, Order& o); void rebuildDerived(); void startWork(Ent& b); 
   struct HitQ { Id victim, src; int8_t owner; int16_t def; int attack, pct; }; std::vector<HitQ> hits;   // nur innerhalb eines Schritts

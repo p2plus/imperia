@@ -1,0 +1,20 @@
+wait 10
+watch 2 1 1 6
+wait 5
+sim 17000
+wait 10
+ui Regie: an
+center bridge 0
+wait 5
+center bridge 1
+zoom 20
+wait 60
+shot build/tmp/s/b1.png
+wait 3
+ui Rohstoffe
+wait 5
+zoom 34
+wait 60
+shot build/tmp/s/b2.png
+wait 3
+expect count bridge > 0

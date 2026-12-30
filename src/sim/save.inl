@@ -22,16 +22,17 @@ struct Archive {
   void one(Node& n) { all(n.type, n.variant, n.alive, n.walking, n.tx, n.ty, n.pos, n.dest, n.dir, n.amount, n.maxAmount, n.hp, n.timer, n.gatherers); }
   void one(Proj& p) { all(p.kind, p.from, p.pos, p.to, p.target, p.src, p.owner, p.def, p.attack, p.pct, p.t, p.total, p.fire); }
   void one(World::Vein& v) { all(v.type, v.at); }
+  void one(Squad& s) { all(s.on, s.owner, s.type, s.pos, s.goal, s.face, s.path, s.at, s.speed, s.wait, s.rest, s.halt, s.count); }
   void one(Ghost& g) { all(g.def, g.owner, g.tx, g.ty, g.w, g.h); }
   void one(Command& c) { all(c.type, c.player, c.queue, c.rotated, c.units, c.target, c.pos, c.def); }
   void one(Ent& e) { all(e.id, e.alive); if (!e.alive) return; all(e.building, e.def, e.owner, e.pos, e.dir, e.hp, e.cooldown, e.target, e.skip, e.attacker, e.attackedAt, e.seenBy, e.orders, e.path, e.pathIdx, e.wantPath, e.pathPartial, e.hold, e.noPathUntil, e.pathTarget, e.pathGoal, e.pathRange, e.anchor, e.lastPos, e.stuck, e.swingAt,
-    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen, e.served, e.pace, e.chase, e.inside, e.guests, e.stance, e.burn, e.burnBy, e.panicUntil, e.readyAt, e.aura, e.kills, e.spotted); }
+    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen, e.served, e.pace, e.chase, e.squad, e.slot, e.inside, e.guests, e.stance, e.burn, e.burnBy, e.panicUntil, e.readyAt, e.aura, e.kills, e.spotted); }
   void one(PlayerStats& s) { all(s.gathered, s.killed, s.lost, s.razed, s.trained, s.built, s.ageTick, s.maxPop); }
   void one(Player& p) { all(p.active, p.ai, p.defeated, p.faction, p.team, p.difficulty, p.name, p.res, p.age, p.pop, p.popCap, p.gatherBonus, p.techs, p.techQueued, p.start, p.st, p.defeatedAt, p.explored, p.visible, p.ghosts, p.brain, p.peace, p.homeless, p.cheats, p.cheated); }
   template <class... T> void all(T&... v) { (one(v), ...); }
 };
 template <class A> void World::serialize(A& a) {
-  a.all(rng, tick, W, H, popLimit, reveal, seed, over, winner, climate, weather, weatherUntil, weatherOn, windDir, wind, boltAt, veins, mission, goalDone, fired, price, terrain, height, block, occ, nodeAt, nodes, ents, freeSlots, projs, nPlayers, pending, pathQueue, statStuck, statPaths);
+  a.all(rng, tick, W, H, popLimit, reveal, seed, over, winner, climate, weather, weatherUntil, weatherOn, windDir, wind, boltAt, veins, mission, goalDone, fired, price, terrain, height, block, occ, nodeAt, nodes, ents, freeSlots, projs, nPlayers, pending, squads, pathQueue, statStuck, statPaths);
   for (auto& p : players) a.one(p);
 }
 uint64_t World::hash() const { Archive a{}; a.mode = Archive::Hash; const_cast<World*>(this)->serialize(a); return a.h; }
@@ -58,6 +59,8 @@ bool World::valid() const {
   std::vector<int> held(ents.size(), 0); for (auto& e : ents) if (e.alive && e.inside) held[e.inside & 0xFFFF]++;
   for (size_t i = 0; i < ents.size(); i++) if (ents[i].alive && ents[i].guests != held[i]) return false;   // Schutzsuchende müssen wirklich drin sein
   for (auto& p : projs) if (p.def < 0 || p.def >= D || !own(p.owner) || !in(p.from) || !in(p.pos) || !in(p.to) || p.total < 1 || p.t < 0 || p.kind > ProjKind::Boulder) return false;
+  if (squads.size() > 2000) return false; for (auto& s : squads) { if (!own(s.owner) || (s.type != Ord::Move && s.type != Ord::AttackMove) || !in(s.pos) || !in(s.goal) || std::abs(s.face.x) > 2 * ONE || std::abs(s.face.y) > 2 * ONE || s.at < 0 || s.speed < 0 || s.speed > 100000 || s.wait < 0 || s.rest < 0 || s.count < 0) return false; for (auto& p : s.path) if (!in(p)) return false; }
+  for (auto& e : ents) if (e.alive && (e.squad < 0 || size_t(e.squad) > squads.size() || std::abs(e.slot.x) > 64 * ONE || std::abs(e.slot.y) > 64 * ONE)) return false;
   for (auto& c : pending) if (c.type > CmdType::Ability || c.units.size() > MAX_ENTS) return false;
   return true;
 }

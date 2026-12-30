@@ -165,10 +165,10 @@ void World::releaseAll(Ent& b) { for (auto& e : ents) if (e.alive && e.inside ==
 void World::setOrder(Ent& e, const Order& o, bool queue) {
   if (e.inside) leave(e);
   if (queue && !e.orders.empty()) { if (e.orders.size() < 40) e.orders.push_back(o); return; }
-  e.pace = 0; e.stance = 0; e.orders.clear(); if (o.type != Ord::None) e.orders.push_back(o);
+  e.pace = 0; e.stance = 0; e.squad = 0; e.orders.clear(); if (o.type != Ord::None) e.orders.push_back(o);
   e.target = e.skip = 0; e.stuck = 0; e.returning = false; e.workNode = 0xFF; e.anchor = e.pos; clearPath(e);
 }
-void World::nextOrder(Ent& e) { if (!e.orders.empty()) e.orders.erase(e.orders.begin()); if (e.orders.empty()) e.pace = 0; e.target = e.skip = 0; e.stuck = 0; e.returning = false; e.workNode = 0xFF; e.anchor = e.pos; clearPath(e); }
+void World::nextOrder(Ent& e) { if (!e.orders.empty()) e.orders.erase(e.orders.begin()); if (e.orders.empty()) e.pace = 0; e.squad = 0; e.target = e.skip = 0; e.stuck = 0; e.returning = false; e.workNode = 0xFF; e.anchor = e.pos; clearPath(e); }
 
 void World::applyCommand(const Command& c) {
   if (c.player < 0 || c.player >= nPlayers || players[c.player].defeated || over) return;
@@ -189,13 +189,20 @@ void World::applyCommand(const Command& c) {
       int ft = form == 5 || form == 6 ? formTech(c.player, form - 4) : -1; const Form* F = ft >= 0 ? &defs->techs[size_t(ft)].form : nullptr; int fit = 0; if (F) for (auto* e : g) fit += (def(*e).tags & F->tags) != 0; if (fit < 5) { F = nullptr; ft = -1; } if (form >= 5 && !F) form = 0; const bool wedge = form == 3 || (F && F->shape == 3);
       if (F) { std::stable_partition(g.begin(), g.end(), [&](Ent* e) { return (def(*e).tags & F->tags) != 0; }); if (F->shape == 0) sp = maxR * 2 + 60; else if (F->shape == 4) { sp = maxR * 2 + 330; cols = std::max(4, std::min(n, (n + 2) / 3)); } else if (F->shape == 1) { sp = maxR * 2 + 60; cols = std::max(4, std::min(n, (fit + 1) / 2)); } }
       if (form == 1) cols = std::max(2, std::min(n, std::max(6, (n + 1) / 2))); else if (form == 2) cols = n > 16 ? 3 : 2; else if (form == 4) sp = sp * 2 + 200; if (n < 3) form = std::min(form, 0);
+      // Ab fünf Mann zieht eine Ordnung als Verband los. Wer mit demselben Ziel nachkommt, schließt hinten an.
+      int sq = 0, back = 0; const bool army = n >= 5 && std::all_of(g.begin(), g.end(), [&](Ent* e) { return (def(*e).tags & defs->tagBit("military")) != 0; }); if (((form >= 1 && form != 4) || (form == 0 && c.def >= 0) || (c.def < 0 && !P.ai && t == Ord::AttackMove)) && (army || n < 5) && !c.queue) {
+        for (size_t i = 0; i < squads.size() && !sq; i++) if (squads[i].on && squads[i].owner == c.player && squads[i].type == t && len(squads[i].goal - goal) < 4 * ONE && len(squads[i].pos - mid) < 10 * ONE) sq = int(i) + 1;
+        if (sq) { for (auto& e : ents) if (e.alive && e.squad == sq && std::find(g.begin(), g.end(), &e) == g.end()) back = std::min(back, e.slot.y - sp); if (back < -14 * ONE) sq = 0; }
+        else if (n >= 5) { Ent* near = g[0]; for (auto* e : g) if (len2(e->pos - mid) < len2(near->pos - mid)) near = e; V2 to = freeSpotNear(goal, c.player, 6); auto path = marchPath(c.player, near->pos, to);
+          if (path.size() > 3) { for (size_t i = 0; i < squads.size() && !sq; i++) if (!squads[i].on) sq = int(i) + 1; if (!sq && squads.size() < 2000) { squads.emplace_back(); sq = int(squads.size()); }
+            if (sq) { Squad& S = squads[size_t(sq - 1)]; S = Squad{}; S.on = true; S.owner = int8_t(c.player); S.type = t; S.pos = near->pos; S.goal = goal; S.path = std::move(path); S.face = withLen(S.path[std::min<size_t>(5, S.path.size() - 1)] - S.pos, ONE); if (!S.face.x && !S.face.y) S.face = f; S.speed = std::max(1, (slow == INT_MAX ? stats(*g[0]).speed : slow) * (F ? F->speed : 100) / 100 * 88 / 100); f = S.face; r = {-f.y, f.x}; } } } }
       std::vector<int> rows; for (int left = n, k = 0; left > 0; k++) { int m = std::min(left, wedge ? 2 * k + 1 : cols); rows.push_back(m); left -= m; }   // Keil: 1, 3, 5, …
       int done = 0; for (int row = 0; row < int(rows.size()); row++) { auto a = g.begin() + done, b = a + rows[size_t(row)]; done += rows[size_t(row)]; std::stable_sort(a, b, [&](Ent* p, Ent* q) { return lat(p) < lat(q); }); int m = int(b - a);
         for (int i = 0; i < m; i++) { Ent& e = **(a + i); int ox = (2 * i - m + 1) * sp / 2, oy = -row * sp; if (F && F->shape == 2) { int k = std::abs(2 * i - m + 1); oy += k * k * sp / std::max(3, m * 2); }   // Flügel ziehen vor, die Mitte hängt zurück
           if (F && F->shape == 4 && row % 2) ox += sp / 2;                                                        // Haufen auf Lücke
           V2 q{goal.x + int((int64_t(r.x) * ox + int64_t(f.x) * oy) / ONE), goal.y + int((int64_t(r.y) * ox + int64_t(f.y) * oy) / ONE)};
           if (n == 1) q = goal; uint32_t my = component(c.player, e.cx(), e.cy()); if (my && component(c.player, q.x / ONE, q.y / ONE) != my && component(c.player, goal.x / ONE, goal.y / ONE) == my) q = goal; else q = freeSpotNear(q, c.player, 6);
-          e.hold = false; setOrder(e, {t, 0, q, -1}, c.queue); if (c.def >= 0 && n > 1 && slow < INT_MAX) e.pace = slow; if (F && !c.queue && (def(e).tags & F->tags)) e.stance = int16_t(ft + 1); } }
+          e.hold = false; setOrder(e, {t, 0, q, -1}, c.queue); if (c.def >= 0 && n > 1 && slow < INT_MAX) e.pace = slow; if (F && !c.queue && (def(e).tags & F->tags)) e.stance = int16_t(ft + 1); if (sq && !(def(e).tags & defs->tagBit("siege"))) { e.squad = int16_t(sq); e.slot = {ox, oy + back}; e.pace = 0; } } }
       break; }
     case CmdType::Attack: { Ent* t = get(c.target); Node* n = node(c.target); units([&](Ent& e) { e.hold = false; if (t && hostile(c.player, t->owner) && stats(e).attack > 0) { if (t->building && !canHurt(def(e), def(*t))) return; auto keep = e.stance; setOrder(e, {Ord::Attack, c.target, t->pos, -1}, c.queue); e.stance = keep; } else if (n && n->type == NodeType::Deer && e.def == defs->villager) setOrder(e, {Ord::Gather, c.target, n->pos, -1}, c.queue); }); break; }
     case CmdType::Gather: { Node* n = node(c.target); Ent* f = get(c.target); if (f && !(f->building && f->owner == c.player && def(*f).food > 0)) f = nullptr; if (!n && !f) break;
@@ -240,12 +247,41 @@ void World::applyCommand(const Command& c) {
   }
 }
 
+// ---------------------------------------------------------------- Verbände
+V2 World::squadSpot(const Squad& s, const Ent& e, int* room) const {   // room: so genau muss der Platz getroffen werden, an Engstellen großzügiger
+  const V2 r{-s.face.y, s.face.x}; auto at = [&](int x, int y) { return V2{s.pos.x + int((int64_t(r.x) * x + int64_t(s.face.x) * y) / ONE), s.pos.y + int((int64_t(r.y) * x + int64_t(s.face.y) * y) / ONE)}; };
+  // An Engstellen rückt der Verband zusammen: erst halbe, dann viertel Breite, zuletzt auf den Punkt selbst
+  for (int k : {1, 2, 4}) { V2 q = at(e.slot.x / k, e.slot.y); if (passable(q.x / ONE, q.y / ONE, e.owner) && clearLine(*this, s.pos, q, e.owner)) { if (room) *room = k == 1 ? 90 : k * 200; return q; } } if (room) *room = 1800; return s.pos;
+}
+void World::tickSquads() {
+  if (squads.empty()) return; struct Sum { int n = 0, late = 0, busy = 0; }; std::vector<Sum> sum(squads.size());
+  for (auto& e : ents) if (e.alive && e.squad) { auto& S = squads[size_t(e.squad - 1)]; if (!S.on || S.owner != e.owner || e.orders.empty() || e.orders[0].type != S.type) { e.squad = 0; continue; } int d = len(squadSpot(S, e) - e.pos); if (d > 12 * ONE && !e.target && S.wait > 8 * TPS) { e.squad = 0; continue; } auto& q = sum[size_t(e.squad - 1)]; q.n++; if (e.target && tick - e.swingAt < 4 * TPS) q.busy++; else if (e.target) {} else if (d > ONE * 5 / 2) q.late++; }
+  for (size_t i = 0; i < squads.size(); i++) { auto& S = squads[i]; if (!S.on) continue; auto& q = sum[i]; S.count = q.n; if (q.n < 3 || S.rest > 3 * TPS) { S.on = false; S.path.clear(); continue; }
+    // Die Spitze wartet auf Nachzügler, und im Gefecht bleibt der Rest geschlossen stehen
+    S.halt = q.busy * 4 > q.n || (q.late * 4 > q.n && S.wait < 14 * TPS); if (S.halt) { if (++S.wait > 15 * TPS && q.busy * 4 <= q.n) { S.on = false; S.path.clear(); } continue; } S.wait = std::max(0, S.wait - 2);
+    if (S.at >= int(S.path.size())) { S.rest++; continue; }
+    while (S.at + 1 < int(S.path.size()) && len(S.path[size_t(S.at + 1)] - S.pos) < 5 * ONE && clearLine(*this, S.pos, S.path[size_t(S.at + 1)], S.owner)) S.at++;
+    V2 d = S.path[size_t(S.at)] - S.pos; int L = len(d); if (L <= S.speed) { S.pos = S.path[size_t(S.at)]; S.at++; } else S.pos = S.pos + withLen(d, S.speed);
+    if (L > 40) { V2 w = withLen(d, ONE), k{S.face.x * 11 + w.x, S.face.y * 11 + w.y}; if (k.x || k.y) S.face = withLen(k, ONE); } }   // langsam einschwenken
+}
+// Hält die Einheit an ihrem Platz. false = kein Verband (mehr), dann geht sie allein weiter.
+bool World::squadStep(Ent& e) {
+  auto& S = squads[size_t(e.squad - 1)]; if (!S.on) { if (S.at >= int(S.path.size()) && S.count >= 3) nextOrder(e); e.squad = 0; return e.orders.empty(); }
+  int room = 90; V2 q = squadSpot(S, e, &room); int L = len(q - e.pos); if (S.halt) room = std::max(room, 500); if (L < room) { clearPath(e); e.stuck = 0; e.pace = 0; if (!S.halt && !S.rest) { V2 k{e.dir.x * 3 + S.face.x, e.dir.y * 3 + S.face.y}; if (len(k) > ONE / 2) e.dir = withLen(k, ONE); if (room <= 90) e.act = Act::Walk; } return true; }
+  // Wer seinem Platz voraus ist, bleibt stehen und lässt den Verband herankommen, statt kehrtzumachen
+  { V2 d = q - e.pos; int64_t ahead = int64_t(d.x) * S.face.x + int64_t(d.y) * S.face.y; if (ahead < 0 && L < 4 * ONE && !S.halt && !S.rest) { clearPath(e); e.stuck = 0; e.dir = S.face; return true; } }
+  const V2 was = e.dir; if (L < 5 * ONE && clearLine(*this, e.pos, q, e.owner)) { clearPath(e); e.path.assign(1, q); e.pace = L < ONE / 2 ? std::max(12, std::max(L / 6, S.speed * 5 / 4)) : 0; advance(e); V2 aim = L < ONE ? S.face : e.dir, k{was.x * 3 + aim.x, was.y * 3 + aim.y}; e.dir = len(k) > ONE / 2 ? withLen(k, ONE) : aim; clearPath(e); e.pace = 0; }
+  else { e.pace = 0; goTo(e, 0, q, 300); }
+  return true;
+}
+
 // ---------------------------------------------------------------- Bewegung
 bool World::advance(Ent& e) {                       // true = Weg zu Ende
   if (e.pathIdx >= int(e.path.size())) return true;
   int sp = stats(e).speed; if (e.pace > 0 && !e.target) sp = std::min(sp, e.pace);
   if (!e.orders.empty() && e.orders[0].type == Ord::Move && e.attackedAt > 0 && tick - e.attackedAt < 4 * TPS && !(def(e).tags & defs->tagBit("siege"))) sp = std::max(sp, stats(e).speed) * 115 / 100;   // wer unter Beschuss abzieht, rennt
-  if (auto* F = form(e)) sp = sp * F->speed / 100; if (auto* A = aura(e)) sp = sp * A->speed / 100; sp = sp * sky().speed / 1000; { int here = idx(e.cx(), e.cy()); if (terrain[here] == FORD && !occ[here]) sp = sp * 6 / 10; } V2 d = e.path[e.pathIdx] - e.pos; { V2 ahead = e.pos + withLen(d, ONE); int up = heightAt(ahead) - heightAt(e.pos); if (up > 1) sp = sp * (1000 - std::min(280, up * 45)) / 1000; }   // bergauf langsamer
+  // Furten bremsen, die eigene Brücke hat festen Belag und bringt zügig hinüber
+  if (auto* F = form(e)) sp = sp * F->speed / 100; if (auto* A = aura(e)) sp = sp * A->speed / 100; sp = sp * sky().speed / 1000; { int here = idx(e.cx(), e.cy()); if (terrain[here] == FORD && !occ[here]) sp = sp * 6 / 10; else if (occ[here]) if (const Ent* b = get(occ[here]); b && b->done && def(*b).bridge && !hostile(e.owner, b->owner)) sp = sp * 5 / 4; } V2 d = e.path[e.pathIdx] - e.pos; { V2 ahead = e.pos + withLen(d, ONE); int up = heightAt(ahead) - heightAt(e.pos); if (up > 1) sp = sp * (1000 - std::min(280, up * 45)) / 1000; }   // bergauf langsamer
   int L = len(d); e.act = Act::Walk;
   if (L < ONE * 3 / 4 && L > sp && e.pathIdx + 1 < int(e.path.size()) && clearLine(*this, e.pos, e.path[e.pathIdx + 1], e.owner)) { e.pathIdx++; d = e.path[e.pathIdx] - e.pos; L = len(d); }   // Wegpunkt im Gedränge knapp verfehlt: weiter statt darum herum kreisen
   while (L <= sp && e.pathIdx + 1 < int(e.path.size())) { e.pathIdx++; d = e.path[e.pathIdx] - e.pos; L = len(d); }
@@ -445,13 +481,15 @@ void World::tickUnit(Ent& e) {
   Order& o = e.orders[0];
   switch (o.type) {
     case Ord::Move:
+      if (e.squad && squadStep(e)) break;
       if (phase % 5 == 0 && len(o.pos - e.pos) < 3 * ONE) {   // Platz schon besetzt: danebenstehen genügt, statt endlos zu schieben
         bool taken = false; int R = d.radius + 90; nearby(e.pos, R + 450, [&](const Ent& q, int) { if (q.id != e.id && q.owner == e.owner && q.orders.empty() && len2(q.pos - e.pos) < int64_t(R + def(q).radius) * (R + def(q).radius) && len2(q.pos - o.pos) < len2(e.pos - o.pos)) taken = true; });
         if (taken) { nextOrder(e); break; } }
       if (goTo(e, 0, o.pos, 130) || (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size()))) nextOrder(e); break;
     case Ord::AttackMove: {
-      if (scan && (!e.target || phase % 32 == 0)) { Id t = acquire(e, s.los, true); if (t && t != e.target) { Ent *a = get(t), *b = get(e.target); if (!b || (b->building && !a->building) || (a->building == b->building && distTo(e, t) + ONE < distTo(e, e.target))) { e.target = t; clearPath(e); } } }
+      if (scan && (!e.target || phase % 32 == 0)) { Id t = acquire(e, e.squad && s.range < 2 * ONE ? std::min(s.los, 4) : s.los, true); if (t && t != e.target) { Ent *a = get(t), *b = get(e.target); if (!b || (b->building && !a->building) || (a->building == b->building && distTo(e, t) + ONE < distTo(e, e.target))) { e.target = t; clearPath(e); } } }
       if (e.target) { if (!doAttack(e, e.target)) { bool p = e.pathPartial; if (p) e.skip = e.target; e.target = 0; clearPath(e); e.pathPartial = p; if (p) { Id t = acquire(e, s.los + 3, true); if (t) e.target = t; else nextOrder(e); } } break; }
+      if (e.squad && squadStep(e)) break;
       if (goTo(e, 0, o.pos, 130)) nextOrder(e); else if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) { e.target = acquire(e, s.los + 3, true); if (!e.target) nextOrder(e); } break; }
     case Ord::Attack: if (!doAttack(e, o.target)) { bool blocked = get(o.target) && e.pathPartial; if (blocked) { Id t = acquire(e, s.los, true); if (t && t != o.target) { o = {Ord::AttackMove, 0, targetPos(o.target), -1}; e.target = t; clearPath(e); break; } } nextOrder(e); } break;
     case Ord::Gather: doGather(e, o); break;
@@ -607,7 +645,7 @@ void World::step() {
   for (auto& e : ents) if (e.alive) { auto& P = players[e.owner]; if (e.building) { if (e.done && !(def(e).pop == 1)) P.popCap += def(e).pop; } else P.pop += def(e).pop; }
   for (int p = 0; p < nPlayers; p++) { auto& P = players[p]; P.popCap = P.cheat(CH_POP) ? popLimit : std::min(P.popCap, popLimit); P.st.maxPop = std::max(P.st.maxPop, P.pop); }
   if (tick % 20 == 1) { for (auto& n : nodes) n.gatherers = 0; for (auto& e : ents) if (e.alive && !e.building && !e.orders.empty() && e.orders[0].type == Ord::Gather) if (Node* n = node(e.orders[0].target)) n->gatherers++; }
-  buildGrid(); servePaths();
+  buildGrid(); servePaths(); tickSquads();
   size_t cnt = ents.size(); hits.clear();
   // Reihenfolge wechselt pseudozufällig je Schritt, Nahkampftreffer wirken gleichzeitig: kein Startplatz hat den ersten Schlag
   bool rev = (uint32_t(tick) * 2654435761u) >> 31; for (size_t k = 0; k < cnt; k++) { size_t i = rev ? cnt - 1 - k : k; if (ents[i].alive) { if (ents[i].building) tickBuilding(ents[i]); else tickUnit(ents[i]); } }

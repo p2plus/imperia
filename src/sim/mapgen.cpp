@@ -48,7 +48,7 @@ bool World::generateMap(const Config& c, std::string& err) {
 
   auto freeTile = [&](int x, int y) { return x > 1 && y > 1 && x < W - 2 && y < H - 2 && !block[idx(x, y)] && terrain[idx(x, y)] != FORD && !nodeAt[idx(x, y)] && reach[idx(x, y)]; };
   auto put = [&](NodeType t, int x, int y) { Node d; d.type = t; d.alive = true; d.tx = int16_t(x); d.ty = int16_t(y); d.pos = d.dest = {x * ONE + ONE / 2, y * ONE + ONE / 2};
-    static const int amt[] = {100, 700, 450, 170, 160}; d.amount = d.maxAmount = amt[int(t)] * 1000; d.variant = uint8_t(rng.range(0, 255)); d.hp = 9; int i = idx(x, y);
+    static const int amt[] = {100, 520, 380, 170, 160}; d.amount = d.maxAmount = amt[int(t)] * 1000; d.variant = uint8_t(rng.range(0, 255)); d.hp = 9; int i = idx(x, y);
     if (t == NodeType::Deer) { d.walking = true; double a = rng.unit() * 6.283; d.dir = {int(std::cos(a) * ONE), int(std::sin(a) * ONE)}; d.timer = rng.range(20, 200); } else { nodeAt[i] = int(nodes.size()) + 1; block[i] = 2; }
     nodes.push_back(d); };
   auto cluster = [&](NodeType t, double cx, double cy, int count, double clear) {   // zusammenhängender Haufen, nächster freier Platz zuerst

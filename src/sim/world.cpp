@@ -79,7 +79,8 @@ V2 World::freeSpotNear(V2 p, int player, int maxR) const {
     if (best != INT64_MAX) return bp; }
   return p;
 }
-void World::removeNode(int i) { Node& n = nodes[i]; if (!n.alive) return; n.alive = false; if (n.type != NodeType::Deer) { int k = idx(n.tx, n.ty); nodeAt[k] = 0; block[k] = 0; mapVersion++; } events.push_back({EvType::NodeGone, -1, n.pos, NODE | uint32_t(i), -1, int(n.type), {}}); }
+void World::removeNode(int i) { Node& n = nodes[i]; if (!n.alive) return; n.alive = false; if (n.type != NodeType::Deer) { int k = idx(n.tx, n.ty); nodeAt[k] = 0; block[k] = 0; mapVersion++; } int last = 0; if (n.type == NodeType::Gold || n.type == NodeType::Stone) { last = 1; for (auto& o : nodes) if (o.alive && o.type == n.type && len(o.pos - n.pos) < 7 * ONE) { last = 0; break; } if (last && veins.size() < 64) veins.push_back({uint8_t(n.type), tick + rng.range(45, 100) * TPS}); }
+  events.push_back({EvType::NodeGone, -1, n.pos, NODE | uint32_t(i), int16_t(last), int(n.type), {}}); }   // def = 1: letztes Stück des Vorkommens
 
 // ---------------------------------------------------------------- Abfragen
 V2 World::targetPos(Id t) const { if (auto* e = get(t)) return e->pos; if (auto* n = node(t)) return n->pos; return {}; }
@@ -140,7 +141,8 @@ Id World::nearestNode(int p, int kind, V2 pos, int maxTiles, bool needReach, Id 
   if (needReach && !my) { int sz = 0; for (int dy = -4; dy <= 4; dy++) for (int dx = -4; dx <= 4; dx++) { uint32_t c = self->component(p, o.x / ONE + dx, o.y / ONE + dy); if (c && compSize[size_t(p)][c] > sz) { sz = int(compSize[size_t(p)][c]); my = c; } } }   // Standort ist bebaut: größtes Gebiet daneben
   for (size_t i = 0; i < nodes.size(); i++) { const Node& n = nodes[i]; if (!n.alive || (NODE | uint32_t(i)) == skip || nodeKind(n.type) != kind) continue; int64_t d = len2(n.pos - pos); if (d >= bd || !explored(p, n.tx, n.ty)) continue;
     int lim = n.type == NodeType::Tree ? 2 : n.type == NodeType::Deer ? 5 : 4; if (n.gatherers >= lim) continue;
-    if (needReach && my && !n.walking) { bool ok = false; for (int dy = -1; dy <= 1 && !ok; dy++) for (int dx = -1; dx <= 1; dx++) if (self->component(p, n.tx + dx, n.ty + dy) == my) { ok = true; break; } if (!ok) continue; }
+    if (needReach && my) { bool ok = false; int ax = n.walking ? n.pos.x / ONE : n.tx, ay = n.walking ? n.pos.y / ONE : n.ty;   // auch lebendes Wild kann hinter einem Zaun stehen
+      for (int dy = -1; dy <= 1 && !ok; dy++) for (int dx = -1; dx <= 1; dx++) if (self->component(p, ax + dx, ay + dy) == my && (n.type != NodeType::Deer || len(V2{(ax + dx) * ONE + 512, (ay + dy) * ONE + 512} - n.pos) <= 1250)) { ok = true; break; } if (!ok) continue; }
     bd = d; best = NODE | uint32_t(i); }
   return best;
 }
@@ -201,7 +203,7 @@ void World::applyCommand(const Command& c) {
       Ent& s = spawnBuilding(c.player, c.def, tx, ty, c.rotated, false); events.push_back({EvType::Placed, c.player, s.pos, s.id, c.def, 0, {}}); for (Ent* e : b) setOrder(*e, {Ord::Build, s.id, s.pos, -1}, c.queue); break; }
     case CmdType::Stop: units([&](Ent& e) { e.hold = false; setOrder(e, {}, false); }); break;
     case CmdType::Hold: units([&](Ent& e) { setOrder(e, {}, false); e.hold = true; }); break;
-    case CmdType::Train: { if (c.def < 0 || size_t(c.def) >= defs->defs.size()) break; const Def& d = defs->defs[c.def]; if (d.isBuilding || !available(c.player, c.def)) break;
+    case CmdType::Train: { if (c.def < 0 || size_t(c.def) >= defs->defs.size()) break; const Def& d = defs->defs[c.def]; if (d.isBuilding || !available(c.player, c.def)) break; if (d.hero.on && hasHero(c.player)) { refuse(c.player, "Nur ein Held zur selben Zeit"); break; }
       Ent* b = nullptr; for (Ent* e : us) if (e->building && e->done && (e->def == d.trainAt || e->def == d.trainAlso) && e->queue.size() < 10 && (!b || e->queue.size() < b->queue.size())) b = e; if (!b) break;
       int miss = 0; if (!canAfford(c.player, d.cost, &miss)) { static const char* t[] = {"Nicht genug Nahrung", "Nicht genug Holz", "Nicht genug Gold", "Nicht genug Stein"}; refuse(c.player, t[miss]); break; }
       pay(c.player, d.cost); b->queue.push_back({false, c.def, 0, d.time}); break; }
@@ -217,6 +219,9 @@ void World::applyCommand(const Command& c) {
     case CmdType::Resign: P.defeated = true; P.defeatedAt = tick; for (auto& e : ents) if (e.alive && e.owner == c.player) kill(e, -1); events.push_back({EvType::Defeated, c.player, P.start, 0, -1, 1, {}}); checkVictory(); break;
     case CmdType::Cheat: applyCheat(c.player, c.def); break;
     case CmdType::Shelter: { Ent* b = get(c.target); if (!b || b->owner != c.player || !b->building || !b->done || !def(*b).shelter) break; int room = def(*b).shelter - b->guests; uint32_t post = def(*b).guard; units([&](Ent& e) { if ((post ? !(def(e).tags & post) : e.def != defs->villager) || e.inside || room-- <= 0) return; setOrder(e, {Ord::Shelter, b->id, b->pos, -1}, c.queue); }); break; }
+    case CmdType::Ability: for (Ent* e : us) { auto& h = def(*e).hero; if (e->building || !h.on || tick < e->readyAt || h.heal <= 0) continue;     // Heilruf: eigene und verbündete Truppen im Umkreis
+      int n = 0; nearby(e->pos, h.healRange, [&](const Ent& o, int k) { if (o.building || players[o.owner].team != P.team || len(o.pos - e->pos) > h.healRange || (def(o).tags & defs->tagBit("siege")) || o.hp >= maxHp(o)) return; ents[size_t(k)].hp = std::min(maxHp(o), o.hp + h.heal * 100); ents[size_t(k)].burn = 0; n++; });
+      if (!n) { refuse(c.player, "Niemand in der Nähe ist verletzt"); continue; } e->readyAt = tick + h.cooldown; events.push_back({EvType::Heal, e->owner, e->pos, e->id, e->def, h.healRange, {}}); } break;
     case CmdType::Explore: { uint32_t t = defs->tagBit("scout"); units([&](Ent& e) { if (def(e).tags & t) { e.hold = false; setOrder(e, {Ord::Explore, 0, e.pos, -1}, c.queue); } }); break; }
     case CmdType::Release: for (Id i : c.units) if (Ent* b = get(i); b && b->owner == c.player && b->building && b->guests) releaseAll(*b); break;
     case CmdType::Arm: case CmdType::Disarm: {   // Dorfbewohner greifen zu den Waffen oder kehren an ihre alte Arbeit zurück
@@ -228,7 +233,7 @@ void World::applyCommand(const Command& c) {
 // ---------------------------------------------------------------- Bewegung
 bool World::advance(Ent& e) {                       // true = Weg zu Ende
   if (e.pathIdx >= int(e.path.size())) return true;
-  int sp = stats(e).speed; if (e.pace > 0 && !e.target) sp = std::min(sp, e.pace); if (auto* F = form(e)) sp = sp * F->speed / 100; sp = sp * sky().speed / 1000; { int here = idx(e.cx(), e.cy()); if (terrain[here] == FORD && !occ[here]) sp = sp * 6 / 10; } V2 d = e.path[e.pathIdx] - e.pos; { V2 ahead = e.pos + withLen(d, ONE); int up = heightAt(ahead) - heightAt(e.pos); if (up > 1) sp = sp * (1000 - std::min(280, up * 45)) / 1000; }   // bergauf langsamer
+  int sp = stats(e).speed; if (e.pace > 0 && !e.target) sp = std::min(sp, e.pace); if (auto* F = form(e)) sp = sp * F->speed / 100; if (auto* A = aura(e)) sp = sp * A->speed / 100; sp = sp * sky().speed / 1000; { int here = idx(e.cx(), e.cy()); if (terrain[here] == FORD && !occ[here]) sp = sp * 6 / 10; } V2 d = e.path[e.pathIdx] - e.pos; { V2 ahead = e.pos + withLen(d, ONE); int up = heightAt(ahead) - heightAt(e.pos); if (up > 1) sp = sp * (1000 - std::min(280, up * 45)) / 1000; }   // bergauf langsamer
   int L = len(d); e.act = Act::Walk;
   while (L <= sp && e.pathIdx + 1 < int(e.path.size())) { e.pathIdx++; d = e.path[e.pathIdx] - e.pos; L = len(d); }
   bool last = L <= sp; V2 m = last ? d : withLen(d, sp); V2 np = e.pos + m; if (L > 20) e.dir = withLen(d, ONE);
@@ -271,21 +276,22 @@ void World::separate() {
 // ---------------------------------------------------------------- Kampf
 Id World::acquire(const Ent& e, int tiles, bool buildings) const {
   Id best = 0; int64_t bd = int64_t(tiles) * ONE * tiles * ONE; const Def& d = def(e); int64_t mn = int64_t(d.minRange) * d.minRange;
-  if (!d.preferBuildings) nearby(e.pos, tiles * ONE, [&](const Ent& o, int) { if (!hostile(e.owner, o.owner) || o.id == e.skip || !visible(e.owner, o.cx(), o.cy())) return; int64_t l = len2(o.pos - e.pos); if (l < mn) return; if (!e.building && !(defs->defs[o.def].tags & defs->tagBit("military"))) l = l * 5 / 2; if (l < bd) { bd = l; best = o.id; } });
+  bool shot = d.proj == ProjKind::Arrow && (e.building || e.inside); int own = shot ? rangeOf(e) + (e.building ? std::max(e.w, e.h) * ONE / 2 : 2 * ONE) : 0; if (shot) { tiles = (own + WIND_REACH) / ONE + 1; bd = int64_t(tiles) * ONE * tiles * ONE * 3; }
+  if (!d.preferBuildings) nearby(e.pos, tiles * ONE, [&](const Ent& o, int) { if (!hostile(e.owner, o.owner) || (shot && len(o.pos - e.pos) > own + windReach(e, o.pos)) || o.id == e.skip || !visible(e.owner, o.cx(), o.cy())) return; int64_t l = len2(o.pos - e.pos); if (l < mn) return; if (!e.building && !(defs->defs[o.def].tags & defs->tagBit("military"))) l = l * 5 / 2; if (l < bd) { bd = l; best = o.id; } });
   if (best || !buildings) return best;
   uint32_t wall = defs->tagBit("wall"), farm = defs->tagBit("farmland"), bridge = defs->tagBit("bridge"); bool part = e.pathPartial;
   for (auto& o : ents) if (o.alive && o.building && o.id != e.skip && hostile(e.owner, o.owner) && (o.seenBy >> e.owner & 1)) { uint32_t t = defs->defs[o.def].tags; int64_t l = distTo(e, o.id); l *= l; if (t & bridge) continue; if (!canHurt(d, defs->defs[o.def])) continue; if (t & wall) { if (!part) continue; } else if (t & farm) l *= 4; else if (part) l *= 9; if (l < bd) { bd = l; best = o.id; } }
   return best;
 }
 void World::fire(Ent& e, Id target) {
-  const Def& d = def(e); const Stats& s = stats(e); auto* F = form(e); int atk = F ? s.attack * F->attack / 100 : s.attack; e.cooldown = F ? s.reload * F->reload / 100 : s.reload; e.swingAt = tick; V2 tp = targetPos(target);
+  const Def& d = def(e); const Stats& s = stats(e); auto* F = form(e); int atk = F ? s.attack * F->attack / 100 : s.attack; if (auto* A = aura(e)) atk = (atk * A->attack + 50) / 100; e.cooldown = F ? s.reload * F->reload / 100 : s.reload; e.swingAt = tick; V2 tp = targetPos(target);
   if (Ent* t = get(target); t && t->building) tp = {std::clamp(e.pos.x, t->tx * ONE + 200, (t->tx + t->w) * ONE - 200), std::clamp(e.pos.y, t->ty * ONE + 200, (t->ty + t->h) * ONE - 200)};
-  if (d.proj != ProjKind::None) { Proj p; p.kind = d.proj; p.from = p.pos = e.pos; p.to = tp; p.target = d.splash ? 0 : target; p.src = e.id; p.owner = e.owner; p.def = e.def; p.attack = atk; p.pct = hillBonus(e.pos, tp); int v = d.proj == ProjKind::Arrow ? 620 : 380; p.total = std::max(3, len(tp - e.pos) / v); projs.push_back(p); events.push_back({EvType::Shoot, e.owner, e.pos, e.id, e.def, int(d.proj), {}}); }
+  if (d.proj != ProjKind::None) { Proj p; p.kind = d.proj; p.from = p.pos = e.pos; p.to = tp; p.target = d.splash ? 0 : target; p.src = e.id; p.owner = e.owner; p.def = e.def; p.attack = atk; p.pct = hillBonus(e.pos, tp); if (p.kind == ProjKind::Arrow) p.pct = p.pct * (100 + windAlong(e.pos, tp) * 20 / ONE) / 100; if (d.fire && fireOk()) { p.fire = true; p.attack += d.fire; } int v = d.proj == ProjKind::Arrow ? 620 : 380; p.total = std::max(3, len(tp - e.pos) / v); projs.push_back(p); events.push_back({EvType::Shoot, e.owner, e.pos, e.id, e.def, int(d.proj), {}}); }
   else if (Ent* t = get(target)) { events.push_back({EvType::Hit, e.owner, tp, e.id, e.def, t->building ? 1 : 0, {}}); hits.push_back({t->id, e.id, e.owner, e.def, atk, hillBonus(e.pos, tp)}); }
 }
 void World::damage(Ent& v, int atk, const Def& src, int owner, Id srcId, int pct) {
   if (!v.alive || v.inside) return;
-  const Def& d = def(v); const Stats& s = stats(v); int arm = src.dmg == PIERCE ? s.armorP : src.dmg == MELEE ? s.armorM : v.building ? 0 : s.armorM; int dmg = std::max(1, atk - arm); for (auto& b : src.bonus) if (d.tags & b.tag) dmg += b.dmg;
+  const Def& d = def(v); const Stats& s = stats(v); int arm = src.dmg == PIERCE ? s.armorP : src.dmg == MELEE ? s.armorM : v.building ? 0 : s.armorM; if (auto* A = aura(v); A && src.dmg != SIEGE) arm += A->armor; int dmg = std::max(1, atk - arm); for (auto& b : src.bonus) if (d.tags & b.tag) dmg += b.dmg;
   if (v.building && !canHurt(src, d)) return;                 // Pfeile und Klingen prallen an Mauern ab
   if (auto* F = form(v); F && src.dmg != SIEGE) dmg = std::max(1, dmg * (src.dmg == PIERCE ? F->pierce : F->melee) / 100);
   int loss = owner >= 0 && players[owner].cheat(CH_KILL) ? v.hp : dmg * pct; if (players[v.owner].cheat(CH_GOD)) loss = 0;
@@ -307,7 +313,7 @@ bool World::doAttack(Ent& e, Id id) {                // false = Ziel verloren/un
   Ent* t = get(id); if (!t || t->inside || !hostile(e.owner, t->owner)) return false;
   if (t->building ? !(t->seenBy >> e.owner & 1) : !visible(e.owner, t->cx(), t->cy())) return false;
   if (t->building && !canHurt(def(e), def(*t))) return false;
-  const Def& d = def(e); int wr = rangeOf(e), range = wr > 0 ? wr : t->building ? IN_REACH : d.radius + MELEE_REACH; int dist = distTo(e, id);
+  const Def& d = def(e); int wr = rangeOf(e), range = wr > 0 ? std::max(ONE, wr + windReach(e, targetPos(id))) : t->building ? IN_REACH : d.radius + MELEE_REACH; int dist = distTo(e, id);
   if (d.minRange && dist < d.minRange && !t->building) return false;
   if (dist <= range) { if (!e.path.empty() || e.wantPath) clearPath(e); e.stuck = 0; e.act = Act::Attack; V2 f = t->pos - e.pos; if (f.x || f.y) e.dir = withLen(f, ONE); if (e.cooldown <= 0) fire(e, id); return true; }
   if (e.hold) return false;
@@ -343,7 +349,7 @@ void World::doGather(Ent& e, Order& o) {
       if (goTo(e, o.target, {}, 3 * ONE)) { e.act = Act::Hunt; e.dir = withLen(n->pos - e.pos, ONE); if (e.cooldown <= 0) { e.cooldown = 30; e.swingAt = tick; n->hp -= 4; n->timer = 40; n->dest = n->pos + withLen(n->pos - e.pos, 3 * ONE); events.push_back({EvType::Shoot, e.owner, e.pos, e.id, e.def, 9, {}}); Proj p; p.from = p.pos = e.pos; p.to = n->pos; p.owner = e.owner; p.def = e.def; p.attack = 0; p.total = std::max(3, len(n->pos - e.pos) / 620); projs.push_back(p); if (n->hp <= 0) { n->walking = false; n->tx = int16_t(n->pos.x / ONE); n->ty = int16_t(n->pos.y / ONE); } } }
       else if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) { if (!afterGather(e, o)) nextOrder(e); }
       return; }
-    if (!goTo(e, o.target, {}, n->type == NodeType::Deer ? 580 : IN_REACH)) { if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) { e.gatherKind = uint8_t(kind); e.skip = o.target; n->gatherers += 9; if (!afterGather(e, o)) nextOrder(e); } return; }
+    if (!goTo(e, o.target, {}, n->type == NodeType::Deer ? 1250 : IN_REACH)) { if (!e.wantPath && e.pathPartial && e.pathIdx >= int(e.path.size())) { e.gatherKind = uint8_t(kind); e.skip = o.target; n->gatherers += 9; if (!afterGather(e, o)) nextOrder(e); } return; }
     e.dir = withLen(n->pos - e.pos, ONE); if (!e.dir.x && !e.dir.y) e.dir = {0, ONE};
   }
   // ernten
@@ -387,9 +393,11 @@ bool World::unjam(Ent& e) {
 void World::tickUnit(Ent& e) {
   const Stats& s = stats(e); const Def& d = def(e); if (e.cooldown > 0) e.cooldown--; if (s.regen && e.hp < s.hp * 100 && tick % 4 == 0) e.hp = std::min(s.hp * 100, e.hp + s.regen * 4 / TPS);
   bool walking = e.act == Act::Walk, still = e.act == Act::Idle; e.act = Act::Idle; int phase = (tick + int(e.id & 0xFFFF)); bool mil = d.tags & defs->tagBit("military"); bool scan = phase % 8 == 0;
+  if (e.burn > 0) { if (e.inside || !sky().fire) e.burn = 0; else if (--e.burn % 5 == 0 && !players[e.owner].cheat(CH_GOD)) { e.hp -= (d.tags & defs->tagBit("siege") ? 100 : 40); if (e.hp <= 0) { kill(e, e.burnBy); return; } } }   // Holz brennt länger und heißer
+  if (e.panicUntil) { if (panics(e) && !e.inside) { e.target = 0; if (!e.path.empty() && advance(e)) { e.path.clear(); e.pathIdx = 0; } return; } e.panicUntil = 0; clearPath(e); }
   if (const Ent* g = get(e.inside); g && def(*g).guard) {      // auf dem Tor: sicher, weiter Blick, zwei Kacheln mehr Reichweite
-    if (tick % TPS == int(e.id % TPS)) e.hp = std::min(s.hp * 100, e.hp + 50); int reach = rangeOf(e) + 2 * ONE; Ent* t = get(e.target);
-    if (!t || t->inside || distTo(e, e.target) > reach || !visible(e.owner, t->cx(), t->cy())) { e.target = 0; if (scan) e.target = acquire(e, reach / ONE, false); t = get(e.target); }
+    if (tick % TPS == int(e.id % TPS)) e.hp = std::min(s.hp * 100, e.hp + 50); Ent* t = get(e.target); int reach = std::max(ONE, rangeOf(e) + 2 * ONE + (t ? windReach(e, t->pos) : 0));
+    if (!t || t->inside || distTo(e, e.target) > reach || !visible(e.owner, t->cx(), t->cy())) { e.target = 0; if (scan) e.target = acquire(e, rangeOf(e) / ONE + 2, false); t = get(e.target); }
     if (t) { e.act = Act::Attack; e.dir = withLen(t->pos - e.pos, ONE); if (e.cooldown <= 0) fire(e, t->id); } return; }
   if (e.inside) { if (tick % TPS == int(e.id % TPS)) e.hp = std::min(s.hp * 100, e.hp + 100); return; }      // in Deckung: ausruhen
   if (phase % 40 == 0 && !e.orders.empty() && still && unjam(e)) return;
@@ -463,7 +471,7 @@ void World::tickProjectiles() {
     events.push_back({EvType::Impact, q.owner, q.to, q.target, q.def, int(q.kind), {}});
     if (d.splash) { std::vector<int> hit; nearby(q.to, d.splash + 400, [&](const Ent& o, int k) { if (hostile(q.owner, o.owner) && len(o.pos - q.to) <= d.splash + defs->defs[o.def].radius) hit.push_back(k); }); for (int k : hit) { int L = len(ents[k].pos - q.to); damage(ents[k], q.attack, d, q.owner, q.src, (L < d.splash / 2 ? 100 : 55) * q.pct / 100); }
       int tx = q.to.x / ONE, ty = q.to.y / ONE; if (inMap(tx, ty)) if (Ent* b = get(occ[idx(tx, ty)]); b && hostile(q.owner, b->owner)) damage(*b, q.attack, d, q.owner, q.src, q.pct); }
-    else if (Ent* t = get(q.target)) damage(*t, q.attack, d, q.owner, q.src, q.pct); }
+    else if (Ent* t = get(q.target)) { if (q.fire && !t->inside) { t->burn = (def(*t).tags & defs->tagBit("siege") ? 8 : 4) * TPS; t->burnBy = q.owner; } damage(*t, q.attack, d, q.owner, q.src, q.pct); } }
 }
 void World::tickDeer() {
   for (auto& n : nodes) { if (n.type != NodeType::Deer || !n.alive || !n.walking) continue;
@@ -491,10 +499,37 @@ int World::goalProgress(int g) const {
   return 0;
 }
 void World::tickWeather() {
+  if (weatherOn && sky().bolts > 0) {                      // Blitze suchen Metall, treffen aber hin und wieder jeden
+    if (boltAt <= tick - 60 * TPS) boltAt = tick + rng.range(2 * TPS, sky().bolts);
+    if (tick >= boltAt) { boltAt = tick + sky().bolts / 2 + rng.range(0, sky().bolts); uint32_t metal = defs->tagBit("metal"); int sum = 0; for (auto& e : ents) if (e.alive && !e.building && !e.inside) sum += def(e).tags & metal ? 6 : 1;
+      if (sum) { int k = rng.range(1, sum); for (auto& e : ents) if (e.alive && !e.building && !e.inside && (k -= def(e).tags & metal ? 6 : 1) <= 0) { bolt(e.pos, e.id); break; } } } }
   if (!weatherOn || tick < weatherUntil) return;
   int total = 0; for (auto& w : defs->weathers) total += w.chance[climate]; if (!total) { weatherUntil = tick + 60 * TPS; return; }
   int r = rng.range(1, total), k = 0; for (; k + 1 < int(defs->weathers.size()); k++) { r -= defs->weathers[k].chance[climate]; if (r <= 0) break; }
-  bool change = k != weather; weather = k; auto& w = defs->weathers[k]; weatherUntil = tick + rng.range(w.minTime, std::max(w.minTime, w.maxTime)); if (change) events.push_back({EvType::Weather, -1, {}, 0, int16_t(k), 0, w.name});
+  bool change = k != weather; weather = k; auto& w = defs->weathers[k]; weatherUntil = tick + rng.range(w.minTime, std::max(w.minTime, w.maxTime)); wind = rng.range(w.windMin, std::max(w.windMin, w.windMax)); { V2 v{0, 0}; while (len(v) < 100) v = {rng.range(-ONE, ONE), rng.range(-ONE, ONE)}; windDir = withLen(v, ONE); } if (change) events.push_back({EvType::Weather, -1, {}, 0, int16_t(k), 0, w.name});
+}
+// Einschlag: der Getroffene, die Umstehenden, und wer es sieht, läuft davon (nicht neben einem standhaften Helden)
+void World::bolt(V2 at, Id first) {
+  events.push_back({EvType::Bolt, -1, at, first, -1, 0, {}}); uint32_t siege = defs->tagBit("siege"); std::vector<Id> hit, scared; nearby(at, 5 * ONE, [&](const Ent& o, int) { if (o.building || o.inside) return; int l = len(o.pos - at); if (l < ONE * 5 / 4) hit.push_back(o.id); if (l < 9 * ONE / 2 && !(def(o).tags & siege) && !def(o).hero.on && !(aura(o) && aura(o)->steadfast)) scared.push_back(o.id); });
+  for (Id i : hit) if (Ent* e = get(i); e && !players[e->owner].cheat(CH_GOD)) { e->hp -= (i == first ? rng.range(45, 85) : rng.range(12, 28)) * 100; if (e->hp <= 0) kill(*e, -1); }
+  for (Id i : scared) if (Ent* e = get(i)) { V2 d = e->pos - at; if (len(d) < 40) d = {rng.range(-ONE, ONE), rng.range(-ONE, ONE) | 1}; clearPath(*e); e->target = 0; e->panicUntil = tick + rng.range(3 * TPS, 6 * TPS); V2 to = e->pos + withLen(d, 6 * ONE); to = {std::clamp(to.x, 2 * ONE, (W - 2) * ONE), std::clamp(to.y, 2 * ONE, (H - 2) * ONE)}; for (int k = 6; k > 0 && !passable(to.x / ONE, to.y / ONE, e->owner); k--) to = {e->pos.x + (to.x - e->pos.x) * 3 / 4, e->pos.y + (to.y - e->pos.y) * 3 / 4}; e->path = {to}; e->pathIdx = 0; events.push_back({EvType::Panic, e->owner, e->pos, e->id, e->def, 0, {}}); }
+}
+bool World::hasHero(int p) const { for (auto& e : ents) if (e.alive && e.owner == p) { if (!e.building && def(e).hero.on) return true; for (auto& q : e.queue) if (!q.tech && defs->defs[size_t(q.def)].hero.on) return true; } return false; }
+void World::tickHeroes() {                                // Ausstrahlung einmal je Sekunde neu bestimmen
+  std::vector<const Ent*> hs; for (auto& e : ents) if (e.alive && !e.building) { if (def(e).hero.on && !e.inside) hs.push_back(&e); e.aura = 0; }
+  for (auto* h : hs) { auto& H1 = def(*h).hero; if (H1.auraRange > 0) nearby(h->pos, H1.auraRange, [&](const Ent& o, int k) { if (!o.building && o.id != h->id && players[o.owner].team == players[h->owner].team && len(o.pos - h->pos) <= H1.auraRange && !o.aura) ents[size_t(k)].aura = int16_t(h->def + 1); }); }
+}
+// Ist ein Gold- oder Steinvorkommen abgebaut, taucht nach einer Weile anderswo ein neues auf. Finden muss man es selbst.
+void World::tickVeins() {
+  if (veins.empty()) return; uint32_t land = 0; { V2 c = players[0].start; for (int r = 0; r < 8 && !land; r++) for (int y = c.y / ONE - r; y <= c.y / ONE + r && !land; y++) for (int x = c.x / ONE - r; x <= c.x / ONE + r && !land; x++) if (inMap(x, y)) land = component(0, x, y); }
+  for (size_t i = 0; i < veins.size(); i++) { if (tick < veins[i].at) continue; auto t = NodeType(veins[i].type);
+    for (int tries = 0; tries < 40; tries++) { int x = rng.range(8, W - 9), y = rng.range(8, H - 9); if (block[size_t(idx(x, y))] || occ[size_t(idx(x, y))] || !component(0, x, y) || !land || component(0, x, y) != land) continue;
+      V2 c{x * ONE + 512, y * ONE + 512}; bool free = true; for (auto& e : ents) if (e.alive && e.building && len(e.pos - c) < 9 * ONE) { free = false; break; } if (free) for (auto& n : nodes) if (n.alive && (n.type == NodeType::Gold || n.type == NodeType::Stone) && len(n.pos - c) < 9 * ONE) { free = false; break; } if (!free) continue;
+      std::vector<int> spots; for (int b = y - 2; b <= y + 2; b++) for (int a = x - 2; a <= x + 2; a++) { int k = idx(a, b); if ((a - x) * (a - x) + (b - y) * (b - y) < 6 && !block[size_t(k)] && !occ[size_t(k)] && !nodeAt[size_t(k)] && terrain[size_t(k)] != FORD) spots.push_back(k); } if (spots.size() < 14) continue;
+      bool crowd = false; for (auto& e : ents) crowd |= e.alive && !e.building && len(e.pos - c) < 4 * ONE; if (crowd) continue;
+      for (int k = 0; k < 5; k++) { int j = rng.range(0, int(spots.size()) - 1), q = spots[size_t(j)]; spots.erase(spots.begin() + j); Node n; n.type = t; n.alive = true; n.tx = int16_t(q % W); n.ty = int16_t(q / W); n.pos = n.dest = {n.tx * ONE + 512, n.ty * ONE + 512}; n.amount = n.maxAmount = (t == NodeType::Gold ? 520 : 380) * 1000; n.variant = uint8_t(rng.range(0, 255)); n.hp = 9; nodes.push_back(n); nodeAt[size_t(q)] = int(nodes.size()); block[size_t(q)] = 2; }
+      mapVersion++; events.push_back({EvType::Found, -1, c, 0, -1, int(t), {}}); veins.erase(veins.begin() + std::ptrdiff_t(i)); return; }
+    veins[i].at = tick + 20 * TPS; return; }
 }
 void World::tickMission() {
   if (mission < 0 || over) return; auto& M = defs->missions[mission];
@@ -531,7 +566,7 @@ void World::step() {
   // Reihenfolge wechselt pseudozufällig je Schritt, Nahkampftreffer wirken gleichzeitig: kein Startplatz hat den ersten Schlag
   bool rev = (uint32_t(tick) * 2654435761u) >> 31; for (size_t k = 0; k < cnt; k++) { size_t i = rev ? cnt - 1 - k : k; if (ents[i].alive) { if (ents[i].building) tickBuilding(ents[i]); else tickUnit(ents[i]); } }
   for (auto& h : hits) if (Ent* v = get(h.victim)) damage(*v, h.attack, defs->defs[h.def], h.owner, h.src, h.pct);
-  buildGrid(); separate(); tickProjectiles(); tickDeer(); if (tick % 5 == 0) updateFog(); if (tick % 20 == 0) { checkVictory(); tickMission(); } tickWeather();
+  buildGrid(); separate(); tickProjectiles(); tickDeer(); if (tick % 5 == 0) updateFog(); if (tick % 20 == 0) { checkVictory(); tickMission(); tickHeroes(); tickVeins(); } tickWeather();
 }
 void World::rebuildDerived() { ents.reserve(MAX_ENTS); compVer.fill(0); mapVersion++; for (auto& c : comp) c.clear(); buildGrid(); }
 }

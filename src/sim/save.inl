@@ -20,23 +20,24 @@ struct Archive {
   void one(Order& o) { all(o.type, o.target, o.pos, o.def); }
   void one(QItem& q) { all(q.tech, q.def, q.progress, q.total); }
   void one(Node& n) { all(n.type, n.variant, n.alive, n.walking, n.tx, n.ty, n.pos, n.dest, n.dir, n.amount, n.maxAmount, n.hp, n.timer, n.gatherers); }
-  void one(Proj& p) { all(p.kind, p.from, p.pos, p.to, p.target, p.src, p.owner, p.def, p.attack, p.pct, p.t, p.total); }
+  void one(Proj& p) { all(p.kind, p.from, p.pos, p.to, p.target, p.src, p.owner, p.def, p.attack, p.pct, p.t, p.total, p.fire); }
+  void one(World::Vein& v) { all(v.type, v.at); }
   void one(Ghost& g) { all(g.def, g.owner, g.tx, g.ty, g.w, g.h); }
   void one(Command& c) { all(c.type, c.player, c.queue, c.rotated, c.units, c.target, c.pos, c.def); }
   void one(Ent& e) { all(e.id, e.alive); if (!e.alive) return; all(e.building, e.def, e.owner, e.pos, e.dir, e.hp, e.cooldown, e.target, e.skip, e.attacker, e.attackedAt, e.seenBy, e.orders, e.path, e.pathIdx, e.wantPath, e.pathPartial, e.hold, e.noPathUntil, e.pathTarget, e.pathGoal, e.pathRange, e.anchor, e.lastPos, e.stuck, e.swingAt,
-    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen, e.served, e.pace, e.inside, e.guests, e.stance); }
+    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen, e.served, e.pace, e.inside, e.guests, e.stance, e.burn, e.burnBy, e.panicUntil, e.readyAt, e.aura); }
   void one(PlayerStats& s) { all(s.gathered, s.killed, s.lost, s.razed, s.trained, s.built, s.ageTick, s.maxPop); }
   void one(Player& p) { all(p.active, p.ai, p.defeated, p.faction, p.team, p.difficulty, p.name, p.res, p.age, p.pop, p.popCap, p.gatherBonus, p.techs, p.techQueued, p.start, p.st, p.defeatedAt, p.explored, p.visible, p.ghosts, p.brain, p.peace, p.homeless, p.cheats, p.cheated); }
   template <class... T> void all(T&... v) { (one(v), ...); }
 };
 template <class A> void World::serialize(A& a) {
-  a.all(rng, tick, W, H, popLimit, reveal, seed, over, winner, climate, weather, weatherUntil, weatherOn, mission, goalDone, fired, price, terrain, height, block, occ, nodeAt, nodes, ents, freeSlots, projs, nPlayers, pending, pathQueue, statStuck, statPaths);
+  a.all(rng, tick, W, H, popLimit, reveal, seed, over, winner, climate, weather, weatherUntil, weatherOn, windDir, wind, boltAt, veins, mission, goalDone, fired, price, terrain, height, block, occ, nodeAt, nodes, ents, freeSlots, projs, nPlayers, pending, pathQueue, statStuck, statPaths);
   for (auto& p : players) a.one(p);
 }
 uint64_t World::hash() const { Archive a{}; a.mode = Archive::Hash; const_cast<World*>(this)->serialize(a); return a.h; }
 // Die Prüfsumme schützt nur vor Zufallsfehlern. Spielstände können weitergegeben werden, daher wird jeder Index geprüft.
 bool World::valid() const {
-  if (W < 48 || W > 220 || H != W || nPlayers < 1 || nPlayers > MAXP || climate < 0 || climate > 2 || weather < 0 || (weather && size_t(weather) >= defs->weathers.size()) || popLimit < 1 || popLimit > 1000 || tick < 0) return false;
+  if (W < 48 || W > 220 || H != W || nPlayers < 1 || nPlayers > MAXP || climate < 0 || climate > 2 || weather < 0 || (weather && size_t(weather) >= defs->weathers.size()) || wind < 0 || wind > 1000 || std::abs(windDir.x) > ONE * 2 || std::abs(windDir.y) > ONE * 2 || veins.size() > 64 || popLimit < 1 || popLimit > 1000 || tick < 0) return false;
   size_t N = size_t(W) * H; int D = int(defs->defs.size()), T = int(defs->techs.size());
   if (terrain.size() != N || height.size() != N || block.size() != N || occ.size() != N || nodeAt.size() != N || ents.size() > MAX_ENTS || nodes.size() > N * 2 || projs.size() > 20000) return false;
   for (int v : price) if (v < 200 || v > 4000) return false;
@@ -46,18 +47,19 @@ bool World::valid() const {
   auto order = [&](const Order& o) { return o.type <= Ord::Explore && in(o.pos); };
   for (size_t i = 0; i < N; i++) if (terrain[i] > FORD || block[i] > 4 || nodeAt[i] < 0 || size_t(nodeAt[i]) > nodes.size() || (occ[i] && (occ[i] & 0xFFFF) >= ents.size())) return false;
   for (auto& n : nodes) if (n.type >= NodeType::COUNT || !in(n.pos) || !wide(n.dest) || !inMap(n.tx, n.ty)) return false;
+  for (auto& v : veins) if (v.type >= uint8_t(NodeType::COUNT)) return false;
   for (auto s : freeSlots) if (s >= ents.size() || ents[s].alive) return false;
-  for (size_t i = 0; i < ents.size(); i++) { auto& e = ents[i]; if (!e.alive) continue; if ((e.id & 0xFFFF) != i || isNode(e.id) || e.def < 0 || e.def >= D || !own(e.owner) || !in(e.pos) || !in(e.anchor) || defs->defs[e.def].isBuilding != e.building || e.carryType >= NRES || e.gatherKind >= NGATHER || e.act > Act::Hunt || e.pathIdx < 0 || !wide(e.pathGoal) || !wide(e.workPos) || !order(e.rally) || e.guests < 0 || e.guests > 100 || (e.inside && (e.building || !get(e.inside) || !get(e.inside)->building || get(e.inside)->owner != e.owner)) || e.stance < 0 || size_t(e.stance) > defs->techs.size() || (e.stance && !defs->techs[size_t(e.stance - 1)].form.on) || e.pace < 0 || e.pace > 100000 || e.orders.size() > 64 || e.queue.size() > 16) return false;
+  for (size_t i = 0; i < ents.size(); i++) { auto& e = ents[i]; if (!e.alive) continue; if ((e.id & 0xFFFF) != i || isNode(e.id) || e.def < 0 || e.def >= D || !own(e.owner) || !in(e.pos) || !in(e.anchor) || defs->defs[e.def].isBuilding != e.building || e.carryType >= NRES || e.gatherKind >= NGATHER || e.act > Act::Hunt || e.pathIdx < 0 || !wide(e.pathGoal) || !wide(e.workPos) || !order(e.rally) || e.guests < 0 || e.guests > 100 || (e.inside && (e.building || !get(e.inside) || !get(e.inside)->building || get(e.inside)->owner != e.owner)) || e.burn < 0 || e.burnBy < -1 || e.burnBy >= nPlayers || e.aura < 0 || e.aura > D || e.stance < 0 || size_t(e.stance) > defs->techs.size() || (e.stance && !defs->techs[size_t(e.stance - 1)].form.on) || e.pace < 0 || e.pace > 100000 || e.orders.size() > 64 || e.queue.size() > 16) return false;
     if (e.building) { auto& b = defs->defs[e.def]; if (!((e.w == b.w && e.h == b.h) || (e.w == b.h && e.h == b.w)) || e.pos.x != e.tx * ONE + e.w * ONE / 2 || e.pos.y != e.ty * ONE + e.h * ONE / 2) return false; }   // Maße und Mitte müssen zur Definition passen
     if (e.building && (e.tx < 0 || e.ty < 0 || e.w < 1 || e.h < 1 || e.tx + e.w > W || e.ty + e.h > H)) return false; for (auto& o : e.orders) if (!order(o)) return false; for (auto& p : e.path) if (!in(p)) return false;
     for (auto& q : e.queue) if (q.def < 0 || q.def >= (q.tech ? T : D) || (!q.tech && defs->defs[q.def].isBuilding)) return false; }
   for (auto& p : projs) if (p.def < 0 || p.def >= D || !own(p.owner) || !in(p.from) || !in(p.pos) || !in(p.to) || p.total < 1 || p.t < 0 || p.kind > ProjKind::Boulder) return false;
-  for (auto& c : pending) if (c.type > CmdType::Release || c.units.size() > MAX_ENTS) return false;
+  for (auto& c : pending) if (c.type > CmdType::Ability || c.units.size() > MAX_ENTS) return false;
   for (int p = 0; p < MAXP; p++) { auto& P = players[p]; if (p >= nPlayers) { if (P.active) return false; continue; } if (P.faction < 0 || size_t(P.faction) >= defs->factions.size() || P.team < 0 || P.team > 15 || P.cheats > CH_ALL || P.difficulty < 0 || P.difficulty >= NLEVELS || P.age < 1 || P.age > 3 || P.techs.size() != size_t(T) || P.techQueued.size() != size_t(T) || P.explored.size() != N || P.visible.size() != N || !in(P.start)) return false;
     for (auto& g : P.ghosts) if (g.def < 0 || g.def >= D || !own(g.owner) || g.tx < 0 || g.ty < 0 || g.tx + g.w > W || g.ty + g.h > H) return false; }
   return true;
 }
-static const uint32_t MAGIC = 0x38504D49;   // "IMP8"
+static const uint32_t MAGIC = 0x39504D49;   // "IMP9"
 std::vector<uint8_t> World::save() const { Archive a{}; a.mode = Archive::Write; uint32_t m = MAGIC; uint64_t sig = defs->signature(); a.all(m, sig); const_cast<World*>(this)->serialize(a); uint64_t h = hash(); a.one(h); return a.out; }
 std::string World::load(const Defs& d, const std::vector<uint8_t>& data) {
   Archive a{}; a.mode = Archive::Read; a.in = data.data(); a.left = data.size(); uint32_t m = 0; uint64_t sig = 0, h = 0; a.all(m, sig);

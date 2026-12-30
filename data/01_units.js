@@ -10,11 +10,11 @@ unit("militia", { name: "Miliz", desc: "Dorfbewohner unter Waffen. Schwächer al
 
 unit("spearman", { name: "Speerkämpfer", desc: "Günstig. Stark gegen Reiter, schwach gegen Schwerter.", trainAt: "barracks", age: 1,
   cost: { food: 40, wood: 25 }, time: 13, hp: 55, attack: 5, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 1 }, bonus: { cavalry: 14 },
-  speed: 1.2, los: 7, radius: 0.24, tags: ["infantry", "spear", "military"] });
+  speed: 1.2, los: 7, radius: 0.24, tags: ["infantry", "spear", "metal", "military"] });
 
 unit("swordsman", { name: "Schwertkämpfer", desc: "Vielseitige schwere Infanterie. Stark gegen Speere und Gebäude.", trainAt: "barracks", age: 2,
   cost: { food: 55, gold: 25 }, time: 15, hp: 75, attack: 9, type: "melee", reload: 1.6, armor: { melee: 1, pierce: 1 }, bonus: { spear: 4, building: 3 },
-  speed: 1.15, los: 7, radius: 0.24, tags: ["infantry", "sword", "military"] });
+  speed: 1.15, los: 7, radius: 0.24, tags: ["infantry", "sword", "metal", "military"] });
 
 unit("archer", { name: "Bogenschütze", desc: "Fernkampf. Stark gegen langsame Infanterie, verletzlich im Nahkampf.", trainAt: "archery", age: 2,
   cost: { wood: 30, gold: 35 }, time: 16, hp: 38, attack: 6, type: "pierce", range: 5.25, reload: 1.9, projectile: "arrow", bonus: { spear: 2 },
@@ -22,7 +22,7 @@ unit("archer", { name: "Bogenschütze", desc: "Fernkampf. Stark gegen langsame I
 
 unit("cavalry", { name: "Reiter", desc: "Schnell. Stark gegen Bogenschützen und Belagerung, schwach gegen Speere.", trainAt: "stable", age: 2,
   cost: { food: 75, gold: 40 }, time: 20, hp: 115, attack: 10, type: "melee", reload: 1.7, armor: { melee: 1, pierce: 2 }, bonus: { archer: 4, siege: 12, villager: 3 },
-  speed: 1.95, los: 9, radius: 0.34, tags: ["cavalry", "military"] });
+  speed: 1.95, los: 9, radius: 0.34, tags: ["cavalry", "metal", "military"] });
 
 unit("scout", { name: "Kundschafter", desc: "Leichter Reiter mit weitem Blick. Erkundet auf Befehl selbstständig die Karte. Für den Kampf zu schwach.", trainAt: "towncenter", age: 1,
   cost: { food: 60 }, time: 14, hp: 60, attack: 3, type: "melee", reload: 1.8, armor: { melee: 0, pierce: 2 }, speed: 2.15, los: 11, radius: 0.32, tags: ["cavalry", "scout"] });
@@ -43,7 +43,7 @@ unit("thunderwagon", { name: "Donnerwagen", desc: "Schnellfeuer-Katapult aus ein
 // ---- Spezialeinheiten ----
 unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepanzert, langsam, hält jede Linie.", trainAt: "barracks", age: 2, faction: "roman", trainAlso: "castle",
   cost: { food: 65, gold: 45 }, time: 18, hp: 105, attack: 10, type: "melee", reload: 1.7, armor: { melee: 4, pierce: 4 }, bonus: { spear: 3, building: 3 },
-  speed: 1.02, los: 7, radius: 0.26, tags: ["infantry", "sword", "military", "elite"] });
+  speed: 1.02, los: 7, radius: 0.26, tags: ["infantry", "sword", "metal", "military", "elite"] });
 
 unit("berserker", { name: "Berserker", desc: "Wikingische Elite: schnell, brutal und heilt sich selbst.", trainAt: "barracks", age: 2, faction: "viking", trainAlso: "castle",
   cost: { food: 65, gold: 35 }, time: 15, hp: 92, attack: 13, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 3 }, bonus: { building: 5, spear: 3 }, regen: 1.0,
@@ -51,4 +51,4 @@ unit("berserker", { name: "Berserker", desc: "Wikingische Elite: schnell, brutal
 
 unit("samurai", { name: "Samurai", desc: "Japanische Elite: rasend schnelle Schwerthiebe, stark gegen andere Eliten.", trainAt: "barracks", age: 2, faction: "japan", trainAlso: "castle",
   cost: { food: 60, gold: 45 }, time: 17, hp: 75, attack: 8, type: "melee", reload: 1.0, armor: { melee: 1, pierce: 2 }, bonus: { elite: 3, building: 2 },
-  speed: 1.25, los: 7, radius: 0.24, tags: ["infantry", "sword", "military", "elite"] });
+  speed: 1.25, los: 7, radius: 0.24, tags: ["infantry", "sword", "metal", "military", "elite"] });

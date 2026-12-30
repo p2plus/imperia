@@ -1,0 +1,59 @@
+// IMPERIA – Helden. Jedes Volk hat vier zur Wahl, aber nur einer kann zur selben Zeit dienen. Fällt er, darf neu gewählt werden.
+// hero: heal/healRange/cooldown = Heilruf (LP, Kacheln, Sekunden). auraRange, attack, speed (Faktoren), armor = Ausstrahlung auf eigene Truppen
+// im Umkreis. steadfast: Truppen im Umkreis geraten bei Blitzschlag nicht in Panik. pro/con: Stärke und Schwäche für die Anzeige.
+const held = (id, faction, d) => unit(id, Object.assign({ trainAt: "towncenter", trainAlso: "castle", age: 2, faction, cost: { food: 260, gold: 180 }, time: 40, type: "melee", reload: 1.5, los: 9, radius: 0.27, pop: 2 }, d,
+  { tags: ["hero", "military", "metal"].concat(d.tags || ["infantry"]) }));
+
+// ---- Römer ----
+held("hero_roman_1", "roman", { name: "Aurelia Corvina", desc: "Führt aus der zweiten Reihe. Unter ihrem Feldzeichen schlägt jede Kohorte härter zu.",
+  hp: 190, attack: 9, armor: { melee: 3, pierce: 3 }, speed: 1.2,
+  hero: { title: "Feldherrin", heal: 35, cooldown: 60, attack: 1.15,
+    pro: "Truppen im Umkreis +15 % Angriff", con: "Kämpft selbst nur mäßig" } });
+held("hero_roman_2", "roman", { name: "Decimus Ferrox", desc: "Einst Fechter in der Arena, heute der gefährlichste Zweikämpfer des Reiches.",
+  hp: 250, attack: 21, reload: 1.3, armor: { melee: 3, pierce: 2 }, bonus: { elite: 5, hero: 6 }, speed: 1.25,
+  hero: { title: "Schwertmeister", heal: 18, cooldown: 80, auraRange: 0,
+    pro: "Überragend im Zweikampf", con: "Keine Ausstrahlung, schwacher Heilruf" } });
+held("hero_roman_3", "roman", { name: "Lucius Vulso", desc: "Wo er steht, weicht niemand zurück, auch nicht, wenn der Himmel birst.",
+  hp: 340, attack: 11, armor: { melee: 7, pierce: 8 }, speed: 0.98,
+  hero: { title: "Schildträger", heal: 28, cooldown: 65, armor: 1, steadfast: true,
+    pro: "Kaum zu verwunden, Truppen +1 Rüstung und ohne Panik", con: "Langsam" } });
+held("hero_roman_4", "roman", { name: "Flavia Sagitta", desc: "Trifft auf Entfernungen, über die andere nur staunen.",
+  hp: 120, attack: 16, range: 7.5, reload: 1.5, armor: { melee: 0, pierce: 2 }, speed: 1.3, los: 11, tags: ["archer"], projectile: "arrow", type: "pierce",
+  hero: { title: "Bogenmeisterin", heal: 25, cooldown: 60, auraRange: 0,
+    pro: "Große Reichweite, hoher Schaden", con: "Im Nahkampf verloren" } });
+
+// ---- Wikinger ----
+held("hero_viking_1", "viking", { name: "Ingrid Sturmtochter", desc: "Sie lacht, wenn es donnert, und ihre Leute lachen mit.",
+  hp: 230, attack: 14, armor: { melee: 2, pierce: 3 }, speed: 1.25,
+  hero: { title: "Jarlin", heal: 28, cooldown: 65, speed: 1.12, steadfast: true,
+    pro: "Truppen +12 % Tempo und ohne Panik", con: "Dünn gerüstet gegen Klingen" } });
+held("hero_viking_2", "viking", { name: "Bjarke Bärenhaut", desc: "Kämpft im Fell eines Bären und heilt schneller, als man ihn verwundet.",
+  hp: 330, attack: 19, reload: 1.6, regen: 2.5, armor: { melee: 0, pierce: 1 }, bonus: { building: 8 }, speed: 1.25,
+  hero: { title: "Berserkerfürst", heal: 12, cooldown: 90, auraRange: 0,
+    pro: "Gewaltige Lebenskraft, heilt sich selbst", con: "Keine Rüstung, kaum Hilfe für andere" } });
+held("hero_viking_3", "viking", { name: "Runa Heilhand", desc: "Kennt jedes Kraut des Nordens. Um sie herum stehen Verwundete wieder auf.",
+  hp: 140, attack: 6, armor: { melee: 0, pierce: 2 }, speed: 1.25,
+  hero: { title: "Seherin", heal: 60, healRange: 8, cooldown: 45, auraRange: 0,
+    pro: "Stärkster Heilruf des Nordens", con: "Wehrlos" } });
+held("hero_viking_4", "viking", { name: "Ulfar Schnellaxt", desc: "Reitet dem Heer voraus und ist fort, ehe Verstärkung kommt.",
+  hp: 210, attack: 15, armor: { melee: 1, pierce: 3 }, bonus: { villager: 6, archer: 5, siege: 14 }, speed: 2.15, los: 11, tags: ["cavalry"], radius: 0.34,
+  hero: { title: "Wegelagerer", heal: 18, cooldown: 70, attack: 1.05,
+    pro: "Schnell, tödlich gegen Schützen und Belagerung", con: "Anfällig gegen Speere" } });
+
+// ---- Japaner ----
+held("hero_japan_1", "japan", { name: "Masako Kurogane", desc: "Ihr Kriegsfächer lenkt tausend Klingen wie eine.",
+  hp: 180, attack: 10, armor: { melee: 2, pierce: 3 }, speed: 1.25,
+  hero: { title: "Shōgunin", heal: 32, cooldown: 60, attack: 1.12, speed: 1.05,
+    pro: "Truppen +12 % Angriff und +5 % Tempo", con: "Kämpft selbst nur mäßig" } });
+held("hero_japan_2", "japan", { name: "Raizō Kage", desc: "Zwei Schwerter, drei Hiebe, ein Atemzug.",
+  hp: 200, attack: 13, reload: 0.75, armor: { melee: 1, pierce: 2 }, bonus: { elite: 3, hero: 3 }, speed: 1.4,
+  hero: { title: "Klingenmeister", heal: 15, cooldown: 80, auraRange: 0,
+    pro: "Rasend schnelle Hiebe", con: "Verträgt wenig, schwacher Heilruf" } });
+held("hero_japan_3", "japan", { name: "Chiyo Shirayuki", desc: "Ihre Ruhe ist ansteckend, ihre Medizin wirkt sofort.",
+  hp: 150, attack: 7, armor: { melee: 0, pierce: 2 }, speed: 1.2,
+  hero: { title: "Tempelhüterin", heal: 50, healRange: 8, cooldown: 45, armor: 1, steadfast: true,
+    pro: "Starker Heilruf, Truppen +1 Rüstung und ohne Panik", con: "Kaum Angriff" } });
+held("hero_japan_4", "japan", { name: "Genzō Takemori", desc: "Schießt aus vollem Galopp und wendet, bevor der Pfeil trifft.",
+  hp: 160, attack: 12, range: 5.5, reload: 1.4, armor: { melee: 0, pierce: 2 }, speed: 1.95, los: 11, tags: ["archer", "cavalry"], projectile: "arrow", type: "pierce", radius: 0.34,
+  hero: { title: "Reitender Schütze", heal: 18, cooldown: 70, auraRange: 0,
+    pro: "Schneller Fernkämpfer", con: "Speere und Reiter holen ihn ein" } });

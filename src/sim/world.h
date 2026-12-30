@@ -49,12 +49,14 @@ struct Ent {
   std::vector<QItem> queue; Order rally; int food = 0; Id farmer = 0; int gateOpen = 0; uint8_t served = 0;   // served: Bit 0 benötigtes Gebäude in der Nähe, Bit 1 Ertragsgebäude in der Nähe
   Id inside = 0; int guests = 0;   // Einheit: Gebäude, in dem sie Schutz sucht; Gebäude: Zahl der Schutzsuchenden
   int pace = 0;   // Marschtempo in Formation, 0 = eigenes
+  int burn = 0; int8_t burnBy = -1;              // brennt noch so viele Schritte
+  int panicUntil = 0, readyAt = 0; int16_t aura = 0;   // Panik bis; Heilruf wieder bereit ab; Held, der ausstrahlt (Definition + 1)
   int16_t stance = 0;   // Volksformation: Technologie + 1, 0 = keine
  
   int cx() const { return pos.x / ONE; } int cy() const { return pos.y / ONE; }
 };
 
-struct Proj { ProjKind kind = ProjKind::Arrow; V2 from, pos, to; Id target = 0, src = 0; int8_t owner = 0; int16_t def = 0; int attack = 0, pct = 100; int t = 0, total = 1; };
+struct Proj { ProjKind kind = ProjKind::Arrow; V2 from, pos, to; Id target = 0, src = 0; int8_t owner = 0; int16_t def = 0; int attack = 0, pct = 100; int t = 0, total = 1; bool fire = false; };
 
 struct Ghost { int16_t def; int8_t owner; int16_t tx, ty; uint8_t w, h; };   // im Nebel gemerktes, inzwischen zerstörtes Gebäude
 
@@ -77,11 +79,11 @@ struct Player {
   int have(int r) const { return res[r] / 1000; }
 };
 
-enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat, Arm, Disarm, Shelter, Release, Explore };   // Move/AttackMove: def = Formation (-1 frei, 0 Block, 1 Linie, 2 Kolonne, 3 Keil, 4 locker, 5 Volksformation), Arm/Disarm: Dorfbewohner <-> Miliz
+enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat, Arm, Disarm, Shelter, Release, Explore, Ability };   // Move/AttackMove: def = Formation (-1 frei, 0 Block, 1 Linie, 2 Kolonne, 3 Keil, 4 locker, 5 Volksformation), Arm/Disarm: Dorfbewohner <-> Miliz
      // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
-enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat };
+enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found };
 struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def = -1; int a = 0; std::string text; };
 
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
@@ -97,7 +99,7 @@ struct World {
   const Defs* defs = nullptr; Brain* brain = nullptr;
   Rng rng; int tick = 0; int W = 0, H = 0; int popLimit = 120; bool reveal = false; uint64_t seed = 0;
   bool over = false; int winner = -1;          // winner = Team
-  int climate = 0, weather = 0, weatherUntil = 0; bool weatherOn = true;
+  int climate = 0, weather = 0, weatherUntil = 0; bool weatherOn = true; V2 windDir{ONE, 0}; int wind = 100, boltAt = 0; struct Vein { uint8_t type; int at; }; std::vector<Vein> veins;   // Windrichtung (wohin), Stärke in Promille; veins: neue Vorkommen, die noch entdeckt werden wollen
   int mission = -1; std::vector<uint8_t> goalDone, fired; int price[NRES] = {1000, 1000, 1000, 1300};   // Marktpreise: Gold je 100 Stück, in Zehnteln
   std::vector<uint8_t> terrain, height;        // height: Hügel bremsen bergauf und geben Kampfvorteil
   std::vector<uint8_t> block;                  // 0 frei, 1 Gelände, 2 Vorkommen, 3 Gebäude, 4 Tor
@@ -163,6 +165,14 @@ struct World {
   int heightAt(V2 p) const { int x = p.x / ONE, y = p.y / ONE; return inMap(x, y) ? height[idx(x, y)] : 100; }
   static constexpr int HILL = 7;                  // ab diesem Höhenunterschied zählt die Lage
   int hillBonus(V2 from, V2 to) const { int d = heightAt(from) - heightAt(to); return d >= HILL ? 120 : d <= -HILL ? 85 : 100; }   // Schaden in Prozent
+  static constexpr int WIND_REACH = ONE * 7 / 4, GALE = 600;
+  bool fireOk() const { return sky().fire && wind < GALE; }     // Regen, Schnee, Gewitter und starker Wind löschen Brandpfeile
+  int windAlong(V2 from, V2 to) const { V2 d = withLen(to - from, ONE); return int((int64_t(d.x) * windDir.x + int64_t(d.y) * windDir.y) / ONE * wind / 1000); }   // −ONE … ONE: gegen oder mit dem Wind
+  int windReach(const Ent& e, V2 to) const { return def(e).proj == ProjKind::Arrow ? int(int64_t(windAlong(e.pos, to)) * WIND_REACH / ONE) : 0; }
+  const Hero* aura(const Ent& e) const { return e.aura > 0 ? &defs->defs[size_t(e.aura - 1)].hero : nullptr; }
+  bool hasHero(int p) const;                                  // lebt oder wird gerade ausgebildet
+  bool panics(const Ent& e) const { return tick < e.panicUntil; }
+  void bolt(V2 at, Id first); void tickHeroes(); void tickVeins();
   int rangeOf(const Ent& e) const { int r = stats(e).range; return r > 0 ? std::max(ONE, r + int(sky().range * ONE)) : 0; }
   int goalProgress(int g) const;                  // Zählerstand eines Missionsziels (Spieler 0)
 

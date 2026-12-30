@@ -35,6 +35,8 @@ struct Stats {
 
 struct Bonus { uint32_t tag; int dmg; };
 
+// Fähigkeit und Ausstrahlung eines Helden
+struct Hero { bool on = false; int heal = 0, healRange = 0, cooldown = 0; int auraRange = 0, attack = 100, speed = 100, armor = 0; bool steadfast = false; std::string title, pro, con; };   // heal in LP; attack/speed in Prozent; steadfast: Truppen im Umkreis geraten nicht in Panik   // chance je Klima
 struct Def {                        // Einheit oder Gebäude
   std::string id, name, desc, icon, model;            // model: abweichender Modellname (Mods)
   bool isBuilding = false;
@@ -49,7 +51,7 @@ struct Def {                        // Einheit oder Gebäude
   std::vector<Bonus> bonus;
   int radius = 240, pop = 1;
   int trainAt = -1, trainAlso = -1; std::string trainAtId, trainAlsoId;   // trainAlso: zweite Ausbildungsstätte (z. B. Festung)
-  bool preferBuildings = false;
+  bool preferBuildings = false; int fire = 0; Hero hero;   // fire: Zusatzschaden durch Brandpfeile, solange das Wetter sie zulässt
   // Gebäude
   int w = 1, h = 1; uint8_t drop = 0; int food = 0;
   bool walkable = false, gate = false, line = false, market = false, bridge = false; double heal = 0, healRange = 0; int shelter = 0; uint32_t guard = 0; uint8_t immune = 0;   // guard: statt Dorfbewohnern beziehen Einheiten mit diesem Merkmal Posten und schießen selbst; immune: Bit je Schadensart, die nichts ausrichtet; shelter: so viele Dorfbewohner finden im Gebäude Schutz
@@ -77,7 +79,7 @@ struct Faction {
   std::vector<std::string> leaders; std::vector<Effect> effects;
 };
 
-struct WeatherDef { std::string id, name, desc, look; int speed = 1000, farm = 1000; double range = 0; int los = 0; int minTime = 40 * TPS, maxTime = 90 * TPS; int chance[3] = {0, 0, 0}; };   // chance je Klima
+struct WeatherDef { std::string id, name, desc, look; int speed = 1000, farm = 1000; double range = 0; int los = 0; int minTime = 40 * TPS, maxTime = 90 * TPS; int chance[3] = {0, 0, 0}; bool fire = true; int windMin = 0, windMax = 250, bolts = 0; };   // fire: Brandpfeile möglich; wind: Stärke in Promille; bolts: mittlerer Abstand der Blitzeinschläge in Schritten, 0 = keine
 enum class Goal : uint8_t { Conquer, Build, Have, Age, Tech, Gather, Kill, Raze, Survive };
 struct Objective { Goal type = Goal::Conquer; std::string text, what; int ref = -1, count = 1; };
 struct Trigger { int at = 0; std::string text; int owner = -1; std::vector<std::pair<std::string, int>> units; int res[NRES] = {0, 0, 0, 0}; bool attack = false; };

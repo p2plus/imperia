@@ -18,6 +18,7 @@ const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "
 const POWER = { militia: 0.6, spearman: 1, swordsman: 1.5, archer: 1.3, cavalry: 2, legionary: 2.1, berserker: 2.1, samurai: 2, ram: 0.4, catapult: 1.8 };   // grober Kampfwert je Mann
 const FORT = { tower: 2.5, towncenter: 3, castle: 7 };                                    // Gebäude, die zurückschießen
 const SPECIAL = { roman: "testudo", viking: "shieldwall", japan: "cranewing" };            // Volksformationen (Formation 5)
+const HEROES = ["_1", "_2", "_3", "_4"];                                                   // Helden je Volk: hero_<volk>_1 … 4
 const BARRIER = ["wall", "gate", "palisade", "palisadegate"];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const nearest = (list, p) => { let b = null, bd = 1e9; for (const e of list) { const d = dist(e, p); if (d < bd) { bd = d; b = e; } } return b; };
@@ -62,6 +63,9 @@ ai((me, cmd) => {
   // Forschung: die nächste wichtige Technologie auswählen und dafür ansparen, sonst frisst die Ausbildung alles auf
   const ECO = ["loom", "doubleaxe", "plow", "goldmining", "wheelbarrow", "bowsaw", "croprotation", "coinage"];
   let goal = null; if (L.techs && !upWish && !threat.length && now > (m.techAt || 0)) { goal = TECHS.find(t => !me.techs[t] && (ECO.includes(t) ? vill.length > 12 : mil.length > 7) && cmd.can(t)); if (goal) { const c = cmd.cost(goal); for (const r in c) keep[r] += c[r]; } }
+  // Held: ab dem zweiten Zeitalter wird für ihn gespart, sobald ein kleines Heer steht
+  const heroGone = L.every < 5 && me.age >= 2 && !me.units.some(u => u.hero) && !me.buildings.some(b => b.items.some(i => i.startsWith("hero_"))), heroWish = heroGone && mil.length >= 5 && !threat.length && now > (m.heroT || 0) + 60;
+  if (heroWish) { goal = null; keep = { food: 0, wood: 0, gold: 0, stone: 0 }; keep.food += 260; keep.gold += 180; }
   const spend = { ...res };
   const ok = (c, hard) => { for (const r in c) if (c[r] && spend[r] - (hard ? 0 : keep[r]) < c[r]) return false; return true; };
   const take = c => { for (const r in c) spend[r] -= c[r]; };
@@ -211,7 +215,7 @@ ai((me, cmd) => {
   // ---- Kundschafter und Lagebild ----
   const known = me.enemies.filter(e => e.building && !["wall", "gate", "palisade", "palisadegate", "bridge"].includes(e.type) && !me.rivals.some(r => r.id === e.owner && r.defeated));
   // Was wissen wir über die Stärke der anderen? Gesehenes bleibt im Gedächtnis und verblasst langsam.
-  m.intel = m.intel || {}; const force = l => l.reduce((a, u) => a + (POWER[u.type] || 1) * (0.4 + 0.6 * u.hp), 0);
+  m.intel = m.intel || {}; const force = l => l.reduce((a, u) => a + (POWER[u.type] || (u.type.startsWith("hero_") ? 3.5 : 1)) * (0.4 + 0.6 * u.hp), 0);
   { const v = {}; for (const e of foes) if (e.military) (v[e.owner] = v[e.owner] || []).push(e); for (const o in v) { const p = force(v[o]), q = m.intel[o] = m.intel[o] || { p: 0, t: 0 }; if (p >= q.p) { q.p = p; q.t = now; } } for (const o in m.intel) m.intel[o].p *= 0.9975; }
   const site = o => { const k = known.filter(e => e.owner === o); return k.find(e => e.type === "towncenter") || k[0]; };
   const guard = (o, t) => (m.intel[o] ? m.intel[o].p : 0) + known.reduce((a, e) => a + (e.owner === o && FORT[e.type] && dist(e, t) < 14 ? FORT[e.type] : 0), 0);
@@ -225,6 +229,15 @@ ai((me, cmd) => {
     const old = me.rivals.filter(r => !r.defeated && site(r.id)).sort((a, b) => ((m.spy || {})[a.id] || 0) - ((m.spy || {})[b.id] || 0))[0];     // reihum nachsehen, was die Nachbarn treiben
     if (old && now - ((m.spy || {})[old.id] || 0) > 70) { m.spy = m.spy || {}; m.spy[old.id] = now; const t = site(old.id), a = cmd.random() * 6.283, c = (v, M) => Math.max(3, Math.min(M - 4, v)); cmd.move(u.id, c(t.x + Math.cos(a) * 12, me.W), c(t.y + Math.sin(a) * 12, me.H)); } else cmd.explore(u.id);
   }
+
+  // ---- Held ----
+  const hero = me.units.find(u => u.hero);
+  if (hero) { m.heroT = now;
+    if (hero.ready) { const hurt = me.units.filter(u => u.hp < 0.65 && dist(u, hero) < hero.healRange); if (hurt.length >= 4 || hero.hp < 0.4) { if (cmd.ability(hero.id)) cmd.log("Heilruf", hurt.length); } }
+    if (L.micro && hero.hp < 0.3 && hero.job !== "move" && dist(hero, home) > 10) cmd.move(hero.id, home.x, home.y); }
+  else if (heroWish) {
+    if (m.pick === undefined || m.fell !== m.heroT) { m.pick = Math.floor(cmd.random() * 4); m.fell = m.heroT; }     // jede Partie, und nach jedem Tod, eine neue Wahl
+    const id = "hero_" + me.faction + HEROES[m.pick]; if (cmd.can(id) && ok(cmd.cost(id), true) && cmd.train(id)) { take(cmd.cost(id)); m.heroT = now; cmd.log("Held", id); } }
 
   // ---- Heer ----
   // Überfall: eine Reiterschar sucht entlegene Lager und Felder heim, während das Heer sammelt
@@ -266,6 +279,7 @@ ai((me, cmd) => {
       if (go && w && !full && w.q < need) go = false; if (go && full && w && siege < 2 && m.walled > now && w.q < 0.6 && now - m.lastAttack < 300) go = false;
       if (!go && w && !early && pop >= 8 && w.q > 2 && now > L.firstAttack * 0.8 && now > m.lastAttack + 45) { go = true; cmd.log("Gelegenheit", w.id); } }
     else if (L.micro) go = false;
+    if (go && L.micro && !full && (me.weather === "storm" || me.weather === "gale" && done("archery").length) && now - m.lastAttack < 420) go = false;   // bei Gewitter und Sturm wartet ein kluger Feldherr
     if (go) { m.state = "attack"; m.launched = pop; m.wave++; m.lastAttack = now; m.foe = w ? w.id : undefined; m.flank = null; m.odds = 0; m.split = L.micro && pop >= 16; cmd.log("Angriff", m.wave, "mit", pop);
       // Bereitstellung: das Heer sammelt sich erst außer Sicht des Ziels, dann geht es gemeinsam los
       const t = aim(); m.muster = null; if (t && dist(t, rally) > 34) { const l = dist(t, rally), k = (l - 25) / l; let p = null; for (let q = k; q > 0.3 && !p; q -= 0.07) { const x = rally.x + (t.x - rally.x) * q, y = rally.y + (t.y - rally.y) * q, g = cmd.terrain(x, y); if (g && g !== "water" && g !== "mountain" && !known.some(e => FORT[e.type] && dist(e, { x, y }) < 13)) p = { x, y }; } if (p) { m.muster = { x: p.x, y: p.y, t: now, end: now + 40 + l * 1.3 }; cmd.log("Sammeln", Math.round(p.x), Math.round(p.y)); } } }

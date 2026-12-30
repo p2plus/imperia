@@ -1,0 +1,15 @@
+wait 10
+ui Schnelles Spiel
+wait 10
+ui Mongolen
+wait 15
+shot build/tmp/s/m_menu.png
+wait 3
+ui Zurück
+wait 5
+ui Technologiebaum
+wait 10
+ui Mongolen
+wait 15
+shot build/tmp/s/m_tree.png
+wait 3

@@ -59,7 +59,7 @@ tech("cavalry2", { name: "Schwere Reiterei", desc: "Reiter werden zu schweren Re
   effects: [{ stat: "hp", sel: "cavalry", add: 30 }, { stat: "attack", sel: "cavalry", add: 3 }, { stat: "armorMelee", sel: "cavalry", add: 1 }] });
 tech("ram2", { name: "Belagerungsrammen", desc: "Rammen werden zu Belagerungsrammen: +80 Leben, 15 % schnellere Stöße.", at: "siegeworks", age: 3, upgrade: { ram: "Belagerungsramme" }, icon: "unit:ram", cost: { wood: 200, gold: 100 }, time: 40,
   effects: [{ stat: "hp", sel: "ram", add: 80 }, { stat: "reload", sel: "ram", mul: 0.85 }] });
-const ELITE = [["roman", "legionary", "Prätorianer", "Prätorianer: +25 Leben, +2 Angriff, +1/+1 Rüstung.", 1], ["viking", "berserker", "Wolfshaut-Berserker", "Wolfshaut-Berserker: +25 Leben, +3 Angriff.", 0], ["japan", "samurai", "Hatamoto", "Hatamoto: +25 Leben, +2 Angriff, +1/+1 Rüstung.", 1]];
+const ELITE = [["roman", "legionary", "Prätorianer", "Prätorianer: +25 Leben, +2 Angriff, +1/+1 Rüstung.", 1], ["viking", "berserker", "Wolfshaut-Berserker", "Wolfshaut-Berserker: +25 Leben, +3 Angriff.", 0], ["japan", "samurai", "Hatamoto", "Hatamoto: +25 Leben, +2 Angriff, +1/+1 Rüstung.", 1], ["mongol", "keshig", "Torghut", "Torghut: +25 Leben, +2 Angriff, +1/+1 Rüstung.", 1]];
 for (const [f, u, name, desc, armor] of ELITE) tech(u + "2", { name, desc, at: "castle", age: 3, faction: f, upgrade: { [u]: name }, icon: "unit:" + u, cost: { food: 320, gold: 240 }, time: 55,
   effects: [{ stat: "hp", sel: u, add: 25 }, { stat: "attack", sel: u, add: armor ? 2 : 3 }, { stat: "armorMelee", sel: u, add: armor }, { stat: "armorPierce", sel: u, add: armor }] });
 
@@ -74,6 +74,8 @@ kampfweise("shieldrow", "viking", "icon_shieldwall", { slot: 1, name: "Schildrei
 kampfweise("boarsnout", "viking", "icon_form3", { slot: 2, name: "Eberkopf", desc: "Svinfylking: im Laufschritt als Keil in die Reihen. Schneller und härter, aber offen für Pfeile.", who: ["infantry"], shape: "wedge", speed: 1.12, attack: 1.12, pierce: 1.1 });
 kampfweise("crescent", "japan", "icon_cranewing", { slot: 1, name: "Halbmond", desc: "Engetsu: die Flügel greifen um den Feind herum. Mehr Angriff, etwas verwundbarer.", who: ["infantry", "cavalry"], shape: "wings", attack: 1.1, melee: 1.05 });
 kampfweise("arrowhead", "japan", "icon_form3", { slot: 2, name: "Pfeilspitze", desc: "Hōshi: Reiter und Fußvolk stoßen als schneller Keil vor.", who: ["infantry", "cavalry"], shape: "wedge", speed: 1.1, attack: 1.06 });
+kampfweise("windring", "mongol", "icon_cranewing", { slot: 1, name: "Pfeilring", desc: "Die Reiter schwärmen in weitem Bogen um den Feind und schießen schneller, stehen dafür lockerer.", who: ["cavalry"], shape: "wings", reload: 0.9, melee: 1.08 });
+kampfweise("ridersweep", "mongol", "icon_form3", { slot: 2, name: "Reitersturm", desc: "Als Keil im gestreckten Galopp: schneller und härter, aber offen für Pfeile.", who: ["cavalry"], shape: "wedge", speed: 1.12, attack: 1.08, pierce: 1.08 });
 tech("testudo", { name: "Testudo", desc: "Schaltet die Schildkröte frei: ab fünf Mann Infanterie prallen drei Viertel des Pfeilschadens ab, dafür langsam. Infanterie dauerhaft +1 Rüstung gegen Fernkampf.", at: "barracks", age: 3, faction: "roman", icon: "icon_testudo", cost: { food: 300, gold: 220 }, time: 45,
   formation: { name: "Testudo", desc: "Schild an Schild, auch über den Köpfen.", who: ["infantry"], shape: "block", melee: 0.9, pierce: 0.25, speed: 0.65, reload: 1.2 },
   effects: [{ stat: "armorPierce", sel: "infantry", add: 1 }] });
@@ -85,3 +87,5 @@ tech("plunder", { name: "Plünderei", desc: "Zerstörte feindliche Gebäude brin
   effects: [{ stat: "plunder", sel: "player", add: 30 }] });
 tech("bushido", { name: "Bushido", desc: "Infanterie und Reiter greifen 18 % schneller an.", at: "barracks", age: 3, faction: "japan", icon: "icon_bushido", cost: { food: 300, gold: 220 }, time: 45,
   effects: [{ stat: "reload", sel: "infantry", mul: 0.82 }, { stat: "reload", sel: "cavalry", mul: 0.82 }] });
+tech("hornbow", { name: "Hornbogen", desc: "Reflexbögen aus Horn und Sehne: Reiterschützen +1 Angriff und +0,75 Reichweite.", at: "archery", age: 3, faction: "mongol", icon: "icon_arrow2", cost: { food: 260, gold: 220 }, time: 45,
+  effects: [{ stat: "attack", sel: "horsearcher", add: 1 }, { stat: "range", sel: "horsearcher", add: 0.75 }] });

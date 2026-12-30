@@ -22,20 +22,24 @@ const STYLE = {
   japan: { plans: { decoy: 3, pincer: 3, siege: 0.8, storm: 0.7 }, spearman: 1, samurai: 2.6, archer: 2.6, yabusame: 1.5, shinobi: 0.6, towers: 3, fort: 0.55, gap: 1.2, size: 1.15, siege: { ram: 3, catapult: 2 },
     build: ["barracks", "archery", "smithy", "stable", "siegeworks", "market", "barracks:2", "archery:2"],
     techs: ["loom", "plow", "doubleaxe", "goldmining", "arrows1", "blades1", "wheelbarrow", "armor1", "samurai2", "archer2", "croprotation", "conscription", "leather1"] },
+  // Die Steppe kommt zu Pferd: zermürben, weglocken, umfassen. Katapulte räumen am Ende die Mauern weg
+  mongol: { plans: { decoy: 4, pincer: 3, storm: 1, siege: 1 }, spearman: 0.6, horsearcher: 3.4, keshig: 1.8, cavalry: 0.8, towers: 1, fort: 0.25, gap: 0.8, size: 1.05, siege: { ram: 2, catapult: 4 },
+    build: ["barracks", "archery", "stable", "smithy", "siegeworks", "archery:2", "market", "stable:2"],
+    techs: ["loom", "doubleaxe", "plow", "goldmining", "blades1", "armor1", "wheelbarrow", "horseshoe", "keshig2", "hornbow", "cavalry2", "blades2", "armor2"] },
 };
-const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "conscription", "plunder", "fortification", "spearman2", "coinage", "bowsaw", "croprotation", "arrows1", "legionary2", "berserker2", "samurai2", "testudo", "shieldwall", "cranewing", "bushido", "swordsman2", "archer2", "cavalry2", "medicine", "blades2", "armor2", "arrows2", "leather1", "horseshoe", "masonry", "ballistics", "ram2", "stonemining"];
+const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "conscription", "plunder", "fortification", "spearman2", "coinage", "bowsaw", "croprotation", "arrows1", "legionary2", "berserker2", "samurai2", "keshig2", "hornbow", "testudo", "shieldwall", "cranewing", "bushido", "swordsman2", "archer2", "cavalry2", "medicine", "blades2", "armor2", "arrows2", "leather1", "horseshoe", "masonry", "ballistics", "ram2", "stonemining"];
 for (const f in STYLE) STYLE[f].techs = STYLE[f].techs.concat(TECHS.filter(t => !STYLE[f].techs.includes(t)));   // zuerst das Eigene, dann der Rest
-const POWER = { militia: 0.6, spearman: 1, swordsman: 1.5, archer: 1.3, cavalry: 2, legionary: 2.1, berserker: 2.1, samurai: 2, ram: 0.4, catapult: 1.8, axethrower: 1.35, yabusame: 2, shinobi: 1, scorpio: 1.9 };
-const AT = { spearman: "barracks", swordsman: "barracks", archer: "archery", axethrower: "archery", cavalry: "stable", yabusame: "stable", shinobi: "barracks" }, LINE = Object.keys(AT), SIEGE = ["ram", "catapult", "scorpio"];   // grober Kampfwert je Mann
+const POWER = { militia: 0.6, spearman: 1, swordsman: 1.5, archer: 1.3, cavalry: 2, legionary: 2.1, berserker: 2.1, samurai: 2, ram: 0.4, catapult: 1.8, axethrower: 1.35, yabusame: 2, shinobi: 1, scorpio: 1.9, horsearcher: 1.7, keshig: 2.4 };
+const AT = { spearman: "barracks", swordsman: "barracks", archer: "archery", axethrower: "archery", cavalry: "stable", yabusame: "stable", shinobi: "barracks", horsearcher: "archery", keshig: "stable" }, LINE = Object.keys(AT), SIEGE = ["ram", "catapult", "scorpio"];   // grober Kampfwert je Mann
 const FORT = { tower: 2.5, towncenter: 3, castle: 7 };                                    // Gebäude, die zurückschießen
 // Volksformationen ab der zweiten Zeit: 5 = Schlachtordnung (Schilddach, Schildreihe, Halbmond), 6 = Angriffsbewegung (Manipel, Eberkopf, Pfeilspitze)
-const MARCH = { roman: 6, viking: 1, japan: 6 }, CHARGE = { roman: 6, viking: 6, japan: 5 }, STAND = { roman: 5, viking: 5, japan: 5 };
+const MARCH = { roman: 6, viking: 1, japan: 6, mongol: 1 }, CHARGE = { roman: 6, viking: 6, japan: 5, mongol: 6 }, STAND = { roman: 5, viking: 5, japan: 5, mongol: 5 };
 const HEROES = ["_1", "_2", "_3", "_4"];                                                   // Helden je Volk: hero_<volk>_1 … 4
-const RIDER = { cavalry: 1, yabusame: 1, thunderwagon: 1 };
+const RIDER = { cavalry: 1, yabusame: 1, horsearcher: 1, keshig: 1, thunderwagon: 1 };
 const BARRIER = ["wall", "gate", "palisade", "palisadegate", "bridgefort"];
 const LOOKOUT = ["watchtower", "beacon"], CAMPS = ["lumbercamp", "mine", "quarry", "tower", "bridge", "farm", ...LOOKOUT], GUNS = ["catapult", "scorpio"];
 // Wann ein Volk sich befestigt: gleich, sobald ein Feind sein Lager entdeckt hat, erst nach einem Angriff oder gar nicht (Anteile)
-const GUARD = { roman: [0.75, 0.15, 0.1, 0], viking: [0.1, 0.2, 0.35, 0.35], japan: [0.25, 0.25, 0.35, 0.15] }, MOOD = ["immer", "wenn entdeckt", "nach einem Angriff", "nie"];
+const GUARD = { roman: [0.75, 0.15, 0.1, 0], viking: [0.1, 0.2, 0.35, 0.35], japan: [0.25, 0.25, 0.35, 0.15], mongol: [0, 0.1, 0.25, 0.65] }, MOOD = ["immer", "wenn entdeckt", "nach einem Angriff", "nie"];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const nearest = (list, p) => { let b = null, bd = 1e9; for (const e of list) { const d = dist(e, p); if (d < bd) { bd = d; b = e; } } return b; };
 const ids = l => l.map(u => u.id);
@@ -301,7 +305,7 @@ ai((me, cmd) => {
   const see = t => m.seen[t] || 0, inf = see("spearman") + see("swordsman") + see("legionary") + see("berserker") + see("samurai");
   const want = {}; for (const t of LINE.concat(me.unique)) if (S[t]) want[t] = S[t];
   const more = (t, v) => { if (want[t]) want[t] += v; };
-  more("spearman", (see("cavalry") + see("yabusame")) * 0.9); more("archer", inf * 0.16); more("axethrower", inf * 0.12); more("yabusame", (see("catapult") + see("scorpio")) * 0.5); more("cavalry", (see("archer") + see("axethrower")) * 0.35 + (see("catapult") + see("ram") + see("scorpio")) * 0.6); more("swordsman", see("spearman") * 0.2); more(me.unique, see("swordsman") * 0.15);
+  more("spearman", (see("cavalry") + see("yabusame") + see("horsearcher") + see("keshig")) * 0.9); more("archer", inf * 0.16); more("axethrower", inf * 0.12); more("yabusame", (see("catapult") + see("scorpio")) * 0.5); more("horsearcher", inf * 0.12 + (see("catapult") + see("scorpio")) * 0.4); more("keshig", (see("archer") + see("axethrower") + see("yabusame") + see("horsearcher")) * 0.3); more("cavalry", (see("archer") + see("axethrower")) * 0.35 + (see("catapult") + see("ram") + see("scorpio")) * 0.6); more("swordsman", see("spearman") * 0.2); more(me.unique, see("swordsman") * 0.15);
   if (me.age >= 2) want.spearman *= 0.7;
   const totalMil = mil.length, milCap = me.popLimit - target, pressing = threat.length > mil.length;
   const armyWish = me.age === 1 ? 4 : 999;
@@ -344,14 +348,14 @@ ai((me, cmd) => {
   // ---- Heer ----
   // Überfall: eine Reiterschar sucht entlegene Lager und Felder heim, während das Heer sammelt
   if (m.raid) { const g = mil.filter(u => m.raid.ids.includes(u.id)), near = g.length ? foes.filter(e => e.military && dist(e, g[0]) < 8).length : 0; if (g.length < 2 || now > m.raid.end || near > g.length || threat.length > 3) { if (g.length) cmd.move(ids(g), rally.x, rally.y); m.raid = null; m.raidAt = now + 90; } else if (m.n % 3 === 0) { const t = foes.filter(e => e.type === "villager" && dist(e, g[0]) < 9)[0], idle = g.filter(u => !u.fighting); if (t) cmd.attack(ids(g.filter(u => u.target !== t.id)), t.id); else if (idle.length) cmd.attackMove(ids(idle), m.raid.x, m.raid.y); } }
-  else if (L.micro && me.age >= 2 && now > me.peace && now > (m.raidAt || L.firstAttack - 60) && !threat.length && m.state === "build") { const fit = mil.filter(u => u.hp > 0.6 && !u.fighting && dist(u, rally) < 14), cav = fit.filter(u => u.type === "cavalry" || u.type === "yabusame" || u.type === "shinobi"), foot = fit.filter(u => ["berserker", "archer", "axethrower", "swordsman"].includes(u.type));
+  else if (L.micro && me.age >= 2 && now > me.peace && now > (m.raidAt || L.firstAttack - 60) && !threat.length && m.state === "build") { const fit = mil.filter(u => u.hp > 0.6 && !u.fighting && dist(u, rally) < 14), cav = fit.filter(u => RIDER[u.type] || u.type === "shinobi"), foot = fit.filter(u => ["berserker", "archer", "axethrower", "swordsman"].includes(u.type));
     const band = cav.length >= 3 ? cav.slice(0, 7) : mil.length >= 9 && foot.length >= 5 ? cav.concat(foot).slice(0, 6) : [];   // ohne Reiterei zieht eine kleine Schar zu Fuß los
     if (band.length) { const soft = known.filter(e => ["lumbercamp", "mine", "quarry", "mill", "farmstead", "farm"].includes(e.type) && !forts.some(f => f.type !== "towncenter" && dist(f, e) < 9)), t = nearest(soft.filter(e => !e.id || cmd.reach(home.x + 4, home.y + 4, e.id) || cmd.reach(rally.x, rally.y, e.id)), home); if (t) { m.raid = { ids: ids(band), x: t.x, y: t.y, end: now + (cav.length >= 3 ? 75 : 110) }; cmd.move(m.raid.ids, t.x, t.y); cmd.log("Überfall", t.type, Math.round(t.x), Math.round(t.y), band.length); } } }
   const away = (m.raid ? m.raid.ids : []).concat(hero && m.heroRest ? [hero.id] : [], m.rear ? m.rear.ids : []);
   // Nachhut: hält den Verfolger auf, bis die anderen fort sind, und löst sich dann selbst
   if (m.rear && now > m.rear.end) { cmd.move(m.rear.ids, rally.x, rally.y); m.rear = null; }
   const withdraw = (list, why) => { const pack = foes.filter(e => e.military && list.some(u => dist(u, e) < 12)), e = pack.length ? nearest(pack, list[0]) : null;
-    const line = e && L.micro && list.length >= 6 ? list.filter(u => !SIEGE.includes(u.type) && !["archer", "axethrower", "yabusame"].includes(u.type) && !u.hero && u.hp > 0.45).sort((a, b) => dist(a, e) - dist(b, e)).slice(0, Math.ceil(list.length * 0.3)) : [];
+    const line = e && L.micro && list.length >= 6 ? list.filter(u => !SIEGE.includes(u.type) && !["archer", "axethrower", "yabusame", "horsearcher"].includes(u.type) && !u.hero && u.hp > 0.45).sort((a, b) => dist(a, e) - dist(b, e)).slice(0, Math.ceil(list.length * 0.3)) : [];
     if (line.length > 2) { m.rear = { ids: ids(line), end: now + 7 }; cmd.attackMove(m.rear.ids, e.x, e.y, drill("stand", e)); } else line.length = 0;
     const go = list.filter(u => !line.includes(u)); if (go.length) cmd.move(ids(go), rally.x, rally.y); cmd.log("Rückzug", list.length, why, "Nachhut", line.length); };
   if (m.recall) m.recall.ids = m.recall.ids.filter(i => mil.some(u => u.id === i));
@@ -359,7 +363,7 @@ ai((me, cmd) => {
   // Ins Feld zieht das Heer, das gemeinsam aufgebrochen ist. Wer später ausgebildet wird, sammelt sich daheim und rückt als Trupp nach.
   const troops = mil.filter(u => !away.includes(u.id)), army = m.state === "attack" && m.host ? troops.filter(u => m.host.includes(u.id)) : troops, pop = army.length, rest = troops.filter(u => !army.includes(u));
   // Rom geht unter Beschuss ins Schilddach, sonst in Manipeln; der Norden stürmt im Eberkopf und steht in der Schildreihe; Japan stößt als Pfeilspitze vor und umfasst im Halbmond
-  const shot = p => foes.filter(e => (e.type === "archer" || e.type === "axethrower" || e.type === "yabusame") && dist(e, p) < 14).length + known.filter(e => FORT[e.type] && dist(e, p) < 9).length * 3;
+  const shot = p => foes.filter(e => (e.type === "archer" || e.type === "axethrower" || e.type === "yabusame" || e.type === "horsearcher") && dist(e, p) < 14).length + known.filter(e => FORT[e.type] && dist(e, p) < 9).length * 3;
   const drill = (what, p) => me.age < 2 || !me.faction || !MARCH[me.faction] ? 0 : what === "march" ? MARCH[me.faction] : what === "stand" ? STAND[me.faction] : me.faction !== "japan" && shot(p) > (me.faction === "roman" ? 2 : 5) ? 5 : CHARGE[me.faction];
   const goAll = (list, p) => { const f = list.filter(u => !u.fighting); if (f.length) cmd.attackMove(ids(f), p.x, p.y, drill("charge", p)); };
   // Das eigene Dorf geht vor: reichen die Verteidiger nicht, eilt so viel vom Angriffsheer heim wie nötig (die Nächsten zuerst)
@@ -459,7 +463,7 @@ ai((me, cmd) => {
       const s0 = sl.length ? nearest(sl, t) : null, l0 = lead.length ? nearest(lead, t) : null;
       if (s0 && l0 && dist(l0, t) > 13 && dist(l0, t) < dist(s0, t) - 11 && !near) { cmd.attackMove(ids(lead.filter(u => !u.fighting && dist(u, t) < dist(s0, t) - 8)), s0.x, s0.y); goAll(sl, t); }
       else { const idle = go.filter(u => u.job === "idle" || (m.n % 12 === 0 && !u.fighting)); const f = idle.filter(u => !u.fighting), foot = f.filter(u => u.type !== "ram" && u.type !== "catapult"), gear = f.filter(u => !foot.includes(u)), close = foot.length && dist(foot[0], t) < 22;
-        const ride = close ? foot.filter(u => RIDER[u.type]) : []; if (ride.length > 2) { cmd.attackMove(ids(ride), t.x, t.y, me.faction === "japan" ? 6 : me.age > 1 ? 3 : 0); foot.splice(0, foot.length, ...foot.filter(u => !ride.includes(u))); }   // Reiter preschen in eigenem Tempo vor
+        const ride = close ? foot.filter(u => RIDER[u.type]) : []; if (ride.length > 2) { cmd.attackMove(ids(ride), t.x, t.y, me.faction === "japan" || me.faction === "mongol" ? 6 : me.age > 1 ? 3 : 0); foot.splice(0, foot.length, ...foot.filter(u => !ride.includes(u))); }   // Reiter preschen in eigenem Tempo vor
         if (foot.length) cmd.attackMove(ids(foot), t.x, t.y, close ? drill("charge", t) : drill("march", t)); if (gear.length) cmd.attackMove(ids(gear), t.x, t.y); } }
       else if (known.length && !near && L.micro) { m.state = "build"; m.lastAttack = now - L.gap * 0.5; m.flank = null; if (front.length) cmd.move(ids(front), rally.x, rally.y); cmd.log("Rückzug", pop, "vor Mauern"); } }   // Mauern ohne Belagerungsgerät: umkehren und Rammen holen
   }

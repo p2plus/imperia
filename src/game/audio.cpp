@@ -26,7 +26,7 @@ constexpr float TAU = 6.28318530718f;
 constexpr int NSFX = static_cast<int>(Sfx::COUNT);
 constexpr int NVAR = 3;         // Varianten je Klang
 constexpr int NVOICE = 3;       // gleichzeitige Stimmen je Variante
-constexpr int NTRACK = 4;
+constexpr int NTRACK = 5;
 
 using Buf = std::vector<float>;
 
@@ -979,12 +979,36 @@ void composeJapan(Track& tr, const std::atomic<bool>* cancel) {
     s.finish(tr, 2.4f, .30f);
 }
 
+// Mongolen: a-pentatonisch (a c d e g), 96 BPM, 36 Takte (90 s). Trabende Laute, weite Melodie über tiefem Kehlton.
+void composeSteppe(Track& tr, const std::atomic<bool>* cancel) {
+    Score s(96, 36, 4, 57, cancel);
+    const Chord Am{45, 52, 57, 60}, G{43, 50, 55, 62}, C{48, 55, 60, 64}, Dm{50, 57, 62, 65};
+    const Chord prog[12] = {Am, Am, G, Am, C, C, G, Am, Dm, Am, G, Am};
+    for (int b = 0; b < 35; ++b) {
+        if (b >= 20 && b < 22) continue;   // die Pferde stehen, nur der Wind
+        s.arp(Inst::LowLyre, b, prog[b % 12], b % 2 ? "0.12.012" : "0.21.021", .5f, .8f, .34f);
+    }
+    s.line(Inst::SoftHorn, 4, "A3:3 C4:1 | D4:2 C4:1 A3:1 | G3:3 A3:1 | A3:4", .9f, .5f);
+    s.line(Inst::SoftHorn, 8, "E4:3 D4:1 | C4:2 D4:1 E4:1 | G4:2 E4:1 D4:1 | E4:4", .95f, .52f);
+    s.line(Inst::Flute, 12, "A4:3 G4:.5 E4:.5 | G4:1.5 E4:.5 D4:2 | C4:1 D4:1 E4:2 | A4:3 r:1", .9f, .5f);
+    s.line(Inst::Flute, 16, "C5:3 A4:1 | G4:1 A4:1 E4:2 | D4:1 E4:1 G4:1 E4:1 | A4:4", .9f, .5f);
+    s.line(Inst::Flute, 20, "E5:4 | D5:1 C5:.5 A4:2.5", .8f, .62f);
+    s.line(Inst::Horn, 22, "A3:1 E4:3 | D4:1 C4:1 A3:2 | G3:1 C4:1 D4:2 | E4:4", .95f, .48f);
+    s.line(Inst::Horn, 26, "G4:2 E4:1 D4:1 | E4:1.5 D4:.5 C4:2 | D4:1 C4:1 G3:2 | A3:4", .95f, .48f);
+    s.line(Inst::SoftHorn, 30, "A3:2 E4:2 | D4:2 C4:2 | G3:2 A3:2 | A3:6", .8f, .46f);
+    s.drone(33, .038f, .3f, 5);
+    s.drone(45, .018f, .55f, 7);
+    for (int b = 0; b < 36; ++b) s.beatLine(b, b % 4 == 3 ? "D.ddD.ddD.ddDddd" : "D.ddD.ddD.d.D.dd", 74, .9f);   // Hufschlag
+    s.finish(tr, 2.2f, .28f);
+}
+
 void composeTrack(int i, Track& t, const std::atomic<bool>* cancel) {
     switch (i) {
     case 0: composeMenu(t, cancel); break;
     case 1: composeRome(t, cancel); break;
     case 2: composeNorse(t, cancel); break;
-    default: composeJapan(t, cancel); break;
+    case 3: composeJapan(t, cancel); break;
+    default: composeSteppe(t, cancel); break;
     }
 }
 
@@ -1234,7 +1258,7 @@ bool renderToWav(const char* dir) {
         const auto& p = pcm[static_cast<size_t>(i)];
         ok = writeWav(base + "sfx_" + SFX_NAME[i / NVAR] + "_" + std::to_string(i % NVAR) + ".wav", p.data(), p.size(), SR, 1) && ok;
     }
-    static const char* const TN[NTRACK] = {"menu", "rom", "wikinger", "japan"};
+    static const char* const TN[NTRACK] = {"menu", "rom", "wikinger", "japan", "mongolen"};
     for (int i = 0; i < NTRACK; ++i) {
         Track t;
         composeTrack(i, t, nullptr);

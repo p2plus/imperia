@@ -292,7 +292,7 @@ bool World::advance(Ent& e) {                       // true = Weg zu Ende
   int sp = stats(e).speed; if (e.pace > 0 && !e.target) sp = std::min(sp, e.pace); if (haste >> e.owner & 1 && (def(e).tags & defs->tagBit("military")) && !(def(e).tags & defs->tagBit("siege"))) sp = sp * 120 / 100;   // das Leuchtfeuer ruft
   if (!e.orders.empty() && e.orders[0].type == Ord::Move && e.attackedAt > 0 && tick - e.attackedAt < 4 * TPS && !(def(e).tags & defs->tagBit("siege"))) sp = std::max(sp, stats(e).speed) * 115 / 100;   // wer unter Beschuss abzieht, rennt
   // Furten bremsen, die eigene Brücke hat festen Belag und bringt zügig hinüber
-  if (auto* F = form(e)) sp = sp * F->speed / 100; if (auto* A = aura(e)) sp = sp * A->speed / 100; sp = sp * sky().speed / 1000; { int here = idx(e.cx(), e.cy()); if (terrain[here] == FORD && !occ[here]) sp = sp * 6 / 10; else if (occ[here]) if (const Ent* b = get(occ[here]); b && b->done && def(*b).bridge && !hostile(e.owner, b->owner)) sp = sp * 5 / 4; } V2 d = e.path[e.pathIdx] - e.pos; { V2 ahead = e.pos + withLen(d, ONE); int up = heightAt(ahead) - heightAt(e.pos); if (up > 1) sp = sp * (1000 - std::min(280, up * 45)) / 1000; }   // bergauf langsamer
+  if (auto* F = form(e)) sp = sp * F->speed / 100; if (auto* A = aura(e)) sp = sp * A->speed / 100; sp = sp * sky().speed / 1000; if (int k = defs->factions[players[e.owner].faction].thicket; k && (def(e).tags & defs->tagBit("cavalry")) && thicket(e.cx(), e.cy())) sp = sp * (100 - k) / 100; { int here = idx(e.cx(), e.cy()); if (terrain[here] == FORD && !occ[here]) sp = sp * 6 / 10; else if (occ[here]) if (const Ent* b = get(occ[here]); b && b->done && def(*b).bridge && !hostile(e.owner, b->owner)) sp = sp * 5 / 4; } V2 d = e.path[e.pathIdx] - e.pos; { V2 ahead = e.pos + withLen(d, ONE); int up = heightAt(ahead) - heightAt(e.pos); if (up > 1) sp = sp * (1000 - std::min(280, up * 45)) / 1000; }   // bergauf langsamer
   int L = len(d); e.act = Act::Walk;
   if (L < ONE * 3 / 4 && L > sp && e.pathIdx + 1 < int(e.path.size()) && clearLine(*this, e.pos, e.path[e.pathIdx + 1], e.owner)) { e.pathIdx++; d = e.path[e.pathIdx] - e.pos; L = len(d); }   // Wegpunkt im Gedränge knapp verfehlt: weiter statt darum herum kreisen
   while (L <= sp && e.pathIdx + 1 < int(e.path.size())) { e.pathIdx++; d = e.path[e.pathIdx] - e.pos; L = len(d); }
@@ -493,6 +493,7 @@ void World::tickUnit(Ent& e) {
   Order& o = e.orders[0];
   switch (o.type) {
     case Ord::Move:
+      if (d.gallop && s.attack > 0 && e.cooldown <= 0 && phase % 4 == 0 && walking) if (Id t = acquire(e, s.range / ONE + 1, false); t && distTo(e, t) <= rangeOf(e)) { fire(e, t); e.cooldown = e.cooldown * 5 / 4; }   // Schuss aus dem Sattel
       if (e.squad && squadStep(e)) break;
       if (phase % 5 == 0 && len(o.pos - e.pos) < 3 * ONE) {   // Platz schon besetzt: danebenstehen genügt, statt endlos zu schieben
         bool taken = false; int R = d.radius + 90; nearby(e.pos, R + 450, [&](const Ent& q, int) { if (q.id != e.id && q.owner == e.owner && q.orders.empty() && len2(q.pos - e.pos) < int64_t(R + def(q).radius) * (R + def(q).radius) && len2(q.pos - o.pos) < len2(e.pos - o.pos)) taken = true; });

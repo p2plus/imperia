@@ -1,0 +1,13 @@
+wait 5
+skirmish 3 1 1 2 0 20
+wait 5
+give 3000 3000 3000 3000
+ai
+sim 9000
+weather clear
+center towncenter 0
+zoom 30
+yaw 0.35
+wait 120
+shot build/tmp/s/basis_mongolen.png
+wait 3

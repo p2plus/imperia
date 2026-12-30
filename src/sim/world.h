@@ -149,6 +149,7 @@ struct World {
   bool visibleEnt(int p, const Ent& e) const;     // Gebäude: irgendeine Kachel
   bool explored(int p, int x, int y) const { return inMap(x, y) && (reveal || players[p].explored[idx(x, y)]); }
   void guardGate(Ent& e);                         // Tor verriegeln, solange der Feind davorsteht
+  bool thicket(int x, int y) const { int k = 0; for (int v = y - 1; v <= y + 1; v++) for (int u = x - 1; u <= x + 1; u++) if (inMap(u, v)) if (int n = nodeAt[size_t(idx(u, v))]; n && nodes[size_t(n - 1)].type == NodeType::Tree) k++; return k >= 2; }   // zwischen Bäumen
   bool passable(int x, int y, int player) const { if (!inMap(x, y)) return false; int i = idx(x, y); uint8_t b = block[i]; if (!b) return true; if (b != 4 || player < 0) return false; const Ent* g = get(occ[i]); return g && players[g->owner].team == players[player].team; }
   int distTo(const Ent& u, Id target) const;      // Abstand Einheit -> Rand des Ziels, 1/1024 Kachel; INT32_MAX wenn weg
   V2 targetPos(Id target) const;

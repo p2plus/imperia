@@ -69,3 +69,12 @@ unit("scorpio", { name: "Skorpion", desc: "Römisches Pfeilgeschütz: ein Bolzen
 unit("shinobi", { name: "Shinobi", desc: "Unsichtbar, bis er zuschlägt. Tötet Dorfbewohner, Schützen und Belagerungsgerät. Kundschafter, Türme und Festungen entdecken ihn.", trainAt: "barracks", age: 2, faction: "japan",
   cost: { food: 45, gold: 50 }, time: 18, hp: 50, attack: 11, type: "melee", reload: 1.3, armor: { melee: 0, pierce: 1 }, bonus: { siege: 18, archer: 5, villager: 6 }, stealth: true,
   speed: 1.6, los: 8, radius: 0.22, tags: ["infantry", "military"] });
+
+// ---- Mongolen: gallop = schießt auch auf dem Marsch, ohne anzuhalten (dann ein Viertel langsamer) ----
+unit("horsearcher", { name: "Reiterschütze", desc: "Schießt in voller Bewegung, auch auf dem Rückzug. Zermürbt alles, was langsamer ist. Schwach gegen Speere, Türme und Schützen in Deckung.", trainAt: "archery", trainAlso: "stable", age: 2, faction: "mongol", gallop: true,
+  cost: { food: 65, wood: 20, gold: 40 }, time: 19, hp: 74, attack: 6, type: "pierce", range: 4.5, reload: 1.9, projectile: "arrow", armor: { melee: 0, pierce: 1 }, bonus: { siege: 6, villager: 2 },
+  speed: 2.0, los: 9, radius: 0.34, tags: ["cavalry", "military"] });
+
+unit("keshig", { name: "Keshig", desc: "Leibgarde des Khans in Lamellenpanzer. Bricht in geschwächte Reihen ein und hält länger stand als jeder andere Reiter.", trainAt: "stable", age: 2, faction: "mongol", trainAlso: "castle",
+  cost: { food: 85, gold: 60 }, time: 21, hp: 130, attack: 11, type: "melee", reload: 1.6, armor: { melee: 3, pierce: 4 }, bonus: { archer: 4, siege: 10, sword: 2 },
+  speed: 1.85, los: 8, radius: 0.35, tags: ["cavalry", "metal", "military", "elite"] });

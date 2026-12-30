@@ -51,6 +51,7 @@ void World::recomputeStats(int p) {
 }
 
 Ent& World::spawnUnit(int p, int def, V2 pos) {
+  pos = {std::clamp(pos.x, 0, W * ONE - 1), std::clamp(pos.y, 0, H * ONE - 1)};
   uint32_t slot; uint32_t gen = 1;
   if (!freeSlots.empty()) { slot = freeSlots.back(); freeSlots.pop_back(); gen = (ents[slot].id >> 16) + 1; if (gen > 0x7FFF) gen = 1; }
   else { slot = uint32_t(ents.size()); ents.emplace_back(); }

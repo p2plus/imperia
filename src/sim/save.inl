@@ -48,6 +48,7 @@ bool World::valid() const {
   for (auto& n : nodes) if (n.type >= NodeType::COUNT || !in(n.pos) || !wide(n.dest) || !inMap(n.tx, n.ty)) return false;
   for (auto s : freeSlots) if (s >= ents.size() || ents[s].alive) return false;
   for (size_t i = 0; i < ents.size(); i++) { auto& e = ents[i]; if (!e.alive) continue; if ((e.id & 0xFFFF) != i || isNode(e.id) || e.def < 0 || e.def >= D || !own(e.owner) || !in(e.pos) || !in(e.anchor) || defs->defs[e.def].isBuilding != e.building || e.carryType >= NRES || e.gatherKind >= NGATHER || e.act > Act::Hunt || e.pathIdx < 0 || !wide(e.pathGoal) || !wide(e.workPos) || !order(e.rally) || e.orders.size() > 64 || e.queue.size() > 16) return false;
+    if (e.building) { auto& b = defs->defs[e.def]; if (!((e.w == b.w && e.h == b.h) || (e.w == b.h && e.h == b.w)) || e.pos.x != e.tx * ONE + e.w * ONE / 2 || e.pos.y != e.ty * ONE + e.h * ONE / 2) return false; }   // Maße und Mitte müssen zur Definition passen
     if (e.building && (e.tx < 0 || e.ty < 0 || e.w < 1 || e.h < 1 || e.tx + e.w > W || e.ty + e.h > H)) return false; for (auto& o : e.orders) if (!order(o)) return false; for (auto& p : e.path) if (!in(p)) return false;
     for (auto& q : e.queue) if (q.def < 0 || q.def >= (q.tech ? T : D) || (!q.tech && defs->defs[q.def].isBuilding)) return false; }
   for (auto& p : projs) if (p.def < 0 || p.def >= D || !own(p.owner) || !in(p.from) || !in(p.pos) || !in(p.to) || p.total < 1 || p.t < 0 || p.kind > ProjKind::Boulder) return false;

@@ -32,8 +32,14 @@ key esc
 wait 3
 key esc
 wait 3
+expect menu = 0
+expect selected any = 0
 key esc
 wait 3
+expect menu = 1
+key esc
+wait 3
+expect menu = 0
 key a6
 wait 3
 expect paused = 1

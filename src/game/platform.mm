@@ -1,0 +1,18 @@
+#include "platform.h"
+#import <Cocoa/Cocoa.h>
+#define GLFW_INCLUDE_NONE
+extern "C" const char* glfwGetKeyName(int key, int scancode);
+namespace platform {
+static Gesture g; static id mon;
+void init() { if (mon) return; mon = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskMagnify | NSEventMaskRotate | NSEventMaskScrollWheel handler:^NSEvent*(NSEvent* e) {
+    if (e.type == NSEventTypeMagnify) g.zoom += float(e.magnification); else if (e.type == NSEventTypeRotate) g.rotate += float(e.rotation);
+    else if (e.hasPreciseScrollingDeltas) { g.panX += float(e.scrollingDeltaX); g.panY += float(e.scrollingDeltaY); } else g.wheel += float(e.scrollingDeltaY) > 0 ? 1.f : e.scrollingDeltaY < 0 ? -1.f : 0.f;
+    return e; }]; }
+Gesture take() { Gesture r = g; g = {}; return r; }
+std::string resources() { return [[[NSBundle mainBundle] resourcePath] UTF8String]; }
+std::string userDir() { if (const char* h = getenv("IMPERIA_HOME")) return h; NSString* p = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES) firstObject]; return std::string([p UTF8String]) + "/Imperia"; }
+std::string keyName(int k) {
+  switch (k) { case 32: return "Leer"; case 256: return "Esc"; case 257: return "Eingabe"; case 258: return "Tab"; case 259: return "Rück"; case 261: return "Entf"; case 262: return "→"; case 263: return "←"; case 264: return "↓"; case 265: return "↑"; case 340: case 344: return "Umschalt"; case 341: case 345: return "Ctrl"; case 342: case 346: return "Option"; case 343: case 347: return "Befehl"; default: break; }
+  if (k >= 290 && k <= 301) return "F" + std::to_string(k - 289); const char* n = glfwGetKeyName(k, 0); if (!n) return "?"; NSString* s = [[NSString stringWithUTF8String:n] uppercaseString]; return s ? [s UTF8String] : n; }
+float refresh() { return float([NSScreen mainScreen].maximumFramesPerSecond); }
+}

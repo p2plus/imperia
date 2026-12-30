@@ -1,170 +1,78 @@
-# IMPERIA
+# imperia
 
-Echtzeit-Strategie für macOS: Römer, Wikinger und Japaner, drei Zeitalter, Kampagne und freie Gefechte. Eigene Engine in C++20, Spielregeln und KI in JavaScript, alle Modelle aus Blender-Skripten.
+rts für macos. römer, wikinger, japaner. holz hacken, mauern bauen, nachbarn ärgern. so wie früher, nur auf apple silicon.
 
-## Bauen
+**work in progress.** läuft, macht spaß, ist nicht fertig.
 
-Voraussetzungen: macOS 13 oder neuer, Xcode-Befehlszeilenwerkzeuge (`xcode-select --install`), CMake ab 3.24. Der erste Bau lädt raylib 5.5 und quickjs-ng 0.10.1. Blender wird nur zum Neuerzeugen der Modelle gebraucht.
+![schlacht](docs/bilder/schlacht.jpg)
+
+## was drin ist
+
+- drei völker, drei zeitalter, technologiebaum, zwölf helden
+- kampagne (9 missionen), freies spiel mit bis zu 8 reichen, zuschauermodus
+- computergegner in fünf stufen. schummeln nicht, nur die höchste sammelt 25 % schneller
+- nebel des krieges, wetter mit auswirkung, brücken, furten, mauern, tore mit schützen drauf
+- regeln, einheiten und gegner stehen in javascript. datei ändern, spiel neu starten, fertig
+- alle modelle kommen aus blender-skripten. engine ist c++20, dazu raylib und quickjs-ng
+
+| | |
+|---|---|
+| ![rom](docs/bilder/rom.jpg) rom | ![wikinger](docs/bilder/wikinger.jpg) wikinger |
+| ![japan](docs/bilder/japan.jpg) japan | ![menü](docs/bilder/menue.jpg) menü |
+| ![tor](docs/bilder/tor.jpg) tor mit bogenschützen | ![gewitter](docs/bilder/gewitter.jpg) gewitter. metall ist keine gute idee |
+
+## bauen
+
+macos 13+, xcode-tools, cmake 3.24+. blender nur, wenn du modelle neu machen willst.
 
 ```
-./build.sh                # bauen, Komponententests, dist/Imperia.app
-./build.sh --e2e          # zusätzlich die echte App fernsteuern und prüfen
-./build.sh --modelle      # vorher alle Modelle mit Blender neu erzeugen
+xcode-select --install
+./build.sh
 open dist/Imperia.app
 ```
 
-## Ziel
+steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 
-Vernichte alle Gebäude und Dorfbewohner deiner Gegner. Wer 90 Sekunden lang kein Gebäude besitzt, ist besiegt. In der Kampagne (drei Feldzüge mit je drei Missionen) gelten eigene Ziele.
+## was passt
 
-## Steuerung
+- partien laufen durch, von der ersten hütte bis zum letzten turm
+- simulation ist deterministisch, gleicher seed gleiches spiel. 62 tests grün
+- spielstände, kampagne, mods, tastenbelegung
+- helden, wetter, belagerung mit rammen und katapulten
+- formationen, wenn du selbst spielst
 
-Alle Tasten lassen sich unter *Einstellungen → Tastenbelegung* ändern. Das Spiel zeigt die Beschriftung deiner Tastatur an. Unten stehen die Tasten nach ihrer Lage auf einer US-Tastatur.
+![formation](docs/bilder/formation.jpg)
 
-| Eingabe | Wirkung |
-|---|---|
-| Linksklick, Rahmen ziehen | Auswählen |
-| Doppelklick | Alle sichtbaren desselben Typs |
-| Rechtsklick oder Ctrl+Klick | Kontextbefehl: gehen, sammeln, angreifen, bauen, reparieren, abliefern, Sammelpunkt |
-| Umschalt | Befehle aneinanderreihen, Auswahl erweitern, fünf Einheiten auf einmal |
-| Ctrl oder Befehl + 1–9, 0 | Gruppe festlegen. Ziffer ruft sie auf, zweimal springt hin |
-| WASD, Pfeile, zwei Finger, Bildschirmrand | Kamera bewegen |
-| Q / E, Drehgeste | Kamera drehen |
-| Auf- und Zuziehen, Mausrad | Zoomen |
-| R T Y U I / F G H J K / V B N M , | Befehlsfeld unten rechts |
-| P, [ und ] | Pause, langsamer, schneller |
-| . und / | Nächster untätiger Dorfbewohner, nächste untätige Truppe |
-| C, Z, Leertaste | Dorfzentrum, ganzes Heer, letztes Ereignis |
-| X | Gebäude beim Platzieren drehen |
-| O, L | Technologiebaum, Missionsziele |
-| F5 / F9 | Schnell speichern / laden |
-| Rücktaste | Auswahl abreißen oder entlassen |
-| Eingabetaste | Geheimcode eingeben |
-| Esc | Abbrechen, Auswahl aufheben, Menü |
+## was noch nicht passt
 
-## Computergegner
+- **balance.** zu zweit geht's, zu dritt gewinnt rom zu selten und japan fast nie
+- **lange partien.** manche sind nach einer stunde noch offen
+- **rückzug.** etwa die hälfte der fliehenden kommt nicht heim
+- **mauern der computergegner** sind nur in rund 60 % der stichproben dicht
+- **formationen der computergegner** sieht man kaum
+- **bildrate.** 320 einheiten auf einem haufen: 43 fps. ziel sind 60
+- **einheitenmodelle** sind noch schlicht, die gebäude sind weiter
+- nur deutsch, nur macos, kein mehrspieler
 
-Im *Schnellen Spiel* wählst du für jeden Gegner Volk und Stufe einzeln, in der Kampagne „Leichter", „Normal" oder „Schwerer".
+## was kommt
 
-| Stufe | Verhalten |
-|---|---|
-| Sehr leicht | Baut langsam, greift spät und mit wenigen Truppen an |
-| Leicht | Kleine Wirtschaft, keine Technologien, seltene Angriffe |
-| Mittel | Solide Wirtschaft, forscht, kontert deine Truppen, klärt auf, befestigt sich, sammelt sich vor dem Angriff und zieht sich zurück |
-| Schwer | Volle Wirtschaft, frühe und häufige Angriffe |
-| Legendär | Wie Schwer, noch angriffslustiger und mit 25 % schnellerem Sammeln |
+- [ ] viertes volk
+- [ ] völker weiter auseinanderziehen, rom als angriffsmacht statt häuslebauer
+- [ ] computergegner: belagerung, zange, lockvogel, schildwall, zweites lager
+- [ ] schönere einheiten
+- [ ] 60 fps in großen schlachten
+- [ ] sprachen: erst englisch, dann mal sehen. texte müssen dafür noch aus dem code raus
+- [ ] mehr karten, mehr missionen
+- [ ] irgendwann: linux, windows, mehrspieler
 
-Nur Legendär hat einen Vorteil. Alle Stufen sehen nur, was ihre Einheiten sehen, und benutzen dieselben Befehle wie du.
+## mitmachen
 
-**Zuschauen:** *Schnelles Spiel → KI-Partie ansehen* oder `Imperia.app/Contents/MacOS/Imperia --zuschauen --seed 4711`. Mit `--gegner 2` treten drei Reiche an, jedes Volk genau einmal; `--gegner 3` gibt vier Reiche, `--gegner 7` acht, dazu `--buendnis` für zwei Bündnisse. `--groesse 0…3` und `--karte 0…5` wählen die Karte.
+gerne! bugs, balance, übersetzungen, modelle, karten, neue völker. issue auf oder gleich pull request. wie's geht: [CONTRIBUTING.md](CONTRIBUTING.md)
 
-Die Regie zeigt Kämpfe, Überfälle und Märsche, ohne die Kamera zu drehen. Sobald du selbst lenkst (Maus, Minikarte, Pfeiltasten), gehört die Kamera dir. Die Eingabetaste oder der Knopf *Regie* schaltet sie wieder ein.
+kannst du kein c++? macht nichts, das meiste liegt in `data/` und ist javascript.
 
-## Geheimcodes
+## lizenz
 
-Eingabetaste drücken, Code tippen, Eingabetaste. `hilfe` zeigt die Liste im Spiel. Groß- und Kleinschreibung, Leerzeichen und Umlaute sind egal. Codes wirken nur für dich, nie für Gegner oder Verbündete. Der Endbildschirm vermerkt „mit Geheimcodes".
+nutzen, umbauen, weitergeben: ja. **kommerziell: nein.** genaues in [LICENSE.md](LICENSE.md) (polyform noncommercial 1.0.0). die schriften cinzel und alegreya sans haben ihre eigene lizenz (ofl), liegt in `assets/fonts/`.
 
-| Code | Wirkung |
-|---|---|
-| `speisekammer`, `holzweg`, `goldrausch`, `steinreich` | 1000 Nahrung, Holz, Gold, Stein |
-| `fuellhorn` | 10 000 von allem |
-| `zeitsprung` | Sofort ins nächste Zeitalter |
-| `universalgenie` | Alle Technologien deines Volkes |
-| `wunderheilung` | Heilt alle Einheiten und Gebäude |
-| `donnerwagen` | Ein Schnellfeuer-Katapult |
-| `veni vidi vici` | Sofortiger Sieg |
-| `blitzbau` (an/aus) | Bauen, Ausbilden und Forschen ohne Wartezeit |
-| `fleissig` (an/aus) | Dorfbewohner sammeln fünfmal so schnell |
-| `unsterblich` (an/aus) | Dein Volk nimmt keinen Schaden |
-| `hammerschlag` (an/aus) | Jeder deiner Treffer ist tödlich |
-| `volksfest` (an/aus) | Volle Bevölkerung ohne Häuser |
-| `adlerauge` (an/aus) | Deckt die ganze Karte auf |
-
-## Völker
-
-Jedes Volk spielt sich anders: eigene Truppen, eigene Preise, eigene Lücken.
-
-| | Römer | Wikinger | Japaner |
-|---|---|---|---|
-| Spielweise | Einbauen, dann geschlossen vorrücken | Viele, schnell, ständig auf Raubzug | Wenige Meister, jeder zählt |
-| Nur hier | *Legionär*, *Skorpion* (Pfeilgeschütz), Bogenschützen auf allen Mauern | *Berserker*, *Axtwerfer* (ohne Gold) | *Samurai*, *Yabusame* (reitender Schütze) |
-| Stärken | schwere Rüstung, starke und billige Mauern, Gebäude bessern sich selbst aus, Dorfbewohner bauen 30 % schneller | billige Infanterie, kurze Ausbildung, Gold für jeden besiegten Gegner, Holz 20 % schneller | stärkste Einzelkämpfer, größte Bogenreichweite, ertragreiche Felder |
-| Schwächen | langsames Fußvolk, schwache Reiter und Schützen | schwache Gebäude und Türme | teure Truppen, dünne Gebäude, teure Belagerung |
-| Fehlt | Verbesserungen für Schützen und Reiter | Bogenschützen, Steinmauern, Katapulte, schwere Reiter | Schwertkämpfer, Reiter der übrigen Völker, schwere Rammen, Ballistik |
-
-Fährst du im Menü mit der Maus über ein Volk, stehen Stärken und Schwächen auch dort.
-
-Jedes Volk erforscht im dritten Zeitalter in der Kaserne eine eigene Formation: *Testudo* (Römer, kaum Pfeilschaden), *Schildwall* (Wikinger, ein Drittel weniger Schaden) und *Kranichflügel*, Kakuyoku no jin (Japaner, die Flügel umfassen den Feind, 20 % mehr Angriff). Sie wirken ab fünf Mann. Linie, Kolonne und Keil gibt es ab dem zweiten Zeitalter.
-
-### Helden
-
-Ab dem zweiten Zeitalter bildet das Dorfzentrum einen Helden aus. Du wählst einen von vieren, nur einer dient zur selben Zeit. Fällt er, wählst du neu. Der *Heilruf* heilt Truppen im Umkreis und braucht danach eine Pause.
-
-| Volk | Helden |
-|---|---|
-| Römer | Aurelia Corvina (Truppen +15 % Angriff), Decimus Ferrox (Zweikampf), Lucius Vulso (zäh, keine Panik), Flavia Sagitta (Bogen) |
-| Wikinger | Ingrid Sturmtochter (Tempo, keine Panik), Bjarke Bärenhaut (Lebenskraft), Runa Heilhand (stärkster Heilruf), Ulfar Schnellaxt (Reiter) |
-| Japaner | Masako Kurogane (Truppen +12 % Angriff), Raizō Kage (schnelle Hiebe), Chiyo Shirayuki (Heilung, keine Panik), Genzō Takemori (reitender Schütze) |
-
-### Befestigung
-
-Steinmauern und Steintore brechen nur Rammen und Katapulte. Palisaden reißt jeder ein, nur Pfeile richten nichts aus. Auf jedem Tor finden drei Bogenschützen Platz: Tor anklicken und *Bogenschützen auf das Tor* wählen, oder Schützen mit Rechtsklick hinschicken. Oben schießen sie zwei Kacheln weiter und sind geschützt, bis das Tor fällt.
-
-**Rom** besetzt zusätzlich jede Mauer, auch hölzerne Palisaden: ein Bogenschütze je Stück. Wähle eine Gruppe Schützen und klicke mit rechts auf die Mauer, dann verteilen sie sich auf die Stücke ringsum.
-
-### Wetter
-
-| Wetter | Wirkung |
-|---|---|
-| Klar, Nebel | Türme schießen Brandpfeile. Im Nebel sinkt die Sicht |
-| Regen, Schnee | Keine Brandpfeile, Truppen langsamer |
-| Sturmwind | Keine Brandpfeile, Truppen langsamer, Pfeile tragen mit dem Wind weiter und gegen ihn kürzer |
-| Gewitter | Wie Sturm, dazu Blitze. Sie treffen meist Metall, hin und wieder jeden. Umstehende geraten in Panik |
-
-Der Pfeil neben dem Wetter zeigt, wohin der Wind weht.
-
-### Kundschafter und Vorkommen
-
-Jedes Volk beginnt mit einem Kundschafter. *Erkunden* lässt ihn selbstständig suchen. Gold und Stein gehen zur Neige, nach einer Weile taucht anderswo ein neues Vorkommen auf, das gefunden werden will.
-
-### Kampf
-
-Speere schlagen Reiter, Reiter schlagen Bogenschützen und Belagerung, Bogenschützen schlagen langsame Infanterie, Schwerter schlagen Speere. Rammen und Katapulte brechen Gebäude. Von oben nach unten richten Angriffe mehr Schaden an.
-
-Kampferprobte Truppen steigen auf: Nach 3 besiegten Gegnern werden sie Veteranen, nach 8 Elite. Jede Stufe bringt 10 % mehr Angriff und 8 % weniger Schaden, Elite heilt sich langsam selbst. Goldene Winkel über der Einheit zeigen den Rang.
-
-## Eigene Mods
-
-Lege `.js`-Dateien nach `~/Library/Application Support/Imperia/mods/` und starte das Spiel neu. Sie laden nach den Grunddaten in alphabetischer Reihenfolge. Das Hauptmenü nennt geladene Mods. Ein vollständiges Beispiel steht in `mods/beispiel_kurier.js`:
-
-```js
-unit("kurier", { name: "Kurier", model: "cavalry", trainAt: "towncenter", age: 1, cost: { food: 80 }, time: 16,
-  hp: 45, attack: 3, type: "melee", reload: 1.8, speed: 2.2, los: 11, radius: 0.36, tags: ["cavalry", "military"] });
-patch("house", { cost: { wood: 40 } });   // vorhandene Werte ändern
-```
-
-Verfügbar sind `unit`, `building`, `tech`, `faction`, `weather`, `patch` und `ai`. Die Dateien in `data/` zeigen alle Felder im Einsatz, `data/ai/ai.js` ist der komplette Computergegner. Entfernungen stehen in Kacheln, Zeiten in Sekunden. Spielstände passen nur zu den Daten, mit denen sie entstanden sind.
-
-## Modelle neu erzeugen
-
-`./build.sh --modelle` erzeugt alle Modelle und das Programmsymbol. Einzeln:
-
-```
-blender -b --factory-startup -P blender/generate.py -- --only 'roman_*' --preview build/vorschau
-```
-
-Teile, Drehpunkte und Maße beschreibt `blender/MODELLE.md`.
-
-## Prüfen
-
-```
-tests/lauf.sh                                        # Komponententests
-tests/e2e.sh                                         # Spielabläufe in der echten App
-tests/e2e.sh leistung                                # Bildrate
-build/release/imperia_headless --cross --seeds 40    # KI gegen KI, alle Paarungen
-build/release/imperia_headless --drei --seeds 12      # drei Reiche, jedes Volk einmal
-build/release/imperia_headless --4v4 --size 208       # acht Reiche in zwei Bündnissen
-build/release/imperia_headless --duell 2-3 --seeds 8 # Stufe gegen Stufe
-```
-
-Messergebnisse stehen in `docs/messungen/`, Begründungen in `docs/ENTSCHEIDUNGEN.md`.
+*english: a work-in-progress rts for macos. german only for now, translations welcome. no commercial use.*

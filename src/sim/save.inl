@@ -61,7 +61,7 @@ bool World::valid() const {
   for (auto& p : projs) if (p.def < 0 || p.def >= D || !own(p.owner) || !in(p.from) || !in(p.pos) || !in(p.to) || p.total < 1 || p.t < 0 || p.kind > ProjKind::Boulder) return false;
   if (squads.size() > 2000) return false; for (auto& s : squads) { if (!own(s.owner) || (s.type != Ord::Move && s.type != Ord::AttackMove) || !in(s.pos) || !in(s.goal) || std::abs(s.face.x) > 2 * ONE || std::abs(s.face.y) > 2 * ONE || s.at < 0 || s.speed < 0 || s.speed > 100000 || s.wait < 0 || s.rest < 0 || s.count < 0) return false; for (auto& p : s.path) if (!in(p)) return false; }
   for (auto& e : ents) if (e.alive && (e.squad < 0 || size_t(e.squad) > squads.size() || std::abs(e.slot.x) > 64 * ONE || std::abs(e.slot.y) > 64 * ONE)) return false;
-  for (auto& c : pending) if (c.type > CmdType::Ability || c.units.size() > MAX_ENTS) return false;
+  for (auto& c : pending) if (c.type > CmdType::Stance || c.units.size() > MAX_ENTS) return false;
   return true;
 }
 static const uint32_t MAGIC = 0x42504D49;   // "IMPB"

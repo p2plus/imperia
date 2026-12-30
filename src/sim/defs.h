@@ -1,0 +1,85 @@
+#pragma once
+// Spieldaten (kommen aus JavaScript) und Ganzzahl-Mathematik der Simulation.
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace sim {
+constexpr int ONE = 1024;          // 1 Kachel
+constexpr int TPS = 20;            // Simulationsschritte pro Sekunde
+constexpr int MAXP = 4;
+
+struct V2 { int x = 0, y = 0;
+  V2 operator+(V2 o) const { return {x + o.x, y + o.y}; }
+  V2 operator-(V2 o) const { return {x - o.x, y - o.y}; }
+  bool operator==(const V2&) const = default; };
+int64_t isqrt64(int64_t v);
+inline int64_t len2(V2 a) { return int64_t(a.x) * a.x + int64_t(a.y) * a.y; }
+inline int len(V2 a) { return int(isqrt64(len2(a))); }
+inline V2 withLen(V2 a, int l) { int n = len(a); return n ? V2{int(int64_t(a.x) * l / n), int(int64_t(a.y) * l / n)} : V2{0, 0}; }
+
+enum Res : uint8_t { FOOD, WOOD, GOLD, STONE, NRES };
+enum GatherKind : uint8_t { G_FOOD, G_FARM, G_HUNT, G_WOOD, G_GOLD, G_STONE, NGATHER };   // Beeren, Feld, Wild, ...
+enum DmgType : uint8_t { MELEE, PIERCE, SIEGE };
+enum class ProjKind : uint8_t { None, Arrow, Boulder };
+
+struct Cost { int r[NRES] = {0, 0, 0, 0}; int total() const { return r[0] + r[1] + r[2] + r[3]; } };
+
+// Werte, die durch Technologien und Völkerboni veränderlich sind (je Spieler eine eigene Tabelle)
+struct Stats {
+  int hp = 1, attack = 0, range = 0, reload = 32;     // range in 1/1024 Kachel, reload in Schritten
+  int armorM = 0, armorP = 0, speed = 0, los = 0;     // speed in 1/1024 Kachel je Schritt, los in Kacheln
+  int carry = 0, build = 1000, train = 1000, regen = 0; // carry in Tausendstel, build/train in Promille, regen in 1/100 LP je Sekunde
+  int gather[NGATHER] = {0, 0, 0, 0, 0, 0};           // Tausendstel je Schritt
+};
+
+struct Bonus { uint32_t tag; int dmg; };
+
+struct Def {                        // Einheit oder Gebäude
+  std::string id, name, desc, icon;
+  bool isBuilding = false;
+  int faction = -1;                 // -1 = alle
+  int age = 1, time = 0;            // time in Schritten
+  Cost cost;
+  uint32_t tags = 0;
+  // Grundwerte als Fließkomma für die Technologie-Rechnung (Kacheln, Sekunden)
+  double hp = 1, attack = 0, range = 0, reload = 1.6, armorM = 0, armorP = 0, speed = 0, los = 5, carry = 0, build = 1, train = 1, regen = 0;
+  double gather[NGATHER] = {0, 0, 0, 0, 0, 0};
+  DmgType dmg = MELEE; ProjKind proj = ProjKind::None; int splash = 0, minRange = 0;
+  std::vector<Bonus> bonus;
+  int radius = 240, pop = 1;
+  int trainAt = -1; std::string trainAtId;
+  bool preferBuildings = false;
+  // Gebäude
+  int w = 1, h = 1; uint8_t drop = 0; int food = 0;
+  bool walkable = false, gate = false, line = false;
+};
+
+enum class StatId : uint8_t { Hp, Attack, Range, Reload, ArmorM, ArmorP, Speed, Los, Carry, Build, Train, Regen, Gather0, Plunder = Gather0 + NGATHER };
+struct Effect { StatId stat; std::string sel; double mul = 1, add = 0; };
+
+struct Tech {
+  std::string id, name, desc, icon, atId;
+  int at = -1, age = 1, ageUp = 0, faction = -1, time = 0;
+  Cost cost; std::vector<std::string> requiresId; std::vector<int> require;
+  int needCount = 0; std::vector<std::string> needId; std::vector<int> needOf;
+  std::vector<Effect> effects;
+};
+
+struct Faction {
+  std::string id, name, adjective, motto, desc, uniqueId, uniqueTechId; int music = 0;
+  std::vector<std::string> leaders; std::vector<Effect> effects;
+};
+
+struct Defs {
+  std::vector<Def> defs; std::vector<Tech> techs; std::vector<Faction> factions; std::vector<std::string> tags;
+  int find(const std::string& id) const; int findTech(const std::string& id) const; int findFaction(const std::string& id) const;
+  uint32_t tag(const std::string& t);                 // legt an
+  uint32_t tagBit(const std::string& t) const;        // 0, wenn unbekannt
+  bool matches(const Def& d, const std::string& sel) const;
+  std::string link();                                 // Verweise auflösen, prüfen; Rückgabe = Fehlertext ("" = ok)
+  uint64_t signature() const;                         // für Spielstände: ändert sich, wenn Mods Reihenfolge oder Werte ändern
+  // häufig benutzte
+  int villager = -1, towncenter = -1, house = -1, farm = -1, wall = -1, gate = -1;
+};
+}

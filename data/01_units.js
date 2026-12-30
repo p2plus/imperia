@@ -1,0 +1,42 @@
+// IMPERIA – Einheiten. Zeiten in Sekunden, Strecken in Kacheln, Geschwindigkeit in Kacheln/s.
+// tags steuern Boni ("bonus") und Technologie-Wirkungen. Nur mit "faction" exklusiv für ein Volk.
+unit("villager", { name: "Dorfbewohner", desc: "Sammelt Rohstoffe, baut und repariert.", icon: "", trainAt: "towncenter", age: 1,
+  cost: { food: 50 }, time: 14, hp: 40, attack: 3, type: "melee", reload: 1.6, speed: 1.15, los: 6, radius: 0.22, tags: ["villager"],
+  gather: { food: 0.62, farm: 0.52, hunt: 0.72, wood: 0.60, gold: 0.55, stone: 0.52 }, carry: 12, buildRate: 1 });
+
+unit("spearman", { name: "Speerkämpfer", desc: "Günstig. Stark gegen Reiter, schwach gegen Schwerter.", trainAt: "barracks", age: 1,
+  cost: { food: 40, wood: 25 }, time: 13, hp: 55, attack: 5, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 1 }, bonus: { cavalry: 14 },
+  speed: 1.2, los: 7, radius: 0.24, tags: ["infantry", "spear", "military"] });
+
+unit("swordsman", { name: "Schwertkämpfer", desc: "Vielseitige schwere Infanterie. Stark gegen Speere und Gebäude.", trainAt: "barracks", age: 2,
+  cost: { food: 55, gold: 25 }, time: 15, hp: 75, attack: 9, type: "melee", reload: 1.6, armor: { melee: 1, pierce: 1 }, bonus: { spear: 4, building: 3 },
+  speed: 1.15, los: 7, radius: 0.24, tags: ["infantry", "sword", "military"] });
+
+unit("archer", { name: "Bogenschütze", desc: "Fernkampf. Stark gegen langsame Infanterie, verletzlich im Nahkampf.", trainAt: "archery", age: 2,
+  cost: { wood: 30, gold: 35 }, time: 16, hp: 38, attack: 6, type: "pierce", range: 5.5, reload: 1.8, projectile: "arrow", bonus: { spear: 2 },
+  speed: 1.2, los: 8, radius: 0.22, tags: ["archer", "military"] });
+
+unit("cavalry", { name: "Reiter", desc: "Schnell. Stark gegen Bogenschützen und Belagerung, schwach gegen Speere.", trainAt: "stable", age: 2,
+  cost: { food: 75, gold: 40 }, time: 20, hp: 115, attack: 10, type: "melee", reload: 1.7, armor: { melee: 1, pierce: 2 }, bonus: { archer: 4, siege: 12, villager: 3 },
+  speed: 1.95, los: 9, radius: 0.34, tags: ["cavalry", "military"] });
+
+unit("ram", { name: "Ramme", desc: "Zerstört Gebäude. Nahezu immun gegen Pfeile.", trainAt: "siegeworks", age: 2,
+  cost: { wood: 160, gold: 60 }, time: 28, hp: 190, attack: 4, type: "siege", reload: 2.6, armor: { melee: -2, pierce: 60 }, bonus: { building: 72 },
+  speed: 0.75, los: 6, radius: 0.42, pop: 2, prefer: "building", tags: ["siege", "military"] });
+
+unit("catapult", { name: "Katapult", desc: "Flächenschaden aus großer Entfernung. Hat eine Mindestreichweite.", trainAt: "siegeworks", age: 3,
+  cost: { wood: 180, gold: 130 }, time: 34, hp: 80, attack: 38, type: "siege", range: 8.5, minRange: 2.2, reload: 4.5, projectile: "boulder", splash: 1.1,
+  armor: { melee: 0, pierce: 6 }, bonus: { building: 45 }, speed: 0.72, los: 10, radius: 0.42, pop: 3, tags: ["siege", "military"] });
+
+// ---- Spezialeinheiten ----
+unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepanzert, langsam, hält jede Linie.", trainAt: "barracks", age: 2, faction: "roman",
+  cost: { food: 65, gold: 45 }, time: 18, hp: 100, attack: 10, type: "melee", reload: 1.7, armor: { melee: 4, pierce: 4 }, bonus: { spear: 3, building: 3 },
+  speed: 1.02, los: 7, radius: 0.26, tags: ["infantry", "sword", "military", "elite"] });
+
+unit("berserker", { name: "Berserker", desc: "Wikingische Elite: schnell, brutal und heilt sich selbst.", trainAt: "barracks", age: 2, faction: "viking",
+  cost: { food: 70, gold: 35 }, time: 16, hp: 88, attack: 13, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 1 }, bonus: { building: 5, spear: 3 }, regen: 1.0,
+  speed: 1.32, los: 7, radius: 0.25, tags: ["infantry", "sword", "military", "elite"] });
+
+unit("samurai", { name: "Samurai", desc: "Japanische Elite: rasend schnelle Schwerthiebe, stark gegen andere Eliten.", trainAt: "barracks", age: 2, faction: "japan",
+  cost: { food: 60, gold: 45 }, time: 17, hp: 80, attack: 9, type: "melee", reload: 0.95, armor: { melee: 1, pierce: 2 }, bonus: { elite: 3, building: 2 },
+  speed: 1.25, los: 7, radius: 0.24, tags: ["infantry", "sword", "military", "elite"] });

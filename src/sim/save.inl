@@ -1,0 +1,45 @@
+// Spielstand: feldweise Serialisierung; dieselbe Beschreibung dient Speichern, Laden und Zustands-Hash.
+#include <cstring>
+#include <type_traits>
+namespace sim {
+struct Archive {
+  enum Mode { Write, Read, Hash } mode; std::vector<uint8_t> out; const uint8_t* in = nullptr; size_t left = 0; bool bad = false; uint64_t h = 1469598103934665603ull;
+  void bytes(void* p, size_t n) {
+    if (mode == Write) { auto c = static_cast<uint8_t*>(p); out.insert(out.end(), c, c + n); }
+    else if (mode == Hash) { auto c = static_cast<uint8_t*>(p); for (size_t i = 0; i < n; i++) { h ^= c[i]; h *= 1099511628211ull; } }
+    else { if (bad || n > left) { bad = true; std::memset(p, 0, n); return; } std::memcpy(p, in, n); in += n; left -= n; }
+  }
+  template <class T> requires std::is_arithmetic_v<T> || std::is_enum_v<T> void one(T& v) { if constexpr (std::is_same_v<T, bool>) { uint8_t b = v; bytes(&b, 1); v = b != 0; } else bytes(&v, sizeof v); }
+  void one(std::string& s) { uint32_t n = uint32_t(s.size()); one(n); if (mode == Read) { if (n > left) { bad = true; return; } s.resize(n); } if (n) bytes(s.data(), n); }
+  template <class T> void one(std::vector<T>& v) { uint32_t n = uint32_t(v.size()); one(n); if (mode == Read) { if (n > left) { bad = true; return; } v.clear(); v.resize(n); }
+    if constexpr (std::is_same_v<T, uint8_t>) { if (n) bytes(v.data(), n); } else for (auto& x : v) one(x); }
+  template <class T, size_t N> void one(T (&a)[N]) { for (auto& x : a) one(x); }
+  void one(V2& v) { all(v.x, v.y); }
+  void one(Rng& r) { one(r.s); }
+  void one(Order& o) { all(o.type, o.target, o.pos, o.def); }
+  void one(QItem& q) { all(q.tech, q.def, q.progress, q.total); }
+  void one(Node& n) { all(n.type, n.variant, n.alive, n.walking, n.tx, n.ty, n.pos, n.dest, n.dir, n.amount, n.maxAmount, n.hp, n.timer, n.gatherers); }
+  void one(Proj& p) { all(p.kind, p.from, p.pos, p.to, p.target, p.src, p.owner, p.def, p.attack, p.t, p.total); }
+  void one(Ghost& g) { all(g.def, g.owner, g.tx, g.ty, g.w, g.h); }
+  void one(Command& c) { all(c.type, c.player, c.queue, c.rotated, c.units, c.target, c.pos, c.def); }
+  void one(Ent& e) { all(e.id, e.alive); if (!e.alive) return; all(e.building, e.def, e.owner, e.pos, e.dir, e.hp, e.cooldown, e.target, e.attacker, e.attackedAt, e.seenBy, e.orders, e.path, e.pathIdx, e.wantPath, e.pathPartial, e.hold, e.noPathUntil, e.pathTarget, e.pathGoal, e.pathRange, e.anchor, e.lastPos, e.stuck, e.swingAt,
+    e.carryType, e.carry, e.gatherKind, e.returning, e.workPos, e.workNode, e.act, e.tx, e.ty, e.w, e.h, e.done, e.started, e.progress, e.builders, e.buildersNow, e.queue, e.rally, e.food, e.farmer, e.gateOpen); }
+  void one(PlayerStats& s) { all(s.gathered, s.killed, s.lost, s.razed, s.trained, s.built, s.ageTick, s.maxPop); }
+  void one(Player& p) { all(p.active, p.ai, p.defeated, p.faction, p.team, p.difficulty, p.name, p.res, p.age, p.pop, p.popCap, p.gatherBonus, p.techs, p.techQueued, p.start, p.st, p.defeatedAt, p.explored, p.visible, p.ghosts, p.brain); }
+  template <class... T> void all(T&... v) { (one(v), ...); }
+};
+template <class A> void World::serialize(A& a) {
+  a.all(rng, tick, W, H, popLimit, reveal, seed, over, winner, terrain, height, block, occ, nodeAt, nodes, ents, freeSlots, projs, nPlayers, pending, pathQueue, statStuck, statPaths);
+  for (auto& p : players) a.one(p);
+}
+uint64_t World::hash() const { Archive a{Archive::Hash}; const_cast<World*>(this)->serialize(a); return a.h; }
+static const uint32_t MAGIC = 0x31504D49;   // "IMP1"
+std::vector<uint8_t> World::save() const { Archive a{Archive::Write}; uint32_t m = MAGIC; uint64_t sig = defs->signature(); a.all(m, sig); const_cast<World*>(this)->serialize(a); uint64_t h = hash(); a.one(h); return a.out; }
+std::string World::load(const Defs& d, const std::vector<uint8_t>& data) {
+  Archive a{Archive::Read}; a.in = data.data(); a.left = data.size(); uint32_t m = 0; uint64_t sig = 0, h = 0; a.all(m, sig);
+  if (m != MAGIC) return "Keine IMPERIA-Spielstanddatei"; if (sig != d.signature()) return "Der Spielstand gehört zu anderen Spieldaten (Mods geändert?)";
+  World t; t.defs = &d; t.brain = brain; t.serialize(a); a.one(h);
+  if (a.bad || a.left) return "Spielstand ist beschädigt"; if (h != t.hash()) return "Spielstand ist beschädigt (Prüfsumme)";
+  *this = t; for (int p = 0; p < nPlayers; p++) { players[p].stats.clear(); recomputeStats(p); } rebuildDerived(); events.clear(); return "";
+}
+}

@@ -1,0 +1,148 @@
+#pragma once
+// IMPERIA – Simulation. Deterministisch, ohne Grafik. Eingaben ausschließlich über World::issue(Command).
+#include "defs.h"
+#include <array>
+#include <functional>
+#include <memory>
+
+namespace sim {
+using Id = uint32_t;                 // 0 = nichts. Rohstoffvorkommen haben das oberste Bit gesetzt.
+constexpr Id NODE = 0x80000000u;
+inline bool isNode(Id i) { return i & NODE; }
+
+struct Rng { uint64_t s = 1;
+  uint32_t next() { s += 0x9E3779B97F4A7C15ull; uint64_t z = s; z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull; z = (z ^ (z >> 27)) * 0x94D049BB133111EBull; return uint32_t((z ^ (z >> 31)) >> 32); }
+  int range(int a, int b) { return a + int(next() % uint32_t(b - a + 1)); }        // einschließlich
+  double unit() { return next() / 4294967296.0; } };
+
+enum Terrain : uint8_t { GRASS, SAND, WATER, MOUNTAIN, DIRT };
+enum class NodeType : uint8_t { Tree, Gold, Stone, Berries, Deer, COUNT };
+
+struct Node {
+  NodeType type = NodeType::Tree; uint8_t variant = 0; bool alive = false; bool walking = false;   // Deer: walking = lebt noch
+  int16_t tx = 0, ty = 0; V2 pos, dest, dir{0, ONE}; int amount = 0, maxAmount = 0, hp = 0; int timer = 0; int gatherers = 0;
+};
+
+enum class Ord : uint8_t { None, Move, AttackMove, Attack, Gather, Build, Deposit };
+struct Order { Ord type = Ord::None; Id target = 0; V2 pos; int16_t def = -1; };
+
+enum class Act : uint8_t { Idle, Walk, Attack, Chop, Mine, Farm, Pick, Hammer, Hunt };              // nur Darstellung
+
+struct QItem { bool tech = false; int16_t def = 0; int progress = 0; int total = 1; };
+
+struct Ent {
+  Id id = 0; bool alive = false, building = false; int16_t def = -1; int8_t owner = -1;
+  V2 pos; V2 dir{0, ONE}; int hp = 0;            // hp in 1/100
+  int cooldown = 0; Id target = 0; Id attacker = 0; int attackedAt = -100000;
+  uint8_t seenBy = 0;
+  // --- Einheit ---
+  std::vector<Order> orders; std::vector<V2> path; int pathIdx = 0;
+  bool wantPath = false, pathPartial = false, hold = false; int noPathUntil = 0;
+  Id pathTarget = 0; V2 pathGoal; int pathRange = 0;
+  V2 anchor; V2 lastPos; int stuck = 0; int swingAt = -1000;
+  uint8_t carryType = 0; int carry = 0; uint8_t gatherKind = 0; bool returning = false; V2 workPos; uint8_t workNode = 0;
+  Act act = Act::Idle;
+  // --- Gebäude ---
+  int16_t tx = 0, ty = 0; uint8_t w = 1, h = 1; bool done = true, started = true; int progress = 0;    // progress in Promille-Schritten (time*1000)
+  int builders = 0, buildersNow = 0;
+  std::vector<QItem> queue; Order rally; int food = 0; Id farmer = 0; int gateOpen = 0;
+  int cx() const { return pos.x / ONE; } int cy() const { return pos.y / ONE; }
+};
+
+struct Proj { ProjKind kind = ProjKind::Arrow; V2 from, pos, to; Id target = 0, src = 0; int8_t owner = 0; int16_t def = 0; int attack = 0; int t = 0, total = 1; };
+
+struct Ghost { int16_t def; int8_t owner; int16_t tx, ty; uint8_t w, h; };   // im Nebel gemerktes, inzwischen zerstörtes Gebäude
+
+struct PlayerStats { int gathered[NRES] = {0, 0, 0, 0}; int killed = 0, lost = 0, razed = 0, trained = 0, built = 0; int ageTick[4] = {0, 0, 0, 0}; int maxPop = 0; };
+
+struct Player {
+  bool active = false, ai = false, defeated = false; int faction = 0, team = 0, difficulty = 1; std::string name;
+  int res[NRES] = {0, 0, 0, 0};       // in Tausendstel
+  int age = 1, pop = 0, popCap = 0, gatherBonus = 1000, plunder = 0; std::vector<uint8_t> techs, techQueued;
+  std::vector<Stats> stats; V2 start; PlayerStats st; int defeatedAt = 0;
+  std::vector<uint8_t> explored; std::vector<uint8_t> visible; std::vector<Ghost> ghosts;
+  std::string brain;                 // Gedächtnis der KI (JSON)
+  int have(int r) const { return res[r] / 1000; }
+};
+
+enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign };
+struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
+
+enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow };
+struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def = -1; int a = 0; std::string text; };
+
+struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 1; std::string name; };
+struct Config { uint64_t seed = 1; int size = 96; std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; };
+
+struct Brain { virtual ~Brain() = default; virtual void think(struct World& w, int player) = 0; };
+
+struct World {
+  const Defs* defs = nullptr; Brain* brain = nullptr;
+  Rng rng; int tick = 0; int W = 0, H = 0; int popLimit = 120; bool reveal = false; uint64_t seed = 0;
+  bool over = false; int winner = -1;          // winner = Team
+  std::vector<uint8_t> terrain, height;        // height nur Darstellung
+  std::vector<uint8_t> block;                  // 0 frei, 1 Gelände, 2 Vorkommen, 3 Gebäude, 4 Tor
+  std::vector<Id> occ;                         // Gebäude auf der Kachel (auch begehbare und Baustellen)
+  std::vector<int> nodeAt;                     // Index+1
+  std::vector<Node> nodes; std::vector<Ent> ents; std::vector<uint32_t> freeSlots;
+  std::vector<Proj> projs; std::array<Player, MAXP> players; int nPlayers = 0;
+  std::vector<Command> pending; std::vector<uint32_t> pathQueue; uint32_t mapVersion = 1;
+  int statStuck = 0, statPaths = 0; int maxIdleMove = 0;   // Messwerte
+  // nicht Teil des Zustands:
+  std::vector<Event> events; std::vector<Command>* recorder = nullptr;
+
+  // --- Ablauf ---
+  std::string init(const Defs& d, const Config& c);
+  void issue(const Command& c) { pending.push_back(c); }
+  void step();
+  uint64_t hash() const;
+  std::vector<uint8_t> save() const; std::string load(const Defs& d, const std::vector<uint8_t>& data);
+
+  // --- Abfragen ---
+  int idx(int x, int y) const { return y * W + x; }
+  bool inMap(int x, int y) const { return x >= 0 && y >= 0 && x < W && y < H; }
+  Ent* get(Id id) { if (!id || isNode(id)) return nullptr; uint32_t s = id & 0xFFFF; return s < ents.size() && ents[s].alive && ents[s].id == id ? &ents[s] : nullptr; }
+  const Ent* get(Id id) const { return const_cast<World*>(this)->get(id); }
+  Node* node(Id id) { if (!isNode(id)) return nullptr; uint32_t s = id & ~NODE; return s < nodes.size() && nodes[s].alive ? &nodes[s] : nullptr; }
+  const Node* node(Id id) const { return const_cast<World*>(this)->node(id); }
+  const Def& def(const Ent& e) const { return defs->defs[e.def]; }
+  const Stats& stats(const Ent& e) const { return players[e.owner].stats[e.def]; }
+  int maxHp(const Ent& e) const { return stats(e).hp * 100; }
+  bool hostile(int a, int b) const { return a >= 0 && b >= 0 && players[a].team != players[b].team; }
+  bool visible(int p, int x, int y) const { return inMap(x, y) && (reveal || players[p].visible[idx(x, y)]); }
+  bool visibleEnt(int p, const Ent& e) const;     // Gebäude: irgendeine Kachel
+  bool explored(int p, int x, int y) const { return inMap(x, y) && (reveal || players[p].explored[idx(x, y)]); }
+  bool passable(int x, int y, int player) const { if (!inMap(x, y)) return false; int i = idx(x, y); uint8_t b = block[i]; if (!b) return true; if (b != 4 || player < 0) return false; const Ent* g = get(occ[i]); return g && players[g->owner].team == players[player].team; }
+  int distTo(const Ent& u, Id target) const;      // Abstand Einheit -> Rand des Ziels, 1/1024 Kachel; INT32_MAX wenn weg
+  V2 targetPos(Id target) const;
+  bool available(int p, int def) const;           // Volk + Zeitalter
+  bool techAvailable(int p, int tech, std::string* why = nullptr) const;
+  bool canAfford(int p, const Cost& c, int* missing = nullptr) const;
+  bool canPlace(int p, int def, int tx, int ty, bool rot, bool needExplored = true) const;
+  int countDone(int p, int def) const;
+  static constexpr int IN_REACH = 768;            // Arbeits-/Nahkampfreichweite zu Rechtecken (0.75 Kachel)
+  Id nearestNode(int p, int kind, V2 pos, int maxTiles, bool needReach) const;   // kind = GatherKind (außer Farm)
+  Id nearestDrop(int p, int res, V2 pos) const;
+  uint32_t component(int p, int x, int y);        // Zusammenhangsgebiet für Spieler p (0 = blockiert)
+
+  // --- intern, aber für Tests zugänglich ---
+  Ent& spawnUnit(int p, int def, V2 pos); Ent& spawnBuilding(int p, int def, int tx, int ty, bool rot, bool done);
+  void kill(Ent& e, int byPlayer); void damage(Ent& victim, int attack, const Def& src, int srcOwner, Id srcId, int percent = 100);
+  void applyCommand(const Command& c); void recomputeStats(int p); void finishTech(int p, int tech); void updateFog();
+  void removeNode(int i); bool generateMap(const Config& c, std::string& err);
+
+private:
+  void tickUnit(Ent& e); void tickBuilding(Ent& e); void tickProjectiles(); void tickDeer(); void separate(); void servePaths(); void checkVictory(); void buildGrid();
+  void setOrder(Ent& e, const Order& o, bool queue); void nextOrder(Ent& e); void clearPath(Ent& e);
+  bool goTo(Ent& e, Id target, V2 pos, int range);                    // true = in Reichweite
+  bool advance(Ent& e); void requestPath(Ent& e, Id target, V2 goal, int range);
+  void findPath(Ent& e); void doGather(Ent& e, Order& o); void doBuild(Ent& e, Order& o); bool doAttack(Ent& e, Id target);
+  Id acquire(const Ent& e, int rangeTiles, bool buildings) const; void fire(Ent& e, Id target); void completeBuilding(Ent& b); void setTiles(const Ent& b, bool on);
+  void ejectUnits(const Ent& b); V2 freeSpotNear(V2 p, int player, int maxR) const; void deposit(Ent& e); void pay(int p, const Cost& c, int permille = -1000);
+  void refuse(int p, const char* why, V2 pos = {}); bool afterGather(Ent& e, Order& o); void rebuildDerived(); void startWork(Ent& b); 
+  std::vector<int> gridStart, gridItems; int gridW = 0; template <class F> void nearby(V2 p, int r, F&& f) const;
+  std::array<std::vector<uint32_t>, MAXP> comp; std::array<uint32_t, MAXP> compVer{};
+  friend struct Archive; template <class A> void serialize(A& a);
+};
+const char* resName(int r);
+}

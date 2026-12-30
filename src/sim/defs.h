@@ -96,8 +96,8 @@ struct Defs {
   uint32_t tagBit(const std::string& t) const;        // 0, wenn unbekannt
   bool matches(const Def& d, const std::string& sel) const;
   bool has(int fac, int def) const; bool hasTech(int fac, int tech) const;   // kennt das Volk Einheit, Gebäude, Technologie?
-  int room(int fac, int def) const { const Def& d = defs[def]; return d.line && factions[fac].wallPosts ? factions[fac].wallPosts : d.shelter; }   // Plätze im oder auf dem Gebäude
-  uint32_t guard(int fac, int def) const { const Def& d = defs[def]; return d.line && factions[fac].wallPosts ? tagBit("archer") : d.guard; }
+  int room(int fac, int def) const { const Def& d = defs[def]; return d.line && size_t(fac) < factions.size() && factions[fac].wallPosts ? factions[fac].wallPosts : d.shelter; }   // Plätze im oder auf dem Gebäude
+  uint32_t guard(int fac, int def) const { const Def& d = defs[def]; return d.line && size_t(fac) < factions.size() && factions[fac].wallPosts ? tagBit("archer") : d.guard; }
   Cost costFor(int fac, int def) const;               // Preis mit den Aufschlägen und Nachlässen des Volkes
   std::string link();                                 // Verweise auflösen, prüfen; Rückgabe = Fehlertext ("" = ok)
   uint64_t signature() const;                         // für Spielstände: ändert sich, wenn Mods Reihenfolge oder Werte ändern

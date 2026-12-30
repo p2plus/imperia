@@ -542,6 +542,15 @@ def villager(name):
     piv = ar.pivot
     x, y, z = hand
 
+    if name.endswith("_militia"):      # bewaffneter Dorfbewohner: Kampfbeil oder Speer, Holzschild, Lederwams
+        loft(b, [((0, 0, .385), .098, .074), ((0, 0, .47), .108, .08), ((0, 0, .555), .112, .076)], LEATHER, seg=8, cap0=False, cap1=False)
+        b.tube([(-.1, -.03, .56), (0, -.09, .47), (.09, -.07, .39)], .02, TEAM_PLAIN, seg=5)
+        dome(b, HC + V(0, .006, .036), .1, .104, .08, IRON if f != "japan" else LACQUER)
+        round_shield(al, V(-hand.x, hand.y, hand.z) + V(.042, -.056, .062), .14)
+        if f == "japan": spear(ar, x - .012, y - .012, top=.98, head=.12, head_w=.03)
+        else: axe(ar, hand, d=(-1, -.65), length=.24, head=.1, metal=STEEL)
+        return m.finish()
+
     t = m.part("tool_axe", pivot=piv)
     axe(t, hand, d=(-1, -.6), length=.2, head=.082, metal=STEEL)
 
@@ -1317,9 +1326,9 @@ def ram_unit(name):
 
 
 # ------------------------------------------------------------------ Aufträge
-ROLES = {"villager": villager, "spearman": spearman, "swordsman": swordsman, "archer": archer,
+ROLES = {"villager": villager, "militia": villager, "spearman": spearman, "swordsman": swordsman, "archer": archer,
          "cavalry": cavalry, "catapult": catapult, "ram": ram_unit}
 
 JOBS = {f"{f}_{role}": fn for f in FACTIONS for role, fn in ROLES.items()}
 JOBS.update({"roman_legionary": legionary, "viking_berserker": berserker, "japan_samurai": samurai})
-assert len(JOBS) == 24
+assert len(JOBS) == 27

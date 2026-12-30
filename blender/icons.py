@@ -425,6 +425,28 @@ def emblem_japan(name):
     m.finish(ground=False)
 
 
+def d_fortify(p):     # Mauer mit Zinnen und Palisadenpfahl
+    for x in (-.24, 0, .24): p.box((.16, .16, .16), (x, Y, .12), STONE_I)
+    p.box((.66, .16, .3), (0, Y, -.1), STONE_I); p.box((.18, .18, .2), (0, Y, -.16), IRON_I)
+
+
+def d_arm(p):         # Beil und Schild
+    disc(p, -.08, -.04, .24, WOOD_I, 0); disc(p, -.08, -.04, .07, STEEL_I, 2); _axe(p, -35, 3)
+
+
+def d_work(p):        # Hacke und Ähre
+    stroke(p, [(-.26, -.3), (.18, .26)], .035, WOOD_I, 1); poly2(p, [(.02, .3), (.3, .08), (.34, .16), (.1, .38)], STEEL_I, 2)
+    for k in range(4): disc(p, .24 - k * .045, -.3 + k * .09, .05, GOLD_L, 1)
+
+
+def _dots(l):
+    return lambda p: [disc(p, x, z, .062, GOLD_L, 1) for x, z in l]
+
+
+FORM = [[(x * .17, z * .17) for x in (-1, 0, 1) for z in (-1, 0, 1)], [(x * .155, z * .16) for x in (-2, -1, 0, 1, 2) for z in (-.5, .5)], [(x * .16, z * .15) for x in (-.5, .5) for z in (-2, -1, 0, 1, 2)],
+        [(0, .28), (-.13, .1), (.13, .1), (-.26, -.08), (0, -.08), (.26, -.08)], [(-.28, .24), (.05, .28), (.3, .1), (-.08, .02), (-.3, -.16), (.16, -.2)]]
+
+
 # ---- Liste ----
 def _plated(col, draw):
     return lambda name: mk(name, col, draw)
@@ -437,6 +459,8 @@ GRN = "#1f4d2a"
 BLU = "#1b2c4c"
 
 JOBS = {
+    "icon_fortify": _plated(NEU, d_fortify), "icon_arm": _plated(MIL, d_arm), "icon_work": _plated(ECO, d_work),
+    **{f"icon_form{i}": _plated(BLU, _dots(l)) for i, l in enumerate(FORM)},
     "icon_food": _plated(ECO, d_food),
     "icon_wood": _plated(GRN, d_wood),
     "icon_gold": _plated(ECO, d_gold),

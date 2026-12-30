@@ -27,7 +27,8 @@ public:
   bool init(const std::string& assets, std::string& err); void shutdown();
   void setWorld(const sim::World* w, uint32_t seed); void retile(int x0, int y0, int x1, int y1);   // Gelände neu bauen
   void updateFog(int player, float dt, bool all); float vis(float x, float z) const;
-  float ground(float x, float z) const; static constexpr float WATER = -1.12f;
+  float ground(float x, float z) const; float bed(float x, float z) const;   // ground: worauf man steht (auch Brücken), bed: Gelände selbst
+  static constexpr float WATER = -1.12f;
   int model(const std::string& name) const { auto i = byName.find(name); return i == byName.end() ? -1 : i->second; } const Model& get(int i) const { return models[i]; }
   void add(int model, int part, const M4& m, const Tint& t = {}); void addAll(int model, const M4& m, const Tint& t = {});
   void line(V3 a, V3 b, float w, uint32_t rgba); void ring(V3 c, float r, float w, uint32_t rgba, int seg = 32, float dash = 0); void quad(V3 a, V3 b, V3 c, V3 d, uint32_t rgba);   // Markierungen am Boden
@@ -46,7 +47,7 @@ private:
   bool program(Prog& p, const char* vs, const char* fs, std::string& err, bool main); std::string read(const std::string& f) const; void target(Target& t, int w, int h, int fmt, bool depth); void drop(Target& t);
   void buildChunk(int cx, int cy); void corners(int x0, int y0, int x1, int y1); void common(Prog& p, const Sky& s, float time); void batches(bool upload, int which = -1);   // which: -1 alles, 0 Umgebung, 1 Einheiten
   void terrain(bool water); void full(Prog& p, unsigned tex, Target* to, int w, int h);
-  std::string dir; const sim::World* world = nullptr; uint32_t seed = 0; int W = 0, H = 0; std::vector<float> corner, fog; std::vector<uint8_t> fogPix; std::vector<Chunk> chunks; int cw = 0, ch = 0;
+  std::string dir; const sim::World* world = nullptr; uint32_t seed = 0; int W = 0, H = 0; std::vector<float> corner, fog, deck; std::vector<uint8_t> fogPix; std::vector<Chunk> chunks; int cw = 0, ch = 0;
   std::vector<Model> models; std::unordered_map<std::string, int> byName; unsigned vao = 0, vbo = 0, ibo = 0, inst = 0, ovao = 0, ovbo = 0, pvao = 0, pvbo = 0, qvao = 0, qvbo = 0, fowTex = 0, white = 0;
   Prog pMain, pDepth, pLight, pBlur, pGrade, pFxaa, pOver, pPart; Target tShadow, tRefl, tScene, tLight, tLight2, tBloom, tBloom2, tLdr;
   std::vector<Batch> batch; std::unordered_map<int, int> batchOf; std::vector<OV> over; std::vector<size_t> instAt; Cam camera; M4 view, proj, vp, prevVP; int fw = 1, fh = 1; bool havePrev = false;

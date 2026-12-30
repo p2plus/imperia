@@ -1,8 +1,12 @@
 // IMPERIA – Einheiten. Zeiten in Sekunden, Strecken in Kacheln, Geschwindigkeit in Kacheln/s.
 // tags steuern Boni ("bonus") und Technologie-Wirkungen. Nur mit "faction" exklusiv für ein Volk.
 unit("villager", { name: "Dorfbewohner", desc: "Sammelt Rohstoffe, baut und repariert.", icon: "", trainAt: "towncenter", age: 1,
-  cost: { food: 50 }, time: 14, hp: 40, attack: 3, type: "melee", reload: 1.6, speed: 1.15, los: 6, radius: 0.22, tags: ["villager"],
+  cost: { food: 50 }, time: 14, hp: 40, attack: 3, type: "melee", reload: 1.6, speed: 1.15, los: 6, radius: 0.22, tags: ["villager"], arms: "militia",
   gather: { food: 0.62, farm: 0.52, hunt: 0.72, wood: 0.60, gold: 0.55, stone: 0.52 }, carry: 12, buildRate: 1 });
+
+// Bewaffnete Dorfbewohner: keine Ausbildung, sondern Befehl „Zu den Waffen“ (und zurück). arms verweist auf die andere Gestalt.
+unit("militia", { name: "Miliz", desc: "Dorfbewohner unter Waffen. Schwächer als echte Soldaten, aber sofort zur Stelle. Kehrt auf Befehl an die alte Arbeit zurück.", age: 1, requires: "conscription", arms: "villager",
+  cost: { wood: 10 }, time: 1, hp: 55, attack: 6, type: "melee", reload: 1.7, armor: { melee: 1, pierce: 1 }, speed: 1.2, los: 7, radius: 0.24, tags: ["infantry", "military"] });
 
 unit("spearman", { name: "Speerkämpfer", desc: "Günstig. Stark gegen Reiter, schwach gegen Schwerter.", trainAt: "barracks", age: 1,
   cost: { food: 40, wood: 25 }, time: 13, hp: 55, attack: 5, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 1 }, bonus: { cavalry: 14 },

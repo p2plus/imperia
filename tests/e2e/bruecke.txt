@@ -1,0 +1,10 @@
+wait 5
+watch 4712 3 2 5
+wait 5
+weather clear
+sim 16000
+wait 5
+zoom 40
+wait 60
+shot build/tmp/s/br1.png
+wait 3

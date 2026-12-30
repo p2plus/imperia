@@ -15,7 +15,7 @@ struct Rng { uint64_t s = 1;
   int range(int a, int b) { return a + int(next() % uint32_t(b - a + 1)); }        // einschließlich
   double unit() { return next() / 4294967296.0; } };
 
-enum Terrain : uint8_t { GRASS, SAND, WATER, MOUNTAIN, DIRT };
+enum Terrain : uint8_t { GRASS, SAND, WATER, MOUNTAIN, DIRT, FORD };   // FORD: flaches Wasser, begehbar, bremst
 enum class NodeType : uint8_t { Tree, Gold, Stone, Berries, Deer, COUNT };
 
 struct Node {
@@ -46,7 +46,9 @@ struct Ent {
   // --- Gebäude ---
   int16_t tx = 0, ty = 0; uint8_t w = 1, h = 1; bool done = true, started = true; int progress = 0;    // progress in Promille-Schritten (time*1000)
   int builders = 0, buildersNow = 0;
-  std::vector<QItem> queue; Order rally; int food = 0; Id farmer = 0; int gateOpen = 0;
+  std::vector<QItem> queue; Order rally; int food = 0; Id farmer = 0; int gateOpen = 0; uint8_t served = 0;   // served: Bit 0 benötigtes Gebäude in der Nähe, Bit 1 Ertragsgebäude in der Nähe
+  int pace = 0;   // Marschtempo in Formation, 0 = eigenes
+ 
   int cx() const { return pos.x / ONE; } int cy() const { return pos.y / ONE; }
 };
 
@@ -73,7 +75,8 @@ struct Player {
   int have(int r) const { return res[r] / 1000; }
 };
 
-enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat };   // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
+enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat, Arm, Disarm };   // Move/AttackMove: def = Formation (-1 frei, 0 Block, 1 Linie, 2 Kolonne, 3 Keil, 4 locker), Arm/Disarm: Dorfbewohner <-> Miliz
+     // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
 enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat };
@@ -82,8 +85,8 @@ struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def =
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
 struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 2; std::string name; int peace = 0; };
 struct Config { uint64_t seed = 1; int size = 96; int climate = 0; bool weather = true; int mission = -1;   // Klima: 0 gemäßigt, 1 nordisch, 2 südlich
-  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe
-constexpr int NMAPS = 5;
+  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland
+constexpr int NMAPS = 6;
 
 struct SimTest;   // Zugriff der Komponententests
 struct Brain { virtual ~Brain() = default; virtual void think(struct World& w, int player) = 0; };
@@ -133,6 +136,9 @@ struct World {
   bool techAvailable(int p, int tech, std::string* why = nullptr) const;
   bool canAfford(int p, const Cost& c, int* missing = nullptr) const;
   bool canPlace(int p, int def, int tx, int ty, bool rot, bool needExplored = true) const;
+  bool supported(int p, int need, int tx, int ty, int w, int h, int range, bool done) const;   // steht ein Gebäude dieser Art nah genug?
+  bool bridgeAnchored(int def, int tx, int ty, bool rot) const;   // Brückenteil schließt an Land oder an ein anderes Brückenteil an
+  std::string lockReason(int p, int def) const;   // warum (noch) nicht verfügbar
   bool keepsOpen(int def, int tx, int ty, bool rot) const;   // lässt der Bau alle Wege ringsum offen?
   int countDone(int p, int def) const;
   int tradeGold(int res, bool buy) const { return price[res] * (buy ? 120 : 75) / 1000; }   // Gold je 100 Stück
@@ -154,7 +160,7 @@ struct World {
   Ent& spawnUnit(int p, int def, V2 pos); Ent& spawnBuilding(int p, int def, int tx, int ty, bool rot, bool done);
   void kill(Ent& e, int byPlayer); void damage(Ent& victim, int attack, const Def& src, int srcOwner, Id srcId, int percent = 100);
   bool valid() const;                              // prüft einen geladenen Zustand vollständig
-  void applyCommand(const Command& c); void recomputeStats(int p); void finishTech(int p, int tech); void applyCheat(int p, int k); void dropQueued(int p, int t); void updateFog();
+  void applyCommand(const Command& c); void recomputeStats(int p); void finishTech(int p, int tech); void applyCheat(int p, int k); void dropQueued(int p, int t); void updateFog(); void serve(Ent& b);
   void removeNode(int i); bool generateMap(const Config& c, std::string& err);
 
 private:

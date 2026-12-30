@@ -1,0 +1,17 @@
+wait 5
+skirmish 1 2 1 0 5 21
+wait 5
+give 3000 3000 3000 3000
+age 3
+weather clear
+ai
+sim 13000
+center towncenter 0
+zoom 38
+wait 90
+shot build/tmp/s/neu1.png
+zoom 52
+near 14 0
+wait 90
+shot build/tmp/s/neu2.png
+wait 3

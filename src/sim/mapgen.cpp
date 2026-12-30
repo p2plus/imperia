@@ -13,7 +13,7 @@ struct Noise { uint64_t s;
 
 bool World::generateMap(const Config& c, std::string& err) {
   W = H = c.size; size_t N = size_t(W) * H; if (W < 48 || W > 220) { err = "Kartengröße ungültig"; return false; }
-  struct Style { double water, mountain, dirt, forest, relief; }; static const Style styles[NMAPS] = {{.345, .665, .66, .585, 1}, {.44, .72, .68, .60, 1}, {.29, .585, .62, .60, 1.45}, {.32, .69, .70, .50, 1}, {.27, .72, .55, .67, 1.1}};
+  struct Style { double water, mountain, dirt, forest, relief; }; static const Style styles[NMAPS] = {{.345, .665, .66, .585, 1}, {.44, .72, .68, .60, 1}, {.29, .585, .62, .60, 1.45}, {.32, .69, .70, .50, 1}, {.27, .72, .55, .67, 1.1}, {.25, .74, .68, .59, 1}};
   const Style& S = styles[std::clamp(c.map, 0, NMAPS - 1)];
   terrain.assign(N, GRASS); height.assign(N, 100); block.assign(N, 0); occ.assign(N, 0); nodeAt.assign(N, 0); nodes.clear();
   Noise el{rng.next() * 7919ull + 1}, fo{rng.next() * 104729ull + 3}, mo{rng.next() * 15485863ull + 5};
@@ -30,6 +30,10 @@ bool World::generateMap(const Config& c, std::string& err) {
   for (int it = 0; it < 2; it++) { auto t = terrain; for (int y = 1; y < H - 1; y++) for (int x = 1; x < W - 1; x++) for (Terrain k : {WATER, MOUNTAIN}) {
     int c4 = 0; for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx || dy) c4 += terrain[idx(x + dx, y + dy)] == k; int i = idx(x, y); if (terrain[i] == k && c4 < 3) t[i] = k == WATER ? SAND : GRASS; else if (terrain[i] != k && c4 > 5) t[i] = k; }
     terrain = t; }
+  // Flussland: je ein Flussarm zwischen zwei Startplätzen, von der Mitte zum Rand; überall gleich, mit Furt. Um die Mitte bleibt Land.
+  if (c.map == 5 && n > 1) { double ph = rng.unit() * 6.283, ford = R * .62; std::vector<std::pair<double, double>> arm(N, {99, 0}); auto dir = [&](int p) { return base + 6.28318530718 * (p + .5) / n; };
+    for (int p = 0; p < n; p++) { double a = dir(p), ca = std::cos(a), sa = std::sin(a); for (double t = 8; t < W; t += .4) { double off = 3.2 * std::sin(t * .16 + ph) * std::min(1.0, (t - 8) / 8), x = W / 2.0 + ca * t - sa * off, y = H / 2.0 + sa * t + ca * off; for (int v = int(y) - 5; v <= int(y) + 5; v++) for (int u = int(x) - 5; u <= int(x) + 5; u++) if (inMap(u, v)) { double d = std::hypot(u + .5 - x, v + .5 - y); auto& q = arm[size_t(idx(u, v))]; if (d < q.first) q = {d, t}; } } }
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { size_t i = size_t(idx(x, y)); auto [d, t] = arm[i]; if (dStart(x + .5, y + .5) < 13) continue; if (d < 2.1) terrain[i] = t > ford && t < ford + 6 ? FORD : WATER; else if (d < 3.4 && terrain[i] != WATER) terrain[i] = SAND; if (d < 4.5) height[i] = uint8_t(std::clamp(int(height[i]), 92, 100)); if (d < 7 && t > ford - 2 && t < ford + 8 && d >= 2.1 && (terrain[i] == WATER || terrain[i] == MOUNTAIN)) terrain[i] = DIRT; } }
   auto solid = [&](int i) { return terrain[i] == WATER || terrain[i] == MOUNTAIN; };
   // Verbindung aller Startplätze zur Mitte
   auto flood = [&](int sx, int sy) { std::vector<uint8_t> f(N, 0); std::vector<int> q{idx(sx, sy)}; f[q[0]] = 1; while (!q.empty()) { int k = q.back(); q.pop_back(); int x = k % W, y = k / W;
@@ -42,7 +46,7 @@ bool World::generateMap(const Config& c, std::string& err) {
   auto reach = flood(int(st[0].first), int(st[0].second));
   for (size_t i = 0; i < N; i++) if (solid(int(i))) block[i] = 1;
 
-  auto freeTile = [&](int x, int y) { return x > 1 && y > 1 && x < W - 2 && y < H - 2 && !block[idx(x, y)] && !nodeAt[idx(x, y)] && reach[idx(x, y)]; };
+  auto freeTile = [&](int x, int y) { return x > 1 && y > 1 && x < W - 2 && y < H - 2 && !block[idx(x, y)] && terrain[idx(x, y)] != FORD && !nodeAt[idx(x, y)] && reach[idx(x, y)]; };
   auto put = [&](NodeType t, int x, int y) { Node d; d.type = t; d.alive = true; d.tx = int16_t(x); d.ty = int16_t(y); d.pos = d.dest = {x * ONE + ONE / 2, y * ONE + ONE / 2};
     static const int amt[] = {100, 700, 450, 170, 160}; d.amount = d.maxAmount = amt[int(t)] * 1000; d.variant = uint8_t(rng.range(0, 255)); d.hp = 9; int i = idx(x, y);
     if (t == NodeType::Deer) { d.walking = true; double a = rng.unit() * 6.283; d.dir = {int(std::cos(a) * ONE), int(std::sin(a) * ONE)}; d.timer = rng.range(20, 200); } else { nodeAt[i] = int(nodes.size()) + 1; block[i] = 2; }

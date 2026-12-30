@@ -277,6 +277,64 @@ def mine(name):
     flag(m, -.8, .3, 0, 1.2, .32, .2); return m.finish()
 
 
+# ------------------------------------------------------------------ Bauernhof 3×3, Steinbruch 3×3
+def farmstead(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]
+    p.box((2.8, 2.8, .04), (0, 0, .02), SOILM.tint(1.35), bevel=.02)
+    hall(p, f, 1.35, .95, .6, (-.55, .75, .04), 'x', wins=(3, 1), rh=.8 if f == "viking" else .45)            # Wohnhaus
+    hall(p, f, .95, 1.5, .78, (.85, .45, .04), 'y', wins=(0, 1), rh=.95 if f == "viking" else .55, dw=.5, dh=.6)     # Scheune
+    p.ball(.3, (.85, -.72, .17), HAY, seg=10, rings=6, squash=(1.3, .8, .8)); p.ball(.2, (1.15, -.95, .13), HAY, seg=8, rings=5, squash=(1.2, 1, .8))
+    fence(p, -1.35, -1.35, .25, -1.35, .26); fence(p, -1.35, -1.35, -1.35, -.15, .26); fence(p, .25, -1.35, .25, -.75, .26); fence(p, -1.35, -.15, -.45, -.15, .26)
+    for x, y, c, a in ((-.95, -.8, LINEN, 20), (-.35, -.95, LINEN.tint(.75), 200), (-.6, -.5, Mat("Pig", "#d99a86", PLAIN), 100)):   # Vieh im Pferch
+        with p.at((x, y, .04), rot(z=a)):
+            p.ball(.13, (0, 0, .17), c, seg=9, rings=6, squash=(.8, 1.25, .8)); p.ball(.065, (0, -.17, .22), c.tint(.8), seg=7, rings=5)
+            for sx in (-1, 1):
+                for sy in (-1, 1): p.cyl(.018, .018, .12, (sx * .06, sy * .09, .06), WOOD_DARK, seg=5)
+    p.box((.42, .18, .1), (-.1, -.5, .09), WOOD); p.box((.36, .12, .04), (-.1, -.5, .14), WATER)                        # Tränke
+    sack(p, .5, -.4); sack(p, .36, -.32, 0, .08); barrel(p, .3, .2); crate(p, 1.2, -.45, 0, .18)
+    for i in range(5): p.ball(.05, (1.2 + (i % 3 - 1) * .05, -.45 + (i // 3 - .5) * .06, .24), CROP[f], seg=6, rings=4)
+    banner(p, -.55, .25, .5, .18, .36); flag(m, 1.35, 1.35, 0, 1.6, .38, .24); return m.finish()
+
+
+def quarry(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]; CUT = STONE.tint(1.12)
+    p.box((2.8, 2.8, .04), (0, 0, .02), STONE_D.tint(1.1), bevel=.02)
+    for i, (x, y, w, d, h) in enumerate(((-.2, 1.05, 2.3, .6, 1.15), (.95, .55, .75, .9, .85), (-1.0, .55, .7, .7, .75), (-.1, .62, 1.3, .4, .5))):   # abgestufte Bruchwand
+        p.box((w, d, h), (x, y, h / 2), ROCKM.tint(1 + .06 * i), cuts=1, bevel=.03)
+    for x, y, r in ((-1.15, 1.2, .3), (1.2, 1.15, .34), (.3, 1.2, .3)): p.rock(r, (x, y, .95), ROCKM, rough=.5)
+    for x, y, z, a in ((.35, -.2, 0, 5), (.68, -.15, 0, -4), (.5, -.18, .22, 8), (1.05, -.3, 0, 12), (-.55, .1, 0, -8)): p.box((.3, .22, .2), (x, y, z + .14), CUT, r=rot(z=a), bevel=.012)   # behauene Quader
+    # Kran mit Quader am Seil
+    p.tube([(-.9, -.35, 0), (-.62, -.2, 1.5)], .045, WOOD_DARK, seg=6); p.tube([(-.35, -.35, 0), (-.62, -.2, 1.5)], .045, WOOD_DARK, seg=6); p.tube([(-.62, .3, 0), (-.62, -.2, 1.5)], .04, WOOD_DARK, seg=6)
+    p.tube([(-.62, .1, 1.35), (-.62, -.85, 1.62)], .04, WOOD, seg=6); p.tube([(-.62, -.8, 1.6), (-.62, -.8, .72)], .01, LINEN, seg=4); p.box((.26, .2, .2), (-.62, -.8, .6), CUT, bevel=.012); p.cyl(.1, .1, .3, (-.62, -.2, .55), WOOD, seg=9, r=rot(y=90))
+    # Arbeitsplatz des Steinmetzen unter einem Schutzdach
+    for x in (.3, 1.2):
+        for y in (-1.2, -.65): p.cyl(.035, .035, .8, (x, y, .4), S["post"], seg=7)
+    p.roof(1.05, .7, .28 if f != "viking" else .45, (.75, -.92, .8), S["roof"], axis='x', curve=S["curve"], hip=S["hip"], rows=4, ridge=S["ridge"], over=.1)
+    p.box((.46, .3, .22), (.75, -.92, .15), WOOD); p.box((.26, .2, .18), (.75, -.92, .35), MARBLE, bevel=.015); p.tube([(.9, -1.02, .3), (1.0, -1.05, .42)], .012, WOOD_LIGHT, seg=5)
+    p.cyl(.2, .2, .06, (-.95, -1.1, .22), CUT, seg=14, r=rot(x=80)); p.cyl(.1, .1, .5, (-.25, -1.15, .14), MARBLE, seg=10, r=rot(y=90))      # Mühlstein, Säulentrommel
+    for x, y in ((.1, -.6), (-.1, -.45), (1.25, .02), (-1.2, -.2)): p.rock(.08, (x, y, .05), STONE, rough=.7, sub=1)
+    banner(p, .75, -1.24, .62, .2, .3); flag(m, -1.3, -1.3, 0, 1.4, .36, .22); return m.finish()
+
+
+# ------------------------------------------------------------------ Brückenteil 2×2: Fahrbahn auf z=0, läuft entlang X, Pfeiler reichen unter Wasser
+def bridge(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base")
+    if f == "roman":
+        p.box((2, 1.9, .16), (0, 0, -.08), STONE, cuts=1); p.box((2, 1.5, .02), (0, 0, .008), STONE_D)
+        for s in (-1, 1): p.box((2, .16, .22), (0, s * .87, .1), STONE); p.box((2, .22, .05), (0, s * .87, .23), MARBLE)
+        for s in (-1, 1): p.box((.5, 1.7, 1.2), (s * .75, 0, -.72), STONE_D, cuts=1)
+        p.cyl(.5, .5, 1.72, (0, 0, -.62), DARK, seg=16, r=rot(x=90))
+    else:
+        W = LOG if f == "viking" else WOOD; R = WOOD_DARK if f == "viking" else RED_LACQ
+        for i in range(8): p.box((.235, 1.8, .08), (-.875 + i * .25, 0, -.04), W.tint(.9 + .06 * (i % 3)))
+        for s in (-1, 1): p.box((2, .12, .14), (0, s * .72, -.14), WOOD_DARK)
+        for x in (-.75, .75):
+            for s in (-1, 1): p.cyl(.09, .09, 1.7, (x, s * .82, -.45), R, seg=8); p.ball(.09, (x, s * .82, .42), BRONZE if f == "japan" else WOOD_LIGHT, seg=8, rings=5, squash=(1, 1, 1.2))
+        for s in (-1, 1): p.box((2, .06, .06), (0, s * .82, .3), R); p.box((2, .04, .04), (0, s * .82, .16), R)
+    for s in (-1, 1): p.box((.3, .02, .14), (0, s * (.96 if f == "roman" else .86), .1 if f == "roman" else .22), TEAM)
+    return m.finish(ground=False)
+
+
 # ------------------------------------------------------------------ Feld 3×3 (begehbar)
 def farm(name):
     f = name.split("_")[0]; m = Model(name); p = m.part("base"); C = CROP[f]
@@ -461,6 +519,31 @@ def wall(name):
     return m.finish()
 
 
+def palisade(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); W = {"roman": WOOD_LIGHT, "viking": LOG, "japan": WOOD}[f]
+    p.box((1, 1, .1), (0, 0, .05), SOILM.tint(1.1), taper=.9)
+    for i in range(4):
+        for k in range(2):      # Kreuz aus Pfählen: schließt in beide Richtungen
+            a = -.375 + i * .25; h = m.rng.uniform(.82, .98); x, y = (a, m.rng.uniform(-.03, .03)) if k == 0 else (m.rng.uniform(-.03, .03), a)
+            p.cyl(.105, .1, h - .12, (x, y, (h - .12) / 2), W.tint(m.rng.uniform(.9, 1.1)), seg=7); p.cyl(.1, .01, .18, (x, y, h - .04), LOG_END, seg=7)
+    for z in (.3, .62): p.box((1, .1, .05), (0, .09, z), WOOD_DARK); p.box((.1, 1, .05), (.09, 0, z), WOOD_DARK)
+    return m.finish()
+
+
+def palisadegate(name):
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); W = {"roman": WOOD_LIGHT, "viking": LOG, "japan": WOOD}[f]
+    for s in (-1, 1):
+        for i in range(3): h = 1.0 + .06 * (i % 2); p.cyl(.11, .1, h, (s * (.95 + i * .22), 0, h / 2), W, seg=7); p.cyl(.1, .01, .18, (s * (.95 + i * .22), 0, h + .08), LOG_END, seg=7)
+        p.cyl(.11, .1, 1.7, (s * .8, 0, .85), WOOD_DARK, seg=8); p.box((.7, .1, .06), (s * 1.15, .1, .4), WOOD_DARK); p.tube([(s * .85, .1, 1.0), (s * 1.2, .42, 0)], .04, WOOD_DARK, seg=6)
+    p.box((1.9, .16, .14), (0, 0, 1.55), WOOD_DARK); banner(p, 0, -.1, 1.32, .36, .3)
+    if f == "japan": p.box((2.1, .3, .06), (0, 0, 1.66), ROOF_SLATE, taper=.8)
+    if f == "viking": shield(p, -.8, -.12, 1.25, .13); shield(p, .8, -.12, 1.25, .13)
+    d = m.part("door", pivot=(0, 0, 0))
+    for i in range(7): d.box((.2, .08, 1.05), (-.64 + i * .213, 0, .55), WOOD if i % 2 else W)
+    for z in (.3, .8): d.box((1.46, .12, .07), (0, 0, z), WOOD_DARK)
+    return m.finish()
+
+
 def gate(name):
     f = name.split("_")[0]; m = Model(name); p = m.part("base"); S = STYLE[f]; W = {"roman": STONE, "viking": LOG, "japan": STONE_J}[f]
     for s in (-1, 1):
@@ -587,4 +670,4 @@ def castle(name):
 
 
 JOBS = {f"{f}_{k}": fn for f in FACTIONS for k, fn in dict(towncenter=towncenter, house=house, mill=mill, lumbercamp=lumbercamp, mine=mine, farm=farm, barracks=barracks, archery=archery,
-        stable=stable, siegeworks=siegeworks, smithy=smithy, tower=tower, wall=wall, gate=gate, market=market, temple=temple, castle=castle).items()}
+        stable=stable, siegeworks=siegeworks, smithy=smithy, tower=tower, wall=wall, gate=gate, market=market, temple=temple, castle=castle, farmstead=farmstead, quarry=quarry, bridge=bridge, palisade=palisade, palisadegate=palisadegate).items()}

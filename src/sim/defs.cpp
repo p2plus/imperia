@@ -27,6 +27,10 @@ std::string Defs::link() {
   for (auto& d : defs) {
     if (!d.trainAtId.empty()) { d.trainAt = find(d.trainAtId); if (d.trainAt < 0) return "Einheit '" + d.id + "': trainAt '" + d.trainAtId + "' gibt es nicht"; }
     if (!d.trainAlsoId.empty()) { d.trainAlso = find(d.trainAlsoId); if (d.trainAlso < 0) return "Einheit '" + d.id + "': trainAlso '" + d.trainAlsoId + "' gibt es nicht"; }
+    auto ref = [&](const std::string& s, int& k) { k = s.empty() ? -1 : find(s); return s.empty() || k >= 0; };
+    if (!ref(d.needsId, d.needs) || !ref(d.boostId, d.boost) || !ref(d.armsId, d.arms)) return "'" + d.id + "': Verweis in needs, boost oder arms gibt es nicht";
+    if ((d.needs >= 0 && !defs[d.needs].isBuilding) || (d.boost >= 0 && !defs[d.boost].isBuilding) || (d.arms >= 0 && (d.isBuilding || defs[d.arms].isBuilding))) return "'" + d.id + "': needs und boost brauchen ein Gebäude, arms eine Einheit";
+    d.tech = d.techId.empty() ? -1 : findTech(d.techId); if (!d.techId.empty() && d.tech < 0) return "'" + d.id + "': requires '" + d.techId + "' gibt es nicht";
     if (!d.isBuilding && d.speed <= 0) return "Einheit '" + d.id + "': speed fehlt";
     if (d.isBuilding && (d.w < 1 || d.h < 1 || d.w > 8 || d.h > 8)) return "Gebäude '" + d.id + "': size ungültig";
     if (d.hp < 1) return "'" + d.id + "': hp ungültig";
@@ -57,7 +61,7 @@ uint64_t Defs::signature() const {
   auto b = [&](const void* p, size_t n) { auto c = static_cast<const unsigned char*>(p); for (size_t i = 0; i < n; i++) { h ^= c[i]; h *= 1099511628211ull; } };
   auto s = [&](const std::string& x) { b(x.data(), x.size() + 1); };
   auto f = [&](double x) { b(&x, sizeof x); };
-  for (auto& d : defs) { s(d.id); f(d.hp); f(d.attack); f(d.range); f(d.reload); f(d.armorM); f(d.armorP); f(d.speed); f(d.los); f(d.time); b(d.cost.r, sizeof d.cost.r); f(d.w * 16 + d.h); f(d.heal); f(d.healRange); f(d.market); s(d.trainAtId); s(d.trainAlsoId); for (double g : d.gather) f(g); }
+  for (auto& d : defs) { s(d.id); f(d.hp); f(d.attack); f(d.range); f(d.reload); f(d.armorM); f(d.armorP); f(d.speed); f(d.los); f(d.time); b(d.cost.r, sizeof d.cost.r); f(d.w * 16 + d.h); f(d.heal); f(d.healRange); f(d.market); s(d.trainAtId); s(d.trainAlsoId); s(d.needsId); s(d.boostId); s(d.techId); s(d.armsId); f(d.needsRange); f(d.boostRate); f(d.bridge); for (double g : d.gather) f(g); }
   for (auto& t : techs) { s(t.id); f(t.time); b(t.cost.r, sizeof t.cost.r); for (auto& e : t.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
   for (auto& x : factions) { s(x.id); for (auto& e : x.effects) { s(e.sel); f(int(e.stat)); f(e.mul); f(e.add); } }
   for (auto& w : weathers) { s(w.id); f(w.speed); f(w.farm); f(w.range); f(w.los); }

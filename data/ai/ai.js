@@ -77,6 +77,11 @@ ai((me, cmd) => {
   // Anmarschweg jedes Gegners bis ans Dorf, dazu die Erinnerung, wo er wirklich zugeschlagen hat. Die gefährlichste Richtung zuerst.
   m.scars = (m.scars || []).filter(s => now - s.t < 600);
   if (threat.length) { const e = nearest(threat, home), s = m.scars.find(k => dist(k, e) < 9); if (s) s.t = now; else if (m.scars.length < 6) m.scars.push({ x: Math.round(e.x), y: Math.round(e.y), t: now }); }
+  // Lernen aus Überfällen: wo der Feind ins Dorf kommt, bleibt im Gedächtnis. Jeder weitere Einbruch an derselben Stelle zählt schwerer
+  m.breach = m.breach || []; if (threat.length) { const e = nearest(threat, home); if (now - (m.raidAt || -99) > 25 && dist(e, home) < 40) { let b = m.breach.find(k => dist(k, e) < 11);
+      if (b) { b.n++; b.x = Math.round((b.x * 2 + e.x) / 3); b.y = Math.round((b.y * 2 + e.y) / 3); } else { b = { x: Math.round(e.x), y: Math.round(e.y), n: 1 }; m.breach.push(b); if (m.breach.length > 8) m.breach.splice(m.breach.indexOf(m.breach.slice(0, -1).sort((p, q) => p.n - q.n || p.t - q.t)[0]), 1); }
+      b.t = now; m.frontAt = 0; if (b.n > 1) cmd.log("Einbruchstelle gemerkt", b.x, b.y, "zum " + b.n + ". Mal"); } m.raidAt = now; }
+  const holes = L.micro ? m.breach.filter(b => b.n > 1 && now - b.t < 1500).sort((a, b) => b.n - a.n) : [];
   if (!m.fronts || now > m.frontAt || m.homeId !== (home.id || 0)) { m.frontAt = now + 45; m.homeId = home.id || 0; m.fronts = []; m.roads = [];
     const seats = me.rivals.filter(r => !r.defeated).map(r => me.enemies.find(e => e.owner === r.id && e.type === "towncenter")).filter(Boolean); if (!seats.length) seats.push({ x: me.W / 2, y: me.H / 2 });   // noch nichts entdeckt: zur Kartenmitte hin sichern
     for (const g of seats) {
@@ -84,12 +89,13 @@ ai((me, cmd) => {
       const at = d => w.find(p => dist(p, home) >= d) || w[w.length - 1], o = at(13), i = at(8), l = dist(o, home) || 1;
       if (m.fronts.some(f => dist(f, o) < 7)) { m.fronts.find(f => dist(f, o) < 7).w += 0.5; continue; }
       m.fronts.push({ x: o.x, y: o.y, ix: i.x, iy: i.y, dx: (o.x - home.x) / l, dy: (o.y - home.y) / l, w: 60 / (w.length + 20) + m.scars.filter(s => dist(s, o) < 12).length }); }
+    for (const b of holes) { const f = m.fronts.find(f => dist(f, b) < 9), l = dist(b, home) || 1; if (f) f.w += b.n * 0.5; else if (l > 6) m.fronts.push({ x: b.x, y: b.y, ix: home.x + (b.x - home.x) / l * Math.min(8, l), iy: home.y + (b.y - home.y) / l * Math.min(8, l), dx: (b.x - home.x) / l, dy: (b.y - home.y) / l, w: b.n * 0.5 }); }
     m.fronts.sort((a, b) => b.w - a.w); }
   const front0 = m.fronts[0] || null;
   const back = front0 ? { x: Math.max(6, Math.min(me.W - 7, home.x - front0.dx * 7)), y: Math.max(6, Math.min(me.H - 7, home.y - front0.dy * 7)) } : home;      // geschützte Seite: Felder, Häuser, Markt
 
   // ---- Reserven: für Aufstieg sparen ----
-  const target = Math.round([0, 19, 34, 46][me.age] * L.vill), ageTech = me.age === 1 ? "age2" : me.age === 2 ? "age3" : null, ageCost = ageTech ? cmd.cost(ageTech) : null;
+  const target = Math.round([0, 19, 34, 46][me.age] * L.vill) + 6 * Math.min(2, Math.max(0, tcs.length - 1)), ageTech = me.age === 1 ? "age2" : me.age === 2 ? "age3" : null, ageCost = ageTech ? cmd.cost(ageTech) : null;
   const upWish = ageTech && !me.techs[ageTech] && vill.length >= Math.round([0, 15, 27][me.age] * L.vill) && (me.age === 1 || mil.length >= 9 || now > 1000) && !(threat.length > 3 && threat.length > mil.length);
   let keep = { food: 0, wood: 0, gold: 0, stone: 0 };
   if (upWish) { if (cmd.can(ageTech)) { if (cmd.research(ageTech)) cmd.log("Aufstieg", ageTech); else keep = { ...ageCost }; } }
@@ -97,10 +103,12 @@ ai((me, cmd) => {
   const ECO = ["loom", "doubleaxe", "plow", "goldmining", "wheelbarrow", "bowsaw", "croprotation", "coinage"];
   let goal = null; if (L.techs && !upWish && !threat.length && now > (m.techAt || 0)) { goal = S.techs.find(t => !me.techs[t] && (ECO.includes(t) ? vill.length > 12 : mil.length > 7) && cmd.can(t)); if (goal) { const c = cmd.cost(goal); for (const r in c) keep[r] += c[r]; } }
   // Held: ab dem zweiten Zeitalter wird für ihn gespart, sobald ein kleines Heer steht
-  const heroGone = L.every < 5 && me.age >= 2 && !me.units.some(u => u.hero) && !me.buildings.some(b => b.items.some(i => i.startsWith("hero_"))), heroWish = heroGone && mil.length >= 5 && !threat.length && !(upWish && mil.length < 16) && now > (m.heroT || 0) + 60;
+  const heroGone = !me.heroIn && L.every < 5 && me.age >= 2 && !me.units.some(u => u.hero) && !me.buildings.some(b => b.items.some(i => i.startsWith("hero_"))), heroWish = heroGone && mil.length >= 5 && !threat.length && !(upWish && mil.length < 16) && now > (m.heroT || 0) + 60;
   if (heroWish) { goal = null; const c = cmd.cost("hero_" + me.faction + "_1"); keep = { food: 0, wood: 0, gold: 0, stone: 0, ...c }; }
   const spend = { ...res };
   // Solange der Ring offen ist, gehört ein Teil des Holzes dem Wall, sonst schnappen es ihm Häuser und Truppen weg
+  // Für die nächste Siedlung wird durchgehend gespart, nicht nur in dem Augenblick, in dem darüber entschieden wird
+  const saving = (m.wantTc || 0) > now && threat.length < 3 && !upWish; if (saving) { const c = cmd.cost("towncenter"); for (const k in c) keep[k] = Math.max(keep[k] || 0, c[k]); }
   const wallWood = m.fort && m.fort.gates && !m.fort.shut && me.units.filter(u => u.type === "villager").length > 8 ? Math.min(80, Math.max(0, spend.wood)) : 0; spend.wood -= wallWood;
   if (threat.length > 2) m.hitAt = now;
   const lines = m.fort && m.fort.keep || [];            // Mauerflucht: hier wird nichts anderes gebaut
@@ -170,6 +178,7 @@ ai((me, cmd) => {
   const guardTower = () => { if (!m.guard) return false; const own = B("tower").concat(B("castle")), c = []; const add = (x, y, w) => { if (!own.some(t => dist(t, { x, y }) < 7)) c.push({ x, y, w }); };
     if (m.fort && m.fort.gates) for (const g of m.fort.gates) { const x = g.x + (g.v ? 0.5 : 1.5), y = g.y + (g.v ? 1.5 : 0.5), l = dist(home, { x, y }) || 1; add(x + (home.x - x) / l * 3, y + (home.y - y) / l * 3, 4 - (front0 ? dist(front0, { x, y }) * 0.08 : 0)); }
     for (const b of B("bridge")) { const l = dist(b, home) || 1; add(b.x + (home.x - b.x) / l * 4, b.y + (home.y - b.y) / l * 4, 3); }      // Brückenkopf
+    for (const b of holes) { const l = dist(b, home) || 1; add(b.x + (home.x - b.x) / l * 3, b.y + (home.y - b.y) / l * 3, 3.5 + b.n); }      // Hintertür: erst der Turm dorthin, wo es schon zweimal schiefging
     m.fronts.forEach((f, i) => add(home.x + (f.x - home.x) * 0.85, home.y + (f.y - home.y) * 0.85, 3.2 - i * 0.7 + Math.min(2, f.w * 0.5)));
     for (const b of me.buildings) if (["mine", "quarry", "lumbercamp", "farmstead"].includes(b.type)) { const f = nearest(m.fronts, b); if (!f) continue; const l = dist(f, b) || 1, k = Math.min(3, l * 0.5); add(b.x + (f.x - b.x) / l * k, b.y + (f.y - b.y) / l * k, 1.6 - l * 0.05 + (m.hit[b.id] || m.scars.some(s => dist(s, b) < 9) ? 2.5 : 0)); }
     for (const p of c.sort((a, b) => b.w - a.w).slice(0, 4)) if (put("tower", p, 0, 4, 0, 2)) { cmd.log("Turm", Math.round(p.x), Math.round(p.y)); return true; } return false; };
@@ -202,12 +211,23 @@ ai((me, cmd) => {
   if (m.guard && L.micro && m.n % 5 === 4 && cmd.can("bridgefort") && !sites.some(s => s.type === "bridgefort" || s.type === "bridge") && B("bridgefort").length < 4 && threat.length < 3) { const c = cmd.cost("bridgefort"), b = done("bridge").filter(b => cmd.canPlace("bridgefort", b.tx, b.ty) && !danger(b)).sort((a, b) => dist(a, home) - dist(b, home))[0];
     if (b && ok(c, true)) { const w = workers(b, 3); if (w.length && cmd.build("bridgefort", b.tx, b.ty, ids(w))) { take(c); cmd.log("Brückenkastell", Math.round(b.x), Math.round(b.y)); } } }
   if (vill.length >= 13 * L.vill) military("barracks", 1);
+  // Ausbau der Zweitlager: Siedler hinüber, dann Lager an die Vorkommen, Höfe, Häuser, Turm und eine Kaserne
+  if (L.micro && tcs.length > 1 && m.n % 4 === 1 && sites.length < 5) for (const t of tcs.slice(1)) {
+    if (dist(t, home) < 18 || danger(t) || near(t, 14)) continue; const by = (k, r = 14) => me.buildings.filter(b => b.type === k && dist(b, t) < r), folk = vill.filter(v => dist(v, t) < 18).length;
+    if (folk < 7 && vill.length > 16 && now > (m.settleAt || 0)) { const move = vill.filter(v => v.job === "gather" && v.carry < 3 && !busy.has(v.id) && dist(v, t) > 22 && dist(v, home) < 20).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, 7 - folk); if (move.length && cmd.linked(t.x, t.y)) { cmd.move(ids(move), t.x + 3, t.y + 3); move.forEach(v => busy.add(v.id)); m.settleAt = now + 45; cmd.log("Siedler ziehen um", move.length); } }
+    if (sites.some(s => dist(s, t) < 16)) continue; const lay = (k, at, r0, r1, gap, n) => { if (!put(k, at, r0, r1, gap, n)) return false; cmd.log("Zweitlager", k, Math.round(t.x), Math.round(t.y)); return true; };
+    let hit = false; for (const [k, r] of [["mine", "gold"], ["lumbercamp", "wood"], ["quarry", "stone"]]) { if (hit) break; const n = cmd.findNode(r, t.x, t.y, 15); if (n && dist(n, t) > 4 && !danger(n) && !by(k, 20).some(b => dist(b, n) < 8)) hit = lay(k, n, 0, 6, 0, 2); }
+    if (hit) break; const hof = by("farmstead").find(b => b.done), fields = by("farm", 20).length;
+    if (!by("farmstead").length ? lay("farmstead", t, 3, 10, 0, 2) : hof && fields < 5 && lay("farm", hof, 0, 9, 0, 1)) break;
+    if (by("house").length < 3 && me.popCap < me.popLimit && lay("house", t, 4, 12, 1, 1)) break;
+    if (fields > 1 && !by("tower").length && lay("tower", front0 ? { x: t.x + (front0.x - t.x) / (dist(front0, t) || 1) * 7, y: t.y + (front0.y - t.y) / (dist(front0, t) || 1) * 7 } : t, 0, 7, 0, 2)) break;
+    if (fields > 2 && !by("barracks", 18).length && B("barracks").length < 4 && lay("barracks", t, 4, 13, 1, 3)) break; }
   // Zweite Siedlung: wo daheim etwas zur Neige geht, oder als Ausbau, wenn die Vorräte reichen. Der Platz richtet sich nach dem Zweck.
   if (L.micro && me.age >= 2 && m.n % 5 === 2 && tcs.length && !threat.length && !upWish && vill.length > 19 * L.vill && B("towncenter").length < (me.W > 150 ? 3 : 2) && B("towncenter").every(b => b.done) && now > (m.outAt || 0)) {
-    const lack = ["gold", "stone", "wood"].find(k => !tcs.some(t => cmd.findNode(k, t.x, t.y, 20))), c = cmd.cost("towncenter"); if (lack) for (const k in c) keep[k] = Math.max(keep[k], c[k]);
-    if (ok(c, true) && (lack || res.wood > c.wood + 250 && res.stone > (c.stone || 0) + 100)) { const kind = lack || "gold"; let best = null;
+    const lack = ["gold", "stone", "wood"].find(k => !tcs.some(t => cmd.findNode(k, t.x, t.y, 20))), c = cmd.cost("towncenter"), grow = now > 780 && mil.length >= 8 && vill.length > 22 * L.vill; if (lack || grow) m.wantTc = now + 12; if (lack || grow) for (const k in c) keep[k] = Math.max(keep[k], c[k]);
+    if (ok(c, true) && (lack || grow || res.wood > c.wood + 250 && res.stone > (c.stone || 0) + 100)) { let best = null; for (const kind of [lack, "gold", "stone", "wood"]) { if (best || !kind) continue;
       for (let i = 0; i < 24; i++) { const a = i * 0.785 + (i >> 3) * 0.26, d = 30 + (i >> 3) * 14, x = home.x + Math.cos(a) * d, y = home.y + Math.sin(a) * d; if (x < 6 || y < 6 || x > me.W - 7 || y > me.H - 7 || !cmd.explored(x, y)) continue; const n = cmd.findNode(kind, x, y, 13); if (!n || danger(n) || tcs.some(t => dist(t, n) < 24) || me.enemies.some(e => e.building && dist(e, n) < 30)) continue;
-        const q = dist(n, home) + (cmd.findNode("wood", n.x, n.y, 12) ? 0 : 12) - (front0 ? dist(front0, n) * 0.15 : 0); if (!best || q < best.q) best = { x: n.x, y: n.y, q }; }
+        const q = dist(n, home) + (cmd.findNode("wood", n.x, n.y, 12) ? 0 : 12) - (front0 ? dist(front0, n) * 0.15 : 0); if (!best || q < best.q) best = { x: n.x, y: n.y, q }; } }
       // Der Platz liegt jenseits des Wassers: erst die Brücke, dann die Siedler
       if (best && !cmd.linked(best.x, best.y)) { m.across = { x: best.x, y: best.y }; m.outAt = now + 60; }
       else if (best && put("towncenter", best, 3, 10, 1, 5, true)) { cmd.log("Zweite Siedlung", lack ? "wegen " + lack : "Ausbau", Math.round(best.x), Math.round(best.y)); m.outAt = now + 150; } else m.outAt = now + 40; } }
@@ -222,7 +242,7 @@ ai((me, cmd) => {
       for (const r of ["wood", "food", "stone"]) if (res[r] > (r === "stone" && !B("castle").length ? 900 : 700) + (keep[r] || 0) && me.prices[r].sell > 35) { cmd.trade("sell", r); break; }
       if (res.gold > 700 + keep.gold) { const r = ["food", "wood"].sort((a, b) => res[a] - res[b])[0]; if (res[r] < 200 && me.prices[r].buy < 200) cmd.trade("buy", r); } }
     if (me.age === 3 && res.wood > 600) military("siegeworks", 2);
-    if (res.stone >= 150 && B("tower").length < S.towers && mil.length > 9 && vill.length > 20 * L.vill && !upWish) guardTower();
+    if (res.stone >= 150 && B("tower").length < S.towers + Math.min(3, holes.length) && mil.length > 9 && vill.length > 20 * L.vill && !upWish) guardTower();
   }
   // Wehranlage: wer sich dazu entschließt (Vorliebe des Volkes oder schlechte Erfahrungen), zieht einen geschlossenen Ring aus
   // Palisaden zwischen Wald, Wasser und Fels, mit Toren an echten Wegen. Nach der Befestigungslehre wird daraus Stein.
@@ -245,24 +265,31 @@ ai((me, cmd) => {
           if (F.grow) { if (now - F.look > 12) { F.look = now; m.ring = cmd.ring(); const o = new Set(m.ring.out), left = me.buildings.filter(b => o.has(b.id) && b.done && !CAMPS.includes(b.type) && dist(b, home) < 34).length; if (!left || now > F.grow.until) { cmd.log(left ? "Erweiterung aufgegeben" : "Neuer Ring geschlossen"); F.grow = null; F.shut = !left; F.growAt = now + (left ? 420 : 150); if (!left) m.clear = "erweitert"; } } }
           else if (now - F.look > 15) { const p = cmd.planWall(12, reach, 130, 0); if (p) { if (p.walls.length) { const same = F.walls && F.walls.length === p.walls.length; F.wait = same ? (F.wait || 0) + 1 : 0; adopt(p); if (F.wait > 4 && F.gates.length < 5) { F.wait = 0; const q = cmd.planWall(12, reach, 130, 1); if (q && q.gates.length) { F.gates = F.gates.concat(q.gates); adopt(q); cmd.log("Weiteres Tor"); } } } F.shut = !p.walls.length; F.look = now; if (F.shut && !F.told) { F.told = true; cmd.log("Wall geschlossen"); } } else { F.look = now; if (++F.tries > 12) { F.tries = 0; F.gates = null; } } }
           let crew = null, n = 0; const c = cmd.cost("palisade");
+          const gap = holes[0]; if (gap && !F.shut && F.gates) F.walls.sort((a, b) => dist({ x: a[0], y: a[1] }, gap) - dist({ x: b[0], y: b[1] }, gap));
           if (!F.shut && F.gates) for (const [x, y] of F.walls) { if (n > 11 || !ok(c, true)) break; if (!cmd.canPlace("palisade", x, y, false) || danger({ x, y })) continue; crew = crew || soldiers({ x, y }, 4) || workers({ x, y }, 4); if (!crew.length) break; if (cmd.build("palisade", x, y, ids(crew), false, n > 0)) { take(c); n++; } }
           // Erst der dichte Ring wird Stück für Stück zu Stein
-          else if (F.shut && stone && open < 6) { if (wood && res.stone > 60) raise("gate", wood); else { const cs = cmd.cost("wall"); for (const b of me.buildings.filter(b => b.type === "palisade" && b.done).sort((a, b) => dist(a, front0 || home) - dist(b, front0 || home)).slice(0, 6)) { if (!ok(cs, false) || danger(b)) break; crew = crew || soldiers(b, 4) || workers(b, 2); if (!crew.length) break; if (cmd.build("wall", b.tx, b.ty, ids(crew), false, n > 0)) { take(cs); n++; } } } }
+          else if (F.shut && stone && open < 6) { if (wood && res.stone > 60) raise("gate", wood); else { const cs = cmd.cost("wall"); for (const b of me.buildings.filter(b => b.type === "palisade" && b.done).sort((a, b) => dist(a, gap || front0 || home) - dist(b, gap || front0 || home)).slice(0, 6)) { if (!ok(cs, false) || danger(b)) break; crew = crew || soldiers(b, 4) || workers(b, 2); if (!crew.length) break; if (cmd.build("wall", b.tx, b.ty, ids(crew), false, n > 0)) { take(cs); n++; } } } }
         }
       }
     }
     // Tore besetzen: je drei Bogenschützen
     const rim = m.ring && m.ring.outer.length ? new Set(m.ring.outer) : null;     // nur der äußere Ring wird besetzt
-    if (m.n % 6 === 0) { const bows = mil.filter(u => (u.type === "archer" || u.type === "axethrower") && u.job === "idle" && !u.fighting && dist(u, home) < 30); let spare = bows.length - (threat.length ? 0 : 3); for (const g of me.buildings) if (g.done && g.shelter === 3 && g.guests < 3 && ["gate", "palisadegate"].includes(g.type) && (!rim || rim.has(g.id)) && spare > 0) { const c = bows.sort((a, b) => dist(a, g) - dist(b, g)).splice(0, Math.min(spare, 3 - g.guests)); if (c.length && cmd.shelter(ids(c), g.id)) spare -= c.length; }
+    if (m.n % 6 === 0 && (threat.length || now > (m.down || 0))) { const bows = mil.filter(u => (u.type === "archer" || u.type === "axethrower") && u.job === "idle" && !u.fighting && dist(u, home) < 30); let spare = bows.length - (threat.length ? 0 : 3); for (const g of me.buildings) if (g.done && g.shelter === 3 && g.guests < 3 && ["gate", "palisadegate"].includes(g.type) && (!rim || rim.has(g.id)) && spare > 0) { const c = bows.sort((a, b) => dist(a, g) - dist(b, g)).splice(0, Math.min(spare, 3 - g.guests)); if (c.length && cmd.shelter(ids(c), g.id)) spare -= c.length; }
       // Rom stellt auch auf Mauern und Palisaden Schützen, dort, wo der Feind steht, sonst neben den Toren
       const posts = me.buildings.filter(b => b.done && b.shelter === 1 && BARRIER.includes(b.type) && (!rim || rim.has(b.id))); let up = posts.reduce((k, b) => k + b.guests, 0); const cap = threat.length ? 14 : m.mood === 0 ? 6 : 3;
       if (posts.length && spare > 0 && up < cap) { const gts = me.buildings.filter(b => b.done && (b.type === "gate" || b.type === "palisadegate")), at = threat[0] || front0 && nearest(gts, front0) || front0 || home; for (const p of posts.filter(b => !b.guests).sort((a, b) => dist(a, at) - dist(b, at))) { if (spare <= 0 || up >= cap || !bows.length) break; const u = bows.sort((a, b) => dist(a, p) - dist(b, p)).shift(); if (cmd.shelter([u.id], p.id)) { spare--; up++; } } } }
   }
   // Türme bestücken: Geschütze zuerst auf den Turm, der dem Feind am nächsten steht; ohne Geschütz steigen bei Gefahr Bogenschützen hinauf
-  if (L.micro && m.n % 6 === 3 && (m.guard || threat.length)) { const tw = me.buildings.filter(b => b.done && b.mounts && b.mount < b.mounts), up = me.buildings.reduce((k, b) => k + (b.engines || 0), 0), at = threat[0] || front0 || home;
+  if (L.micro && m.n % 6 === 3 && (threat.length || m.guard && now > (m.down || 0))) { const tw = me.buildings.filter(b => b.done && b.mounts && b.mount < b.mounts), up = me.buildings.reduce((k, b) => k + (b.engines || 0), 0), at = threat[0] || front0 || home;
     if (tw.length) { tw.sort((a, b) => dist(a, at) - dist(b, at)); const free = u => u.job === "idle" && !u.fighting && dist(u, home) < 32, guns = mil.filter(u => GUNS.includes(u.type)), g = guns.filter(free), t = tw.find(b => !b.mount);
       if (t && g.length && up < (me.faction === "roman" ? 3 : 2) && (guns.length > 1 || threat.length || m.mood === 0)) { const u = g.sort((a, b) => dist(a, t) - dist(b, t))[0]; if (cmd.shelter([u.id], t.id)) cmd.log("Geschütz auf den Turm", u.type); }
       else if (threat.length) { const b = mil.filter(u => (u.type === "archer" || u.type === "axethrower") && free(u)).sort((a, b) => dist(a, tw[0]) - dist(b, tw[0])).slice(0, tw[0].mounts - tw[0].mount); if (b.length) cmd.shelter(ids(b), tw[0].id); } } }
+  // Besatzung wieder herunterholen: vor dem eigenen Feldzug, aus Werken, die gleich fallen, und von Seiten, an denen niemand mehr steht
+  if (L.micro && m.n % 3 === 1) { const manned = me.buildings.filter(b => b.done && ((b.guests && BARRIER.includes(b.type)) || b.mount)), off = (b, why) => { if (b.guests && BARRIER.includes(b.type)) cmd.release([b.id]); if (b.mount) cmd.unmount([b.id]); cmd.log("Besatzung herunter", why, b.type); };
+    const falls = manned.filter(b => b.hp < 0.3 && b.attacked), idle = threat.length ? manned.filter(b => !falls.includes(b) && !near(b, 14) && dist(b, nearest(threat, b)) > 20) : [];
+    for (const b of falls) off(b, "fällt"); if (idle.length && now > (m.shift || 0)) { m.shift = now + 20; for (const b of idle.slice(0, 4)) off(b, "Seitenwechsel"); }
+    if (!threat.length && m.state === "build" && now > (m.down || 0) && now - (m.hitAt || 0) > 25 && now - m.lastAttack > L.gap * 0.7 && now > L.firstAttack * 0.8 && mil.length >= 8 && manned.length) { m.down = now + 120; let gate = false, gun = m.mood !== 0;   // eine Torwache und bei Befestigern ein Turmgeschütz bleiben oben
+      for (const b of manned) { if (!gate && b.shelter === 3 && b.guests) { gate = true; continue; } if (!gun && b.engines) { gun = true; continue; } off(b, "Feldzug"); } } }
   if (!threat.length) { if (now - (m.calm || now) > 60 && m.n % 20 === 7) { const t = me.buildings.filter(b => b.mount && !b.engines); if (t.length) cmd.unmount(ids(t)); } m.calm = m.calm || now; } else m.calm = 0;
   // Brücken mit Zweck: zu Rohstoffen, die daheim fehlen, und als Aufmarschweg zum Gegner. Wer sonst gar nicht hinüberkommt, hat es eilig.
   if (L.every < 5 && m.n % 6 === 1 && now > (m.bridgeAt || 90) && threat.length < 3 && vill.length > 8 && !sites.some(s => s.type === "bridge")) { m.bridgeAt = now + 15; m.spans = m.spans || [];
@@ -271,7 +298,7 @@ ai((me, cmd) => {
     if (!p && L.micro && me.age >= 2 && !m.claim && res.wood > 420) for (const k of ["gold", "stone"]) if (!p) { p = cmd.planBridge(k); why = k; if (p) p.goal = { x: p.tx, y: p.ty, kind: k }; }
     for (const k of ["gold", "stone"]) if (!p && (k === "gold" || me.age > 1) && !cmd.findNode(k, home.x, home.y, 45)) { p = cmd.planBridge(k); why = k; if (p && p.gain < 25) p = null; }
     if (!p && (me.age > 1 || mil.length > 5)) { const foe = nearest(me.enemies.filter(e => e.building && e.type === "towncenter"), home) || nearest(me.enemies.filter(e => e.building), home), t = foe || nearest(guesses(me).filter(g => !cmd.explored(g.x, g.y)), home) || { x: me.W / 2, y: me.H / 2 }; p = cmd.planBridge(t.x, t.y); why = foe ? "Aufmarsch" : "Erkundung"; if (p && (p.gain < 9999 ? p.gain < 35 || res.wood < 350 || !L.micro : false)) p = null; }
-    if (p && !danger(p) && m.spans.filter(q => dist(q, p) < 7).length < 2 && m.spans.length < 9) { const c = { wood: (cmd.cost("bridge").wood || 30) * p.parts.length }; if (!ok(c, true)) { if (p.gain === 9999) keep.wood = Math.max(keep.wood, c.wood); } else { const w = workers(p, 3); if (w.length) { let n = 0; for (const q of p.parts) if (cmd.build("bridge", q.x, q.y, ids(w), false, n > 0)) n++; if (n) { take(c); m.spans.push({ x: p.x, y: p.y }); if (p.goal && p.goal.kind) m.claim = p.goal; m.bridgeAt = now + 45; cmd.log("Brücke", why, p.len, "breit"); } } } } }
+    if (p && !danger(p) && m.spans.filter(q => dist(q, p) < 7).length < 4 && m.spans.length < 14) { const c = { wood: (cmd.cost("bridge").wood || 30) * p.parts.length }; if (!ok(c, true)) { if (p.gain === 9999) keep.wood = Math.max(keep.wood, c.wood); } else { const w = workers(p, 3); if (w.length) { let n = 0; for (const q of p.parts) if (cmd.build("bridge", q.x, q.y, ids(w), false, n > 0)) n++; if (n) { take(c); m.spans.push({ x: p.x, y: p.y }); if (p.goal && p.goal.kind) m.claim = p.goal; m.bridgeAt = now + 45; cmd.log("Brücke", why, p.len, "breit"); } } } } }
   // Am anderen Ufer angekommen: Abbau einrichten
   if (m.claim && m.n % 5 === 3 && !threat.length && cmd.linked(m.claim.x, m.claim.y)) { const g = m.claim, t = g.kind === "stone" ? "quarry" : "mine"; if (B(t).some(b => dist(b, g) < 9)) { if (!m.claimed) { m.claimed = 1; cmd.log("Abbau jenseits des Wassers", g.kind, Math.round(g.x), Math.round(g.y)); } } else if (!sites.some(s => s.type === t) && !danger(g)) put(t, g, 0, 7, 0, 3, true); }
   // Reparieren, wo keine Gefahr droht
@@ -282,6 +309,7 @@ ai((me, cmd) => {
   // Bedarf -> Verteilung
   const W = me.age === 1 ? { food: 0.52, wood: 0.4, gold: vill.length > 9 ? 0.16 : 0, stone: 0 } : me.age === 2 ? { food: 0.42, wood: 0.27, gold: 0.29, stone: 0.05 } : { food: 0.4, wood: 0.22, gold: 0.34, stone: B("castle").length ? 0.05 : 0.1 };
   if (upWish) { if (res.food < ageCost.food) W.food += 0.15; if (res.gold < ageCost.gold) W.gold += 0.15; }
+  if (saving) { W.wood += 0.16; W.stone += 0.05; }
   if (me.age === 2 && res.wood < 80) W.wood += 0.08;                       // ohne Holz keine Felder und keine Gebäude
   // Vor dem Winter füllt ein kluges Volk die Speicher, im Winter schickt es mehr Leute auf die mageren Felder
   const z = me.season, lean = L.micro && z && z.farm < 0.9 && z.left > 90, store = L.micro && z && z.farm >= 0.9 && z.next < 0.9 && z.left < 480 ? 700 : 0;
@@ -293,15 +321,16 @@ ai((me, cmd) => {
   const farms = done("farm").concat(done("chinampa")), freeFarms = farms.filter(f => f.free);
   const send = (v, r) => {
     if (r === "food") {
-      const b = cmd.findNode("food", home.x, home.y, 20), h = cmd.findNode("hunt", home.x, home.y, 18); let n = b && h ? (b.dist < h.dist + 4 ? b : h) : b || h;
+      const seat = nearest(tcs, v) || home, b = cmd.findNode("food", seat.x, seat.y, 20), h = cmd.findNode("hunt", seat.x, seat.y, 18); let n = b && h ? (b.dist < h.dist + 4 ? b : h) : b || h;
       if (n && !danger(n) && dist(nearest(tcs.concat(done("mill"), done("farmstead")), n) || home, n) < 14) { cmd.gather(v.id, n.id); return true; }
       const f = nearest(freeFarms.filter(x => !danger(x)), v); if (f) { freeFarms.splice(freeFarms.indexOf(f), 1); cmd.gather(v.id, f.id); return true; }
       if (cmd.can("chinampa") && B("chinampa").length < 12 && ok(cmd.cost("chinampa"), true) && !(m.noshore > now)) { const p = cmd.placeNear("chinampa", home.x, home.y, 0, 24, 0, lines.concat(m.roads || [])); if (!p || danger(p)) m.noshore = now + 40; else if (cmd.build("chinampa", p.x, p.y, [v.id])) { take(cmd.cost("chinampa")); busy.add(v.id); return true; } }   // Ufer zuerst: der Ertrag ist besser
-      const hofs = done("farmstead"); if (hofs.length && B("farm").length + B("chinampa").length < 26 && ok(cmd.cost("farm"), true) && !(m.nofield > now)) { let p = null; for (const h of hofs) if (!danger(h) && (p = cmd.placeNear("farm", h.x, h.y, 0, 11, 0, lines.concat(m.roads || [])))) break; if (!p) m.nofield = now + 25; if (p && cmd.build("farm", p.x, p.y, [v.id])) { take(cmd.cost("farm")); busy.add(v.id); return true; } }
+      const hofs = done("farmstead").sort((a, b) => dist(a, v) - dist(b, v)); if (hofs.length && B("farm").length + B("chinampa").length < 26 && ok(cmd.cost("farm"), true) && !(m.nofield > now)) { let p = null; for (const h of hofs) if (!danger(h) && (p = cmd.placeNear("farm", h.x, h.y, 0, 11, 0, lines.concat(m.roads || [])))) break; if (!p) m.nofield = now + 25; if (p && cmd.build("farm", p.x, p.y, [v.id])) { take(cmd.cost("farm")); busy.add(v.id); return true; } }
       return false;
     }
-    const camps = done(r === "wood" ? "lumbercamp" : r === "gold" ? "mine" : "quarry"), at = nearest(camps, v) || home; let n = null;
-    for (const c of camps.concat([home])) { const q = cmd.findNode(r, c.x, c.y, 14); if (q && !danger(q) && (!n || q.dist < n.dist)) n = q; }
+    // Wer im Zweitlager wohnt, arbeitet auch dort, solange es etwas zu holen gibt
+    const seat = nearest(tcs, v) || home, all = done(r === "wood" ? "lumbercamp" : r === "gold" ? "mine" : "quarry"), local = tcs.length > 1 ? all.filter(c => nearest(tcs, c) === seat) : [], camps = local.some(c => cmd.findNode(r, c.x, c.y, 10)) ? local : all, at = nearest(camps, v) || home; let n = null;
+    for (const c of camps.concat([camps === local ? seat : home])) { const q = cmd.findNode(r, c.x, c.y, 14); if (q && !danger(q) && (!n || q.dist < n.dist)) n = q; }
     n = n || cmd.findNode(r, at.x, at.y, 50); if (n && !danger(n)) { cmd.gather(v.id, n.id); return true; }
     m.none = m.none || {}; m.none[r] = now + 45; return false; };
   const order = () => Object.keys(W).filter(r => W[r] > 0).sort((a, b) => lack(b) - lack(a));
@@ -367,7 +396,8 @@ ai((me, cmd) => {
   if (hero) { m.heroT = now;
     if (hero.ready) { const hurt = me.units.filter(u => u.hp < 0.5 && dist(u, hero) < hero.healRange); if (hurt.length >= 6 || hero.hp < 0.45) { if (cmd.ability(hero.id)) cmd.log("Heilruf", hurt.length); } }
     // Verwundet zieht er sich zurück und kommt erst wieder, wenn er genesen ist
-    if (hero.hp < 0.45) m.heroRest = true; else if (hero.hp > 0.8) m.heroRest = false; if (m.heroRest && hero.job !== "move" && dist(hero, home) > 8) cmd.move(hero.id, home.x, home.y); }
+    // Jeder zweite Held ficht bis zum Ende, die anderen weichen erst schwer verwundet
+    if (m.brave === undefined || m.braveId !== hero.id) { m.braveId = hero.id; m.brave = cmd.random() < 0.5; } if (hero.hp < 0.28 && !m.brave) m.heroRest = true; else if (hero.hp > 0.8) m.heroRest = false; if (m.heroRest && hero.job !== "move" && dist(hero, home) > 8) cmd.move(hero.id, home.x, home.y); }
   else if (heroWish) {
     if (m.pick === undefined || m.fell !== m.heroT) { m.pick = Math.floor(cmd.random() * 4); m.fell = m.heroT; }     // jede Partie, und nach jedem Tod, eine neue Wahl
     const id = "hero_" + me.faction + HEROES[m.pick]; if (cmd.can(id) && ok(cmd.cost(id), true) && cmd.train(id)) { take(cmd.cost(id)); m.heroT = now; cmd.log("Held", id); } }
@@ -383,7 +413,12 @@ ai((me, cmd) => {
     for (const u of mil) if (u.type === "horsearcher" && !(m.raid && m.raid.ids.includes(u.id))) { const e = near.length && nearest(near, u), d = e ? dist(e, u) : 99, on = m.kite[u.id] > now;
       if (d < 2.6 && u.hp > 0.1) { const a = Math.atan2(u.y - e.y, u.x - e.x) + (u.id % 2 ? 0.5 : -0.5), x = Math.max(3, Math.min(me.W - 4, u.x + Math.cos(a) * 5)), y = Math.max(3, Math.min(me.H - 4, u.y + Math.sin(a) * 5)); if (!["water", "mountain", null].includes(cmd.terrain(x, y))) { cmd.move([u.id], x, y); m.kite[u.id] = now + 3; m.kites = (m.kites || 0) + 1; run.push(u.id); } }
       else if (on && d < 4) run.push(u.id); else if (m.kite[u.id]) { delete m.kite[u.id]; if (e && d < 12) cmd.attackMove([u.id], e.x, e.y); } } }
-  const away = run.concat(m.raid ? m.raid.ids : [],hero && m.heroRest ? [hero.id] : [], m.rear ? m.rear.ids : []);
+  // Feste Wache an der Hintertür: ein paar Speere bleiben dort, auch wenn das Heer auszieht
+  const door = holes.find(b => !front0 || dist(b, m.rally || home) > 11); if (!door || mil.length < 12 || threat.length > 2) m.watch = null;
+  else if (m.n % 5 === 2 || !m.watch) { const l = dist(door, home) || 1, p = { x: door.x + (home.x - door.x) / l * 3, y: door.y + (home.y - door.y) / l * 3 }, want = mil.length > 30 ? 7 : 4, old = m.watch ? mil.filter(u => m.watch.ids.includes(u.id)) : [];
+    const add = mil.filter(u => !old.includes(u) && !u.hero && !u.fighting && u.hp > 0.5 && !SIEGE.includes(u.type) && dist(u, home) < 32 && u.job !== "shelter" && u.job !== "inside").sort((a, b) => (dist(a, p) - (a.type === "spearman" ? 12 : 0)) - (dist(b, p) - (b.type === "spearman" ? 12 : 0))).slice(0, Math.max(0, want - old.length)), team = old.concat(add);
+    if (team.length) { if (!m.watch) cmd.log("Wache an der Hintertür", team.length, Math.round(p.x), Math.round(p.y)); m.watch = { ids: ids(team) }; const go = team.filter(u => !u.fighting && u.job === "idle" && dist(u, p) > 5 || add.includes(u)); if (go.length) cmd.attackMove(ids(go), p.x, p.y); } }
+  const away = run.concat(m.watch ? m.watch.ids : [], m.raid ? m.raid.ids : [],hero && m.heroRest ? [hero.id] : [], m.rear ? m.rear.ids : []);
   // Nachhut: hält den Verfolger auf, bis die anderen fort sind, und löst sich dann selbst
   if (m.rear && now > m.rear.end) { cmd.move(m.rear.ids, rally.x, rally.y); m.rear = null; }
   const withdraw = (list, why) => { const pack = foes.filter(e => e.military && list.some(u => dist(u, e) < 12)), e = pack.length ? nearest(pack, list[0]) : null;

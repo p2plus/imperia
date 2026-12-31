@@ -82,7 +82,7 @@ struct CheatInfo { const char *code, *name, *desc; uint32_t bit; }; extern const
 struct Player {
   bool active = false, ai = false, defeated = false; int faction = 0, team = 0, difficulty = 1; std::string name;
   int res[NRES] = {0, 0, 0, 0};       // in Tausendstel
-  int age = 1, pop = 0, popCap = 0, gatherBonus = 1000, plunder = 0, favor = 0, blessing = -1, blessedUntil = 0; std::vector<uint8_t> techs, techQueued;
+  int age = 1, pop = 0, popCap = 0, gatherBonus = 1000, plunder = 0, favor = 0, blessing = -1, blessedUntil = 0, heroAt = 0 /* nach dem Tod eines Helden: ab wann der nächste antreten darf */; std::vector<uint8_t> techs, techQueued;
   std::vector<Stats> stats; V2 start; PlayerStats st; int defeatedAt = 0;
   std::vector<uint8_t> explored; std::vector<uint8_t> visible; std::vector<Ghost> ghosts;
   std::string brain;                 // Gedächtnis der KI (JSON)
@@ -182,7 +182,10 @@ struct World {
   static bool canHurt(const Def& src, const Def& v) { return !(v.immune >> src.dmg & 1); }
   struct WallPlan { std::vector<V2> walls; struct Gate { V2 pos; bool rot; }; std::vector<Gate> gates; };
   // Brückenstelle: gerade Querung vom eigenen Ufer aus. gain = gesparter Weg in Kacheln, 9999 = Ziel ist sonst nicht erreichbar
-  struct Crossing { V2 at; bool vert = false; int len = 0, gain = 0; };
+  // Brücke von Ufer zu Ufer: erstes Teil (kleinste Koordinate), Anzahl der Teile, Wasserbreite
+  struct Crossing { V2 at; bool vert = false; int len = 0, gain = 0, parts = 0; V2 piece(int i) const { return {at.x + (vert ? 0 : i * 2), at.y + (vert ? i * 2 : 0)}; } };
+  bool spanFrom(int p, int x, int y, int dir, Crossing& out) const;   // von der Landkachel (x, y) in Richtung 0 +x, 1 -x, 2 +y, 3 -y bis aufs feste Land gegenüber
+  bool spanNear(int p, int x, int y, int dir, Crossing& out) const;   // kürzeste vollständige Brücke bei dieser Kachel, dir -1 = jede Richtung
   bool planBridge(int p, V2 target, Crossing& out);         // Ziel als Kachel
   // Hinterhalt: -2 dieses Tor kann keinen, -1 ihm fehlt der Wald auf beiden Seiten, 0 bereit, >0 Sekunden bis dahin, -3 im Einsatz
   // Türme mit Plattform: ein Geschütz (Gewicht 3) oder drei Bogenschützen (je 1). Beide sehen und schießen von oben weiter.

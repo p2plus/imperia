@@ -89,7 +89,7 @@ Im *Schnellen Spiel* zeigt die Vorschau genau die Karte, die gespielt wird, mit 
 | Inselreich | Jedes Reich hat seine eigene Insel, ohne Brücken trifft sich niemand |
 | Zwillingsstrom | Zwei tiefe Ströme, dazwischen ein Goldstreifen, der niemandem gehört |
 
-- **Bauen:** Dorfbewohner auswählen, *Bauen: Wirtschaft → Brücke*, dann vom Ufer aus über das Wasser ziehen. Das erste Stück muss Land berühren.
+- **Bauen:** Dorfbewohner auswählen, *Bauen: Wirtschaft → Brücke*, dann ans Ufer klicken. Gebaut wird immer die ganze Brücke von Ufer zu Ufer, auch über Furt und Sumpf. Ziehen bestimmt die Richtung. Eine zerstörte Lücke schließt du genauso.
 - **Nutzen:** Auf eigenen und verbündeten Brücken geht es ein Viertel schneller. In einer Furt sind alle langsamer.
 - **Gefahr:** Auch Feinde dürfen hinüber. Ein Turm am Brückenkopf lohnt sich, und eine Brücke lässt sich abreißen oder zerstören.
 - **Minikarte:** Brücken sind hell eingezeichnet. *Rohstoffe* hebt Gold, Stein und Nahrung hervor, *Truppen* blendet Einheiten ein und aus.
@@ -177,7 +177,7 @@ Jedes Volk erforscht im dritten Zeitalter in der Kaserne eine eigene Formation: 
 
 ### Helden
 
-Ab dem zweiten Zeitalter bildet das Dorfzentrum einen Helden aus. Du wählst einen von vieren, nur einer dient zur selben Zeit. Fällt er, wählst du neu. Der *Heilruf* heilt Truppen im Umkreis und braucht danach eine Pause.
+Ab dem zweiten Zeitalter bildet das Dorfzentrum einen Helden aus. Du wählst einen von vieren, nur einer dient zur selben Zeit. Fällt er, darf erst nach 300 Sekunden ein neuer antreten (für Mods: `respawn` im Feld `hero`). Der *Heilruf* heilt Truppen im Umkreis und braucht danach eine Pause.
 
 | Volk | Helden |
 |---|---|

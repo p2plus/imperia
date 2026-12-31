@@ -126,12 +126,12 @@ bool World::canPlace(int p, int k, int tx, int ty, bool rot, bool needExplored) 
   if (d.bridge && d.gate) {   // Brückenkastell: ersetzt das erste oder letzte Stück einer eigenen Brücke
     const Ent* o = get(occ[idx(tx, ty)]); if (!o || o->owner != p || !o->done || !def(*o).bridge || def(*o).gate || o->tx != tx || o->ty != ty || o->w != w || o->h != h) return false; int land = 0;
     for (int k = 0; k < w; k++) for (int y : {ty - 1, ty + h}) { int i = idx(tx + k, y); land += terrain[i] != WATER && terrain[i] != MOUNTAIN && !occ[i]; } for (int k = 0; k < h; k++) for (int x : {tx - 1, tx + w}) { int i = idx(x, ty + k); land += terrain[i] != WATER && terrain[i] != MOUNTAIN && !occ[i]; } return land > 1; }
-  for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) { int i = idx(x, y); if ((terrain[i] == WATER && !d.bridge) || terrain[i] == MOUNTAIN || nodeAt[i]) return false; if (d.bridge) { wet += terrain[i] == WATER || terrain[i] == FORD; } else if (terrain[i] == FORD || (terrain[i] == MARSH && !d.bridge)) return false; if (needExplored && !explored(p, x, y)) return false;
+  for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) { int i = idx(x, y); if ((terrain[i] == WATER && !d.bridge) || terrain[i] == MOUNTAIN || nodeAt[i]) return false; if (d.bridge) { wet += terrain[i] == WATER || terrain[i] == FORD || terrain[i] == MARSH; } else if (terrain[i] == FORD || (terrain[i] == MARSH && !d.bridge)) return false; if (needExplored && !explored(p, x, y)) return false;
     lo = std::min(lo, int(height[i])); hi = std::max(hi, int(height[i])); if (hi - lo > 18 && w * h > 1 && !d.bridge) return false;   // zu steil
     if (occ[i]) { const Ent* o = get(occ[i]); // Tor in die eigene Mauer oder Palisade, Mauer anstelle der eigenen Palisade
       const Def* b = o ? &def(*o) : nullptr; if (b && o->owner == p && d.gate && b->gate && d.hp > b->hp && o->tx == tx && o->ty == ty && o->w == w && o->h == h) continue;
       if (!(b && o->owner == p && b->line && !b->bridge && (d.gate || (d.line && !d.bridge && d.hp > b->hp)))) return false; } }
-  if (d.bridge && !wet) return false;
+  if (d.bridge && !wet) { for (int y = ty - 1; y <= ty + h; y++) for (int x = tx - 1; x <= tx + w; x++) if (inMap(x, y) && ((x >= tx && x < tx + w) || (y >= ty && y < ty + h))) wet += terrain[idx(x, y)] == WATER || terrain[idx(x, y)] == FORD || terrain[idx(x, y)] == MARSH; if (!wet) return false; }   // Widerlager: ganz an Land, aber direkt am Wasser
   if (d.shore) { int n = 0; for (int y = ty - 1; y <= ty + h; y++) for (int x = tx - 1; x <= tx + w; x++) if (inMap(x, y) && (terrain[idx(x, y)] == WATER || terrain[idx(x, y)] == FORD)) n++; if (n < d.shore) return false; }
   return d.needs < 0 || supported(p, d.needs, tx, ty, w, h, d.needsRange, false);
 }
@@ -234,6 +234,7 @@ void World::applyCommand(const Command& c) {
         if (c.queue && !e.orders.empty() && e.orders.back().type == Ord::Patrol) { if (e.orders.size() < 16) e.orders.push_back({Ord::Patrol, 0, q, -1}); return; } const V2 from = e.pos; setOrder(e, {Ord::Patrol, 0, q, -1}, c.queue); e.orders.push_back({Ord::Patrol, 0, from, -1}); }); break; }
     case CmdType::Hold: units([&](Ent& e) { setOrder(e, {}, false); e.hold = true; }); break;
     case CmdType::Train: { if (c.def < 0 || size_t(c.def) >= defs->defs.size()) break; const Def& d = defs->defs[c.def]; if (d.isBuilding || !available(c.player, c.def)) break; if (d.hero.on && hasHero(c.player)) { refuse(c.player, "Nur ein Held zur selben Zeit"); break; }
+      if (d.hero.on && tick < players[c.player].heroAt) { refuse(c.player, ("Neuer Held erst in " + std::to_string((players[c.player].heroAt - tick) / TPS + 1) + " s").c_str()); break; }
       Ent* b = nullptr; for (Ent* e : us) if (e->building && e->done && (e->def == d.trainAt || e->def == d.trainAlso) && e->queue.size() < 10 && (!b || e->queue.size() < b->queue.size())) b = e; if (!b) break;
       int miss = 0; if (!canAfford(c.player, costOf(c.player, c.def), &miss)) { static const char* t[] = {"Nicht genug Nahrung", "Nicht genug Holz", "Nicht genug Gold", "Nicht genug Stein"}; refuse(c.player, t[miss]); break; }
       pay(c.player, costOf(c.player, c.def)); b->queue.push_back({false, c.def, 0, d.time}); break; }
@@ -378,7 +379,8 @@ void World::kill(Ent& e, int by) {
   unpost(e);
   if (e.building) { setTiles(e, false); if (e.guests || e.mount) releaseAll(e); if (d.bridge) ejectUnits(e); for (auto& q : e.queue) if (q.tech) P.techQueued[q.def] = 0; events.push_back({EvType::BuildingDestroyed, e.owner, e.pos, e.id, e.def, e.w * 16 + e.h, {}});
     for (int p = 0; p < nPlayers; p++) if (p != e.owner && (e.seenBy >> p & 1) && !visibleEnt(p, e)) players[p].ghosts.push_back({e.def, e.owner, e.tx, e.ty, e.w, e.h}); }
-  else events.push_back({EvType::Death, e.owner, e.pos, e.id, e.def, int(std::atan2(double(e.dir.x), double(e.dir.y)) * 1000), {}});
+  else if (d.hero.on) P.heroAt = tick + d.hero.respawn;
+  if (!e.building) events.push_back({EvType::Death, e.owner, e.pos, e.id, e.def, int(std::atan2(double(e.dir.x), double(e.dir.y)) * 1000), {}});
   if (by >= 0 && by != e.owner) { auto& B = players[by]; if (e.building) { B.st.razed++; if (B.plunder && !(d.tags & defs->tagBit("wall"))) { int g = std::max(25, d.cost.total() * B.plunder / 100); B.res[GOLD] += g * 1000; events.push_back({EvType::Deposit, int8_t(by), e.pos, 0, -1, GOLD | g << 8, {}}); } } else { B.st.killed++; if (auto& F = defs->factions[size_t(B.faction)]; F.favor && (d.tags & defs->tagBit("military"))) B.favor = std::min(F.favorMax, B.favor + std::max(1, d.cost.total() * F.favor / 100)); if (int l = defs->factions[B.faction].loot) { int g = d.cost.total() * l / 100; if (g > 0) { B.res[GOLD] += g * 1000; events.push_back({EvType::Deposit, int8_t(by), e.pos, 0, -1, GOLD | g << 8, {}}); } } } if (!e.building) P.st.lost++; }
   e.alive = false; freeSlots.push_back(e.id & 0xFFFF);
 }
@@ -508,7 +510,7 @@ void World::tickUnit(Ent& e) {
         int pals = 0; for (auto& u : ents) if (u.alive && !u.building && !u.inside && u.id != e.id && u.owner == e.owner && len2(u.pos - e.pos) < int64_t(ONE) * ONE * 9 / 4) pals++; near = pals >= 6 && clearLine(*this, e.pos, o.pos, e.owner); }
       if (near && e.stuck >= 2) { patrolOn(e); return; } if (e.stuck == 3 || e.stuck == 6) { e.path.clear(); e.pathGoal = {-1, -1}; } if (e.stuck >= 10) { statStuck++; if (e.target) { e.target = 0; e.stuck = 0; } else { patrolOn(e); return; } } } else if (e.stuck >= 6) { e.target = 0; clearPath(e); e.stuck = 0; } }
   // Ein Held stirbt nicht sinnlos: schwer verwundet ruft er um Heilung, sonst löst er sich vom Feind und geht heim. Ausdrückliche Befehle gehen vor.
-  const bool weak = d.hero.on && !e.hold && e.hp < maxHp(e) * 35 / 100;
+  const bool weak = d.hero.on && !e.hold && e.hp < maxHp(e) * 20 / 100;
   if (weak && phase % 10 == 0 && tick - e.attackedAt < 5 * TPS) {
     if (d.hero.heal > 0 && tick >= e.readyAt) healCall(e);
     else if (e.orders.empty() || e.orders[0].type == Ord::AttackMove) { V2 to = players[e.owner].start; int64_t bd = INT64_MAX; for (auto& b : ents) if (b.alive && b.building && b.done && b.owner == e.owner && (b.def == defs->towncenter || def(b).heal > 0)) if (int64_t l = len2(b.pos - e.pos); l < bd) { bd = l; to = b.pos; } if (len(to - e.pos) > 7 * ONE) { setOrder(e, {Ord::Move, 0, freeSpotNear(to + withLen(to - e.pos, 3 * ONE), e.owner, 8), -1}, false); return; } }

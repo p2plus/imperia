@@ -37,7 +37,7 @@ struct Stats {
 struct Bonus { uint32_t tag; int dmg; };
 
 // Fähigkeit und Ausstrahlung eines Helden
-struct Hero { bool on = false; int heal = 0, healRange = 0, cooldown = 0; int auraRange = 0, attack = 100, speed = 100, armor = 0; bool steadfast = false; std::string title, pro, con; };   // heal in LP; attack/speed in Prozent; steadfast: Truppen im Umkreis geraten nicht in Panik   // chance je Klima
+struct Hero { bool on = false; int heal = 0, healRange = 0, cooldown = 0, respawn = 0; int auraRange = 0, attack = 100, speed = 100, armor = 0; bool steadfast = false; std::string title, pro, con; };   // heal in LP; attack/speed in Prozent; steadfast: Truppen im Umkreis geraten nicht in Panik   // chance je Klima
 struct Def {                        // Einheit oder Gebäude
   std::string id, name, desc, icon, model;            // model: abweichender Modellname (Mods)
   bool isBuilding = false;

@@ -495,6 +495,16 @@ def bridge(name):
         for x in (-.75, .75):
             for s in (-1, 1): p.cyl(.09, .09, 1.7, (x, s * .82, -.45), R, seg=8); p.ball(.09, (x, s * .82, .42), BRONZE if f == "japan" else WOOD_LIGHT, seg=8, rings=5, squash=(1, 1, 1.2))
         for s in (-1, 1): p.box((2, .06, .06), (0, s * .82, .3), R); p.box((2, .04, .04), (0, s * .82, .16), R)
+    for s, n in ((1, "rampa"), (-1, "rampb")):   # Auffahrt am Ufer, nur am Ende der Brücke gezeichnet
+        q = m.part(n)
+        with q.at((s * 1.0, 0, 0), rot(y=s * 17)):
+            if f == "roman":
+                q.box((1.3, 1.62, .2), (s * .6, 0, -.1), STONE, cuts=1)
+                for e in (-1, 1): q.box((1.2, .2, .3), (s * .56, e * .87, .0), STONE)
+            else:
+                for i in range(5): q.box((.235, 1.8, .09), (s * (.12 + i * .25), 0, -.045), W.tint(.9 + .06 * (i % 3)))
+                for e in (-1, 1): q.box((1.25, .13, .16), (s * .6, e * .8, -.02), WOOD_DARK)
+        for e in (-1, 1): q.box((.22, .22, .62), (s * 1.02, e * .9, .16), STONE if f == "roman" else R, bevel=.03)
     for s in (-1, 1): p.box((.3, .02, .14), (0, s * (.96 if f == "roman" else .86), .1 if f == "roman" else .22), TEAM)
     return m.finish(ground=False)
 

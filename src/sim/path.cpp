@@ -75,6 +75,25 @@ bool World::linked(int p, int x, int y) {
 Id World::farNode(int p, int kind) {
   Id best = 0; int64_t bd = INT64_MAX; for (size_t i = 0; i < nodes.size(); i++) { auto& n = nodes[i]; if (!n.alive || !explored(p, n.tx, n.ty) || int(n.type) != kind) continue; int64_t l = len2(n.pos - players[p].start); if (l < bd && !linked(p, n.tx, n.ty)) { bd = l; best = NODE | Id(i); } } return best;
 }
+// Eine Brücke ist zwei Kacheln breit und steht an beiden Enden auf festem Land. Furten zählen als Wasser, sonst endete sie mitten im Fluss.
+bool World::spanFrom(int p, int x, int y, int dir, Crossing& out) const {
+  static const int X[4] = {1, -1, 0, 0}, Y[4] = {0, 0, 1, -1}; const int dx = X[dir], dy = Y[dir], sx = dir > 1, sy = dir < 2, bridge = defs->find("bridge"); if (bridge < 0) return false;
+  auto on = [&](int t, int l) { return V2{x + dx * t + sx * l, y + dy * t + sy * l}; }; auto in = [&](V2 q) { return inMap(q.x, q.y) && explored(p, q.x, q.y); };
+  auto wet = [&](V2 q) { const int g = terrain[size_t(idx(q.x, q.y))]; return g == WATER || g == FORD || g == MARSH; };   // Sumpf steht unter Wasser und trägt keinen Brückenkopf
+  auto free = [&](int t) { for (int l = 0; l < 2; l++) { const V2 q = on(t, l); if (!in(q)) return false; const size_t i = size_t(idx(q.x, q.y)); if (wet(q) || terrain[i] == MOUNTAIN || nodeAt[i] || occ[i]) return false; } return true; };
+  // Ein fertiges Teil in gleicher Flucht gilt als Ufer: so lässt sich eine zerstörte Lücke schließen, aber keine Abzweigung mitten im Fluss bauen
+  auto deck = [&](int t, int s) { const V2 q = on(t, 0), r = on(t, 1), b = on(t + s * 2, 0); if (!in(q) || !in(r) || !in(b)) return false; const Ent* o = get(occ[size_t(idx(q.x, q.y))]); if (!o || !o->done || !def(*o).bridge || occ[size_t(idx(r.x, r.y))] != o->id) return false; const Ent* n = get(occ[size_t(idx(b.x, b.y))]); return !wet(b) || (n && def(*n).bridge); };
+  const bool d0 = deck(0, -1); if (!d0 && !free(0)) return false; int L = 0; bool deep = false, d1 = false;
+  for (;; L++) { if (L > 12) return false; if (L && ((d1 = deck(L + 1, 1)) || free(L + 1))) break; bool any = false;
+    for (int l = 0; l < 2; l++) { const V2 q = on(L + 1, l); if (!in(q)) return false; const size_t i = size_t(idx(q.x, q.y)); if (occ[i] || nodeAt[i] || terrain[i] == MOUNTAIN) return false; any |= wet(q); deep |= terrain[i] == WATER; } if (!any) return false; }
+  if (!deep) return false; int from = d0 ? 1 : 0, to = d1 ? L : L + 1; if ((to - from + 1) & 1) { if (!d1 && free(to + 1)) to++; else if (!d0 && free(from - 1)) from--; else return false; }
+  const V2 a = on(from, 0), b = on(to, 0); out.at = {std::min(a.x, b.x), std::min(a.y, b.y)}; out.vert = dir > 1; out.len = L; out.parts = (to - from + 1) / 2; out.gain = 0;
+  for (int i = 0; i < out.parts; i++) { const V2 q = out.piece(i); if (!canPlace(p, bridge, q.x, q.y, false)) return false; } return true;
+}
+bool World::spanNear(int p, int x, int y, int dir, Crossing& out) const {
+  int best = INT_MAX; Crossing k; for (int e = 0; e < 4; e++) { if (dir >= 0 && e != dir) continue; const int dx = e == 0 ? 1 : e == 1 ? -1 : 0, dy = e == 2 ? 1 : e == 3 ? -1 : 0;
+    for (int t = 4; t >= -13; t--) if (spanFrom(p, x + dx * t, y + dy * t, e, k)) { const int off = t > 0 ? t : std::max(0, -t - k.len - 1), cost = k.len + off * 3; if (off < 5 && cost < best) { best = cost; out = k; } } } return best < INT_MAX;
+}
 bool World::planBridge(int p, V2 to, Crossing& out) {
   const V2 h{players[p].start.x / ONE, players[p].start.y / ONE}; const size_t N = size_t(W) * H; static const int X[4] = {1, -1, 0, 0}, Y[4] = {0, 0, 1, -1};
   auto land = [&](int x, int y) { return inMap(x, y) && explored(p, x, y) && terrain[size_t(idx(x, y))] != WATER && terrain[size_t(idx(x, y))] != MOUNTAIN && (passable(x, y, p) || nodeAt[size_t(idx(x, y))]); };
@@ -83,14 +102,13 @@ bool World::planBridge(int p, V2 to, Crossing& out) {
   auto A = flood(h, false), B = flood(to, false); int direct = -1; for (int r = 0; r < 4 && direct < 0; r++) for (int y = to.y - r; y <= to.y + r; y++) for (int x = to.x - r; x <= to.x + r; x++) if (inMap(x, y) && A[size_t(idx(x, y))] >= 0) direct = A[size_t(idx(x, y))];
   // Größe der freien Fläche hinter jeder Landung: eine Lichtung im Uferwald taugt nicht als Brückenkopf
   std::vector<int> room(N, 0); { std::vector<int> q; for (size_t s = 0; s < N; s++) { if (room[s] || !passable(int(s) % W, int(s) / W, p)) continue; q.assign(1, int(s)); room[s] = 1; for (size_t i = 0; i < q.size(); i++) for (int e = 0; e < 4; e++) { const int a = q[i] % W + X[e], b = q[i] / W + Y[e]; if (inMap(a, b) && !room[size_t(idx(a, b))] && passable(a, b, p)) { room[size_t(idx(a, b))] = 1; q.push_back(idx(a, b)); } } for (int k : q) room[size_t(k)] = int(q.size()); } }
-  int best = INT_MAX; auto wet = [&](int x, int y) { return inMap(x, y) && explored(p, x, y) && terrain[size_t(idx(x, y))] == WATER && !occ[size_t(idx(x, y))]; };
+  int best = INT_MAX; Crossing k;
   // Erst eine Landung mit freiem Weg zum Ziel suchen, dann eine, bei der noch Wald zu fällen ist, zuletzt irgendein anderes Ufer in der Richtung
   for (int pass = 0; pass < 3 && best == INT_MAX; pass++) { if (pass == 1) B = flood(to, true);
   for (int y = 2; y < H - 3; y++) for (int x = 2; x < W - 3; x++) { int a = A[size_t(idx(x, y))]; if (a < 0) continue;
-    for (int e = 0; e < 4; e++) { const int sx = e < 2 ? 0 : 1, sy = e < 2 ? 1 : 0; if (A[size_t(idx(x + sx, y + sy))] < 0 || !wet(x + X[e], y + Y[e]) || !wet(x + X[e] + sx, y + Y[e] + sy)) continue; int L = 1; while (L < 11 && wet(x + X[e] * (L + 1), y + Y[e] * (L + 1)) && wet(x + X[e] * (L + 1) + sx, y + Y[e] * (L + 1) + sy)) L++;
-      int u = x + X[e] * (L + 1), v = y + Y[e] * (L + 1); if (L > 10 || !passable(u, v, p) || !passable(u + sx, v + sy, p) || !explored(p, u, v)) continue; const int b = B[size_t(idx(u, v))]; int cost;
+    for (int e = 0; e < 4; e++) { if (A[size_t(idx(x + (e > 1), y + (e < 2)))] < 0 || !spanFrom(p, x, y, e, k)) continue; const int L = k.len, u = x + X[e] * (L + 1), v = y + Y[e] * (L + 1), b = B[size_t(idx(u, v))]; int cost;
       if (b >= 0) cost = a + b + L * 5; else if (pass == 2 && direct < 0 && A[size_t(idx(u, v))] < 0) cost = 4000 + a / 2 + int(isqrt64(int64_t(u - to.x) * (u - to.x) + int64_t(v - to.y) * (v - to.y))) + L * 5 + std::max(0, 200 - room[size_t(idx(u, v))]) * 3; else continue;
-      if (cost < best) { best = cost; const bool back = X[e] < 0 || Y[e] < 0; out.vert = e > 1; out.len = L; out.at = back ? V2{x + X[e] * L, y + Y[e] * L} : V2{x + X[e], y + Y[e]}; out.gain = direct < 0 ? 9999 : direct - (a + b); } } } }
+      if (cost < best) { best = cost; out = k; out.gain = direct < 0 ? 9999 : direct - (a + b); } } } }
   return best < INT_MAX;
 }
 

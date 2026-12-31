@@ -59,7 +59,8 @@ void App::camera() {
     float perPx = want.dist * 2 * std::tan(want.fov / 2) / float(H); if (!overUI) { want.dist *= std::exp(-in.zoom * 1.4f - in.wheel * (set.invert ? -.10f : .10f)); want.yaw -= in.rot * .0174f; if (set.scroll == 0) { dx -= in.panX * perPx / std::max(v, 1e-4f); dy += in.panY * perPx * 1.2f / std::max(v, 1e-4f); } else want.dist *= std::exp(in.panY * (set.invert ? .006f : -.006f)); } if (in.down[2]) { dx -= in.dm.x * perPx / std::max(v, 1e-4f); dy += in.dm.y * perPx * 1.2f / std::max(v, 1e-4f); }
     float cy = std::cos(want.yaw), sy = std::sin(want.yaw); want.target.x += (dx * cy - dy * sy) * v; want.target.z += (-dx * sy - dy * cy) * v; }
   want.dist = std::clamp(want.dist, 9.f, 52.f); want.target.x = std::clamp(want.target.x, 1.f, float(w->W) - 1); want.target.z = std::clamp(want.target.z, 1.f, float(w->H) - 1); want.pitch = .62f + .40f * std::clamp((want.dist - 9) / 26, 0.f, 1.f); want.target.y = std::max(ren.ground(want.target.x, want.target.z), gfx::Renderer::WATER);
-  float s = scene.cut ? 1 : 1 - std::exp(-k * 13); auto go = [&](float& a, float b) { a += (b - a) * s; }; go(cam.target.x, want.target.x); go(cam.target.z, want.target.z); go(cam.target.y, want.target.y); go(cam.dist, want.dist); go(cam.yaw, want.yaw); go(cam.pitch, want.pitch); }
+  float s = scene.cut ? 1 : 1 - std::exp(-k * 13); auto go = [&](float& a, float b) { a += (b - a) * s; }; go(cam.target.x, want.target.x); go(cam.target.z, want.target.z);  cam.target.y += (want.target.y - cam.target.y) * (scene.cut ? 1 : s * .35f);   // Höhe träger als der Rest, sonst hüpft das Bild an Geländekanten
+  go(cam.dist, want.dist); go(cam.yaw, want.yaw); go(cam.pitch, want.pitch); }
 
 // ------------------------------------------------------------------ Auswahl und Befehle
 Id App::pickAt(Vector2 m) const {

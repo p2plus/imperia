@@ -1,0 +1,24 @@
+wait 5
+skirmish 3 1 1 0 0 22
+wait 5
+karte
+age 3
+give 3000 3000 3000 3000
+spawn horsearcher 0 8 -4 8
+spawn keshig 0 6 0 8
+spawn cavalry 0 3 4 8
+spawn spearman 0 4 7 8
+spawn hero_mongol_1 0 1 -4 11
+spawn hero_mongol_2 0 1 -2 11
+spawn hero_mongol_3 0 1 0 11
+spawn hero_mongol_4 0 1 2 11
+spawn catapult 0 1 5 11
+spawn ram 0 1 8 11
+sim 20
+weather clear
+near 1 9
+zoom 13
+yaw 0.4
+wait 60
+shot build/tmp/s/mongolen_heer.png
+wait 3

@@ -309,7 +309,7 @@ ai((me, cmd) => {
   const see = t => m.seen[t] || 0, inf = see("spearman") + see("swordsman") + see("legionary") + see("berserker") + see("samurai");
   const want = {}; for (const t of LINE.concat(me.unique)) if (S[t]) want[t] = S[t];
   const more = (t, v) => { if (want[t]) want[t] += v; };
-  more("spearman", (see("cavalry") + see("yabusame") + see("horsearcher") + see("keshig")) * 0.9); more("archer", inf * 0.16); more("axethrower", inf * 0.12); more("yabusame", (see("catapult") + see("scorpio")) * 0.5); more("horsearcher", inf * 0.12 + (see("catapult") + see("scorpio")) * 0.4); more("keshig", (see("archer") + see("axethrower") + see("yabusame") + see("horsearcher")) * 0.3); more("cavalry", (see("archer") + see("axethrower")) * 0.35 + (see("catapult") + see("ram") + see("scorpio")) * 0.6); more("swordsman", see("spearman") * 0.2); more(me.unique, see("swordsman") * 0.15);
+  more("spearman", (see("cavalry") + see("yabusame") + see("horsearcher") + see("keshig")) * 0.9); more("archer", inf * 0.16); more("axethrower", inf * 0.12); more("yabusame", (see("catapult") + see("scorpio")) * 0.5); more("horsearcher", inf * 0.12 + (see("catapult") + see("scorpio")) * 0.4 - (see("archer") + see("yabusame")) * 0.25); more("keshig", (see("archer") + see("axethrower") + see("yabusame") + see("horsearcher")) * 0.7); more("cavalry", (see("archer") + see("axethrower")) * 0.35 + (see("catapult") + see("ram") + see("scorpio")) * 0.6); more("swordsman", see("spearman") * 0.2); more(me.unique, see("swordsman") * 0.15);
   if (me.age >= 2) want.spearman *= 0.7;
   const totalMil = mil.length, milCap = me.popLimit - target, pressing = threat.length > mil.length;
   const armyWish = me.age === 1 ? 4 : 999;

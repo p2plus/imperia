@@ -76,7 +76,7 @@ unit("horsearcher", { name: "Reiterschütze", desc: "Schießt in voller Bewegung
   speed: 2.0, los: 9, radius: 0.34, tags: ["cavalry", "military"] });
 
 unit("keshig", { name: "Keshig", desc: "Leibgarde des Khans in Lamellenpanzer. Bricht in geschwächte Reihen ein und hält länger stand als jeder andere Reiter.", trainAt: "stable", age: 2, faction: "mongol", trainAlso: "castle",
-  cost: { food: 85, gold: 60 }, time: 21, hp: 130, attack: 11, type: "melee", reload: 1.6, armor: { melee: 3, pierce: 4 }, bonus: { archer: 4, siege: 10, sword: 2 },
+  cost: { food: 85, gold: 60 }, time: 21, hp: 130, attack: 11, type: "melee", reload: 1.6, armor: { melee: 3, pierce: 5 }, bonus: { archer: 6, siege: 10, sword: 2 },
   speed: 1.85, los: 8, radius: 0.35, tags: ["cavalry", "metal", "military", "elite"] });
 
 // Trägt ein abgebautes Gebäude (packs: true). Entsteht nur beim Abbauen, nie in der Ausbildung.

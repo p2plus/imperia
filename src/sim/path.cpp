@@ -11,10 +11,11 @@ struct Rect { int x0, y0, x1, y1; };   // 1/1024 Kachel
 int rectDist(V2 p, const Rect& r) { int dx = std::max({r.x0 - p.x, 0, p.x - r.x1}), dy = std::max({r.y0 - p.y, 0, p.y - r.y1}); return len({dx, dy}); }
 const int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1}, DY[8] = {0, 0, 1, -1, 1, -1, 1, -1};
 }
-bool clearLine(const World& w, V2 a, V2 b, int player) {
+bool clearLine(const World& w, V2 a, V2 b, int player, bool dry) {
   V2 d = b - a; int L = len(d); int n = L / 200 + 1; const int R = 300;
   for (int i = 0; i <= n; i++) {
     int x = a.x + int(int64_t(d.x) * i / n), y = a.y + int(int64_t(d.y) * i / n);
+    if (dry && (w.mire(x / ONE, y / ONE) || w.mire((x - R) / ONE, (y - R) / ONE) || w.mire((x + R) / ONE, (y - R) / ONE) || w.mire((x - R) / ONE, (y + R) / ONE) || w.mire((x + R) / ONE, (y + R) / ONE))) return false;
     if (!w.passable((x - R) / ONE, (y - R) / ONE, player) || !w.passable((x + R) / ONE, (y - R) / ONE, player) ||
         !w.passable((x - R) / ONE, (y + R) / ONE, player) || !w.passable((x + R) / ONE, (y + R) / ONE, player)) return false;
   }
@@ -27,10 +28,10 @@ uint32_t World::component(int p, int x, int y) {
   if (compVer[p] != mapVersion || c.size() != size_t(W * H)) {
     c.assign(W * H, 0); compVer[p] = mapVersion; uint32_t n = 0; std::vector<int> st; auto& cs = compSize[p]; cs.assign(1, 0);
     for (int i = 0; i < W * H; i++) {
-      if (c[i] || !passable(i % W, i / W, p)) continue;
+      if (c[i] || !passable(i % W, i / W, p) || mire(i % W, i / W)) continue;
       c[i] = ++n; cs.push_back(0); st.push_back(i);
       while (!st.empty()) { int k = st.back(); st.pop_back(); cs[n]++; int kx = k % W, ky = k / W;
-        for (int d = 0; d < 4; d++) { int a = kx + DX[d], b = ky + DY[d]; if (inMap(a, b) && !c[idx(a, b)] && passable(a, b, p)) { c[idx(a, b)] = n; st.push_back(idx(a, b)); } } }
+        for (int d = 0; d < 4; d++) { int a = kx + DX[d], b = ky + DY[d]; if (inMap(a, b) && !c[idx(a, b)] && passable(a, b, p) && !mire(a, b)) { c[idx(a, b)] = n; st.push_back(idx(a, b)); } } }
     }
   }
   return c[idx(x, y)];
@@ -58,7 +59,7 @@ bool World::reaches(int p, V2 from, Id b) {
 }
 
 std::vector<V2> World::route(V2 from, V2 to) const {
-  auto open = [&](int i) { return terrain[size_t(i)] != WATER && terrain[size_t(i)] != MOUNTAIN && !nodeAt[size_t(i)]; };
+  auto open = [&](int i) { return terrain[size_t(i)] != WATER && terrain[size_t(i)] != MOUNTAIN && terrain[size_t(i)] != MARSH && !nodeAt[size_t(i)]; };
   auto near = [&](V2 t) { t = {std::clamp(t.x, 0, W - 1), std::clamp(t.y, 0, H - 1)}; for (int r = 0; r < 12; r++) for (int y = t.y - r; y <= t.y + r; y++) for (int x = t.x - r; x <= t.x + r; x++) if (inMap(x, y) && open(idx(x, y))) return idx(x, y); return -1; };
   int a = near(from), b = near(to); std::vector<V2> out; if (a < 0 || b < 0) return out;
   std::vector<int> prev(size_t(W) * H, -1), q{b}; prev[size_t(b)] = b;      // vom Ziel her fluten, dann vom Start aus ablesen
@@ -114,7 +115,7 @@ bool World::planBridge(int p, V2 to, Crossing& out) {
 
 // Marschweg eines Verbandes: wie route(), aber um Gebäude herum und durch eigene Tore
 std::vector<V2> World::marchPath(int p, V2 from, V2 to) const {
-  std::vector<V2> out; int a = idx(from.x / ONE, from.y / ONE), b = idx(to.x / ONE, to.y / ONE); auto open = [&](int x, int y) { return inMap(x, y) && passable(x, y, p); }; if (!open(a % W, a / W) || !open(b % W, b / W)) return out;
+  std::vector<V2> out; int a = idx(from.x / ONE, from.y / ONE), b = idx(to.x / ONE, to.y / ONE); auto open = [&](int x, int y) { return inMap(x, y) && passable(x, y, p) && !mire(x, y); }; if (!open(a % W, a / W) || !open(b % W, b / W)) return out;
   std::vector<int> prev(size_t(W) * H, -1), q{b}; prev[size_t(b)] = b;
   for (size_t h = 0; h < q.size() && prev[size_t(a)] < 0; h++) { int k = q[h], x = k % W, y = k / W; static const int X[8] = {1, -1, 0, 0, 1, 1, -1, -1}, Y[8] = {0, 0, 1, -1, 1, -1, 1, -1};
     for (int d = 0; d < 8; d++) { int u = x + X[d], v = y + Y[d]; if (!open(u, v) || prev[size_t(idx(u, v))] >= 0 || (d > 3 && (!open(u, y) || !open(x, v)))) continue; prev[size_t(idx(u, v))] = k; q.push_back(idx(u, v)); } }
@@ -126,6 +127,8 @@ bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan&
   out = {}; V2 c = players[p].start; for (auto& e : ents) if (e.alive && e.owner == p && e.def == defs->towncenter) { c = e.pos; break; }
   int cx = c.x / ONE, cy = c.y / ONE, R = rOut + 1, B = 2 * R + 1, x0 = cx - R, y0 = cy - R; size_t N = size_t(B) * B; auto at = [&](int x, int y) { return size_t(y - y0) * B + size_t(x - x0); };
   uint32_t my = 0; for (int r = 2; r < 7 && !my; r++) for (int y = cy - r; y <= cy + r && !my; y++) for (int x = cx - r; x <= cx + r; x++) if ((my = component(p, x, y))) break;
+  std::vector<uint8_t> ride(size_t(W) * H, 0); if (my) { std::vector<int> f; for (int r = 2; r < 7 && f.empty(); r++) for (int y = cy - r; y <= cy + r && f.empty(); y++) for (int x = cx - r; x <= cx + r; x++) if (component(p, x, y) == my) { f.push_back(idx(x, y)); ride[size_t(f[0])] = 1; break; }   // wohin Reiter kommen, also auch durch Sumpf
+    for (size_t h = 0; h < f.size(); h++) for (int d = 0; d < 4; d++) { const int a = f[h] % W + DX[d], b = f[h] / W + DY[d]; if (inMap(a, b) && !ride[size_t(idx(a, b))] && passable(a, b, p)) { ride[size_t(idx(a, b))] = 1; f.push_back(idx(a, b)); } } }
   enum : uint8_t { SOLID, FREE, FIX, SRC, SINK }; std::vector<uint8_t> kind(N, SOLID);
   std::vector<const Ent*> own; for (auto& e : ents) if (e.alive && e.building && e.owner == p && !def(e).line && !def(e).gate && !def(e).bridge && len(e.pos - c) < (rOut - 5) * ONE) own.push_back(&e);
   for (int y = y0; y < y0 + B; y++) for (int x = x0; x < x0 + B; x++) { if (!inMap(x, y)) continue; int i = idx(x, y), cheb = std::max(std::abs(x - cx), std::abs(y - cy)); uint8_t& k = kind[at(x, y)]; const Ent* o = get(occ[i]);
@@ -133,7 +136,7 @@ bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan&
       if (!fresh) continue; bool in = cheb <= rIn; for (auto* b : own) in |= x >= b->tx - 3 && y >= b->ty - 3 && x < b->tx + b->w + 3 && y < b->ty + b->h + 3; k = in ? SRC : cheb >= rOut ? SINK : FREE; continue; }
     // Halt geben nur Wasser, Fels und dichter Wald. Adern, Steine, Beeren und Einzelbäume verschwinden mit der Zeit: die Mauer hält Abstand
     bool gone = false; if (int nd = nodeAt[size_t(i)]) { if (nodes[size_t(nd - 1)].type != NodeType::Tree) gone = true; else { int thick = 0; for (int b = y - 2; b <= y + 2; b++) for (int a = x - 2; a <= x + 2; a++) { if (!inMap(a, b)) { thick++; continue; } int m = nodeAt[size_t(idx(a, b))]; thick += (m && nodes[size_t(m - 1)].type == NodeType::Tree) || terrain[size_t(idx(a, b))] == WATER || terrain[size_t(idx(a, b))] == MOUNTAIN; } gone = thick < 11; } }
-    if (!gone && !passable(x, y, p) && !(o && o->owner == p)) continue; if (!gone && !o && my && component(p, x, y) != my) continue; bool by = false; for (int d = 0; d < 8 && !by && !gone; d++) { int a = x + DX[d], b = y + DY[d]; if (!inMap(a, b)) continue; if (int m = nodeAt[size_t(idx(a, b))]; m && nodes[size_t(m - 1)].type != NodeType::Tree) by = true; if (const Ent* q = get(occ[size_t(idx(a, b))]); q && !def(*q).line && !def(*q).gate && !def(*q).bridge) by = true; }
+    if (!gone && !passable(x, y, p) && !(o && o->owner == p)) continue; if (!gone && !o && my && !ride[size_t(i)]) continue;   /* Sumpf hält nur Fußvolk auf, Reiter kämen hindurch: der Ring zählt ihn nicht als Mauer */ bool by = false; for (int d = 0; d < 8 && !by && !gone; d++) { int a = x + DX[d], b = y + DY[d]; if (!inMap(a, b)) continue; if (int m = nodeAt[size_t(idx(a, b))]; m && nodes[size_t(m - 1)].type != NodeType::Tree) by = true; if (const Ent* q = get(occ[size_t(idx(a, b))]); q && !def(*q).line && !def(*q).gate && !def(*q).bridge) by = true; }
     bool in = cheb <= rIn; for (auto* b : own) if (x >= b->tx - 3 && y >= b->ty - 3 && x < b->tx + b->w + 3 && y < b->ty + b->h + 3) in = true;
     k = in ? SRC : cheb >= rOut ? SINK : o || terrain[i] == FORD || terrain[i] == MARSH || gone || by ? FIX : FREE; }
   std::vector<int> q; static const int OX[4] = {1, -1, 0, 0}, OY[4] = {0, 0, 1, -1};
@@ -171,14 +174,14 @@ bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan&
   out.walls.clear();
   // Wohin führt ein Tor? Weglänge zur Kartenmitte, gemessen von dort aus
   auto spread = [&](std::vector<int>& away, auto open) { away.assign(size_t(W) * H, -1); q.clear(); for (int r = 0; r < W / 2 && q.empty(); r++) for (int y = H / 2 - r; y <= H / 2 + r && q.empty(); y++) for (int x = W / 2 - r; x <= W / 2 + r; x++) if (inMap(x, y) && component(p, x, y) == my && open(x, y)) { away[size_t(idx(x, y))] = 0; q.push_back(idx(x, y)); break; }
-    for (size_t h = 0; h < q.size(); h++) { int k = q[h]; for (int d = 0; d < 4; d++) { int a = k % W + OX[d], b = k / W + OY[d]; if (inMap(a, b) && away[size_t(idx(a, b))] < 0 && passable(a, b, p) && open(a, b)) { away[size_t(idx(a, b))] = away[size_t(k)] + 1; q.push_back(idx(a, b)); } } } };
+    for (size_t h = 0; h < q.size(); h++) { int k = q[h]; for (int d = 0; d < 4; d++) { int a = k % W + OX[d], b = k / W + OY[d]; if (inMap(a, b) && away[size_t(idx(a, b))] < 0 && passable(a, b, p) && !mire(a, b) && open(a, b)) { away[size_t(idx(a, b))] = away[size_t(k)] + 1; q.push_back(idx(a, b)); } } } };
   std::vector<int> away, after; spread(away, [](int, int) { return true; });
   int gd = defs->find("palisadegate"); if (gd < 0) return false; std::vector<Gate> cs;
   for (int y = cy - rOut + 4; y <= cy + rOut - 4; y++) for (int x = cx - rOut + 4; x <= cx + rOut - 4; x++) for (bool rot : {false, true}) { int dx = x - cx, dy = y - cy, out1 = std::abs(rot ? dx : dy), along = std::abs(rot ? dy : dx); if (out1 < rIn + 1 || out1 > rOut - 4 || along > out1 - 1) continue;
     int sg = (rot ? dx : dy) > 0 ? 1 : -1; V2 u = rot ? V2{0, 1} : V2{1, 0}, n = rot ? V2{1, 0} : V2{0, 1}; bool ok = true;
     for (int w = -1; w <= 1 && ok; w++) for (int d = -2; d <= 3 && ok; d++) { V2 t{x + u.x * w + n.x * d * sg, y + u.y * w + n.y * d * sg}; ok = inMap(t.x, t.y) && t.x > 2 && t.y > 2 && t.x < W - 3 && t.y < H - 3 && away[size_t(idx(t.x, t.y))] >= 0 && base[at(t.x, t.y)] != SOLID && (d != 0 || base[at(t.x, t.y)] == FREE) && (d <= 0 || base[at(t.x, t.y)] != SRC); }
     if (!ok || !canPlace(p, gd, x - u.x, y - u.y, rot)) continue;
-    int room = 0; V2 f{x + n.x * 6 * sg, y + n.y * 6 * sg}; for (int b = f.y - 4; b <= f.y + 4; b++) for (int a = f.x - 4; a <= f.x + 4; a++) room += inMap(a, b) && away[size_t(idx(a, b))] >= 0; if (room < 45) continue;   // draußen freies Feld, keine Waldschneise
+    int room = 0; V2 f{x + n.x * 6 * sg, y + n.y * 6 * sg}; for (int b = f.y - 4; b <= f.y + 4; b++) for (int a = f.x - 4; a <= f.x + 4; a++) room += inMap(a, b) && (away[size_t(idx(a, b))] >= 0 || (mire(a, b) && ride[size_t(idx(a, b))])); if (room < 45) continue;   // draußen freies Feld, keine Waldschneise
     cs.push_back({{x, y}, rot, sg, away[size_t(idx(x + n.x * 3 * sg, y + n.y * 3 * sg))] - room / 3 + (onRing(out1) ? 0 : 6)}); }
   std::stable_sort(cs.begin(), cs.end(), [](const Gate& a, const Gate& b) { return a.score < b.score; });
   auto far = [](V2 a, V2 b) { return std::abs(a.x - b.x) + std::abs(a.y - b.y); }; std::vector<Gate> gs; std::vector<V2> walls;
@@ -189,9 +192,9 @@ bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan&
       std::vector<uint8_t> shut(size_t(W) * H, 0); for (auto t : walls) shut[size_t(idx(t.x, t.y))] = 1; for (auto& o : with) for (int w = -1; w <= 1; w++) shut[size_t(idx(o.t.x + (o.rot ? 0 : w), o.t.y + (o.rot ? w : 0)))] = 1; spread(after, [&](int x, int y) { return !shut[size_t(idx(x, y))]; });
       bool ok = true; for (auto& o : with) ok &= (round >= nGates || after[size_t(idx(o.t.x + (o.rot ? 3 * o.sg : 0), o.t.y + (o.rot ? 0 : 3 * o.sg)))] >= 0) && after[size_t(idx(o.t.x - (o.rot ? o.sg : 0), o.t.y - (o.rot ? 0 : o.sg)))] < 0; if (!ok) continue;
       std::vector<uint8_t> in(size_t(W) * H, 0); q.clear(); for (int r = 2; r < 7 && q.empty(); r++) for (int y = cy - r; y <= cy + r && q.empty(); y++) for (int x = cx - r; x <= cx + r; x++) if (component(p, x, y) == my && my) { in[size_t(idx(x, y))] = 1; q.push_back(idx(x, y)); break; }   // vom Dorfzentrum aus muss jedes Tor erreichbar sein
-      for (size_t h = 0; h < q.size(); h++) { int k = q[h]; for (int d = 0; d < 4; d++) { int a = k % W + OX[d], b = k / W + OY[d]; if (inMap(a, b) && !in[size_t(idx(a, b))] && passable(a, b, p) && !shut[size_t(idx(a, b))]) { in[size_t(idx(a, b))] = 1; q.push_back(idx(a, b)); } } }
+      for (size_t h = 0; h < q.size(); h++) { int k = q[h]; for (int d = 0; d < 4; d++) { int a = k % W + OX[d], b = k / W + OY[d]; if (inMap(a, b) && !in[size_t(idx(a, b))] && passable(a, b, p) && !mire(a, b) && !shut[size_t(idx(a, b))]) { in[size_t(idx(a, b))] = 1; q.push_back(idx(a, b)); } } }
       int lost = 0; { std::vector<uint8_t> out1(size_t(W) * H, 0); q.clear(); for (auto& o : with) { int k = idx(o.t.x + (o.rot ? 3 * o.sg : 0), o.t.y + (o.rot ? 0 : 3 * o.sg)); if (in[size_t(k)]) ok = false; else if (!out1[size_t(k)]) { out1[size_t(k)] = 1; q.push_back(k); } }
-        for (size_t h = 0; h < q.size(); h++) { int k = q[h]; for (int d = 0; d < 4; d++) { int a = k % W + OX[d], b = k / W + OY[d]; if (inMap(a, b) && !out1[size_t(idx(a, b))] && passable(a, b, p) && !shut[size_t(idx(a, b))]) { out1[size_t(idx(a, b))] = 1; q.push_back(idx(a, b)); } } }
+        for (size_t h = 0; h < q.size(); h++) { int k = q[h]; for (int d = 0; d < 4; d++) { int a = k % W + OX[d], b = k / W + OY[d]; if (inMap(a, b) && !out1[size_t(idx(a, b))] && passable(a, b, p) && !mire(a, b) && !shut[size_t(idx(a, b))]) { out1[size_t(idx(a, b))] = 1; q.push_back(idx(a, b)); } } }
         for (int i = 0; i < W * H; i++) if (comp[size_t(p)][size_t(i)] == my) lost += !(out1[size_t(i)] || in[size_t(i)] || shut[size_t(i)]); }   // der Ring darf niemandem den einzigen Weg abschneiden
       for (auto& o : with) ok &= in[size_t(idx(o.t.x - (o.rot ? o.sg : 0), o.t.y - (o.rot ? 0 : o.sg)))] != 0; if (!ok) continue;
       if (lost > 150) cost += 200 + lost; else if (round >= nGates) cost -= 200; if (cost >= best) continue; bm = lost; best = cost; pick = &g; bw = walls; }
@@ -250,7 +253,7 @@ void World::findPath(Ent& e) {
   int best = start, bestH = h(sx, sy), found = -1; const int cap = reach || breach ? INT_MAX : 2500;
   // Großzügige Wege: Abstand zu Mauern, Wald und Hauswänden halten, Gedränge umgehen, und jeder nimmt eine eigene Spur
   const bool heavy = (def(e).tags & (defs->tagBit("cavalry") | defs->tagBit("siege"))) != 0;   // Sumpf, Furt und Geröll kosten so viel Weg, wie sie Zeit kosten, sofern man sie schon kennt
-  auto comfort = [&](int a, int b) { int t = 0; const size_t here = size_t(idx(a, b)); const auto soil = terrain[here]; const int mud = occ[here] || soil < FORD || !explored(P, a, b) ? 0 : soil == FORD ? 6 : soil == MARSH ? (heavy ? 10 : 5) : soil == SCREE && heavy ? 3 : 0; for (int d = 0; d < 8; d++) { int u = a + DX[d], v = b + DY[d]; if (!inMap(u, v) || block[size_t(idx(u, v))]) t++; }
+  const bool rider = rides(e); auto comfort = [&](int a, int b) { int t = 0; const size_t here = size_t(idx(a, b)); const auto soil = terrain[here]; const int mud = occ[here] || soil < FORD || !explored(P, a, b) ? 0 : soil == FORD ? 6 : soil == MARSH ? (rider ? 4 : 40) : soil == SCREE && heavy ? 3 : 0; for (int d = 0; d < 8; d++) { int u = a + DX[d], v = b + DY[d]; if (!inMap(u, v) || block[size_t(idx(u, v))]) t++; }
     int k = t >= 4 ? 7 : t ? 4 : 0; if (size_t c = size_t(b / 2) * size_t(gridW) + size_t(a / 2); c + 1 < gridStart.size()) { int n = gridStart[c + 1] - gridStart[c]; if (n > 2) k += std::min(12, (n - 2) * 3); }
     uint32_t q = (uint32_t(e.id) & 7) * 73856093u ^ uint32_t(a >> 2) * 19349663u ^ uint32_t(b >> 2) * 83492791u; return k + mud + int((q >> 9) % 3); };
   while (!S.heap.empty()) {
@@ -264,6 +267,7 @@ void World::findPath(Ent& e) {
     for (int d = 0; d < 8; d++) {
       int a = x + DX[d], b = y + DY[d], toll = 0; if (!passable(a, b, P)) { if (d >= 4 || !foeWall(a, b)) continue; toll = 80; }
       if (d >= 4 && !curBlocked && (!passable(a, y, P) || !passable(x, b, P))) continue;
+      if (!rider && !mire(x, y) && (mire(a, b) || (d >= 4 && (mire(a, y) || mire(x, b))))) continue;   // zu Fuß führt kein Weg hinein, nur hinaus
       int i = idx(a, b); if (S.closed[i] == S.stamp) continue;
       int ng = S.g[cur] + (d < 4 ? 10 : 14) + toll + comfort(a, b);
       if (S.mark[i] != S.stamp || ng < S.g[i]) { S.mark[i] = S.stamp; S.g[i] = ng; S.from[i] = cur; push(ng + h(a, b), i); }
@@ -280,7 +284,7 @@ void World::findPath(Ent& e) {
   auto lineCost = [&](V2 p, V2 q) { V2 d = q - p; int L = len(d), n = L / ONE + 1; int64_t c = int64_t(L) * 10 / ONE; for (int i = 1; i <= n; i++) c += comfort(std::clamp((p.x + int(int64_t(d.x) * i / n)) / ONE, 0, W - 1), std::clamp((p.y + int(int64_t(d.y) * i / n)) / ONE, 0, H - 1)); return int(c); };
   auto gAt = [&](V2 p) { return S.g[size_t(idx(p.x / ONE, p.y / ONE))]; }; int ga = 0;
   while (k < raw.size()) {
-    size_t j = k; while (j + 1 < raw.size() && clearLine(*this, a, raw[j + 1], P) && lineCost(a, raw[j + 1]) <= gAt(raw[j + 1]) - ga + 12) j++;
+    size_t j = k; while (j + 1 < raw.size() && clearLine(*this, a, raw[j + 1], P, !rider) && lineCost(a, raw[j + 1]) <= gAt(raw[j + 1]) - ga + 12) j++;
     e.path.push_back(raw[j]); a = raw[j]; ga = gAt(a); k = j + 1;
   }
 }

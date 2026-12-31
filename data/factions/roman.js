@@ -1,7 +1,7 @@
 faction("roman", { order: 1, name: "Römer", adjective: "Römisches Reich", motto: "Bollwerk und Belagerung",
   desc: "Langsam, schwer gepanzert, unnachgiebig. Rom baut sich ein und rückt mit Geschützen vor. Was steht, das bleibt stehen.",
   wallPosts: 1,
-  strong: ["Brückenkastelle an beiden Ufern", "Bogenschützen auf allen Mauern, auch aus Holz", "Schwerste Rüstung, Testudo", "Legionäre bauen selbst Feldlager", "Skorpion-Geschütze und beste Katapulte", "Starke, billige Mauern und Türme", "Gebäude bessern sich selbst aus", "Ertragreiche Äcker und Bergwerke"],
+  strong: ["Brückenkastelle an beiden Ufern", "Duldet keine fremde Brücke am eigenen Ufer", "Bogenschützen auf allen Mauern, auch aus Holz", "Schwerste Rüstung, Testudo", "Legionäre bauen selbst Feldlager", "Skorpion-Geschütze und beste Katapulte", "Starke, billige Mauern und Türme", "Gebäude bessern sich selbst aus", "Ertragreiche Äcker und Bergwerke"],
   weak: ["Langsames Heer", "Schwache Reiter und Schützen"],
   unique: "legionary", uniqueTech: "testudo", music: 1,
   leaders: ["Claudia Severa", "Marcus Valerius", "Titus Aquila"],

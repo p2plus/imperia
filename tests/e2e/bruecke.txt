@@ -28,7 +28,7 @@ wait 3
 up_here
 wait 8
 expect count bridge > 1
-sim 1600
+sim 5000
 wait 20
 shot build/tmp/s/br2.png
 wait 3

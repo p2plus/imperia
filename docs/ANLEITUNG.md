@@ -89,7 +89,7 @@ Im *Schnellen Spiel* zeigt die Vorschau genau die Karte, die gespielt wird, mit 
 | Inselreich | Jedes Reich hat seine eigene Insel, ohne Brücken trifft sich niemand |
 | Zwillingsstrom | Zwei tiefe Ströme, dazwischen ein Goldstreifen, der niemandem gehört |
 
-- **Bauen:** Dorfbewohner auswählen, *Bauen: Wirtschaft → Brücke*, dann ans Ufer klicken. Gebaut wird immer die ganze Brücke von Ufer zu Ufer, auch über Furt und Sumpf. Ziehen bestimmt die Richtung. Eine zerstörte Lücke schließt du genauso.
+- **Bauen:** Dorfbewohner auswählen, *Bauen: Wirtschaft → Brücke*, dann ans Ufer klicken. Gebaut wird immer die ganze Brücke von Ufer zu Ufer, auch über Furt und Sumpf. Ziehen bestimmt die Richtung. Eine zerstörte Lücke schließt du genauso. Ein Stück dauert mit einem Arbeiter 30 Sekunden, mit mehreren geht es schneller.
 - **Nutzen:** Auf eigenen und verbündeten Brücken geht es ein Viertel schneller. In einer Furt sind alle langsamer.
 - **Gefahr:** Auch Feinde dürfen hinüber. Ein Turm am Brückenkopf lohnt sich, und eine Brücke lässt sich abreißen oder zerstören.
 - **Minikarte:** Brücken sind hell eingezeichnet. *Rohstoffe* hebt Gold, Stein und Nahrung hervor, *Truppen* blendet Einheiten ein und aus.
@@ -100,7 +100,7 @@ Im *Schnellen Spiel* zeigt die Vorschau genau die Karte, die gespielt wird, mit 
 |---|---|
 | Schwarzerde | Felder bringen 25 % mehr. Jedes Reich hat einen Flecken in der Nähe |
 | Heide | Felder bringen 20 % weniger |
-| Sumpf | trägt keine Gebäude, Fußvolk ist ein Drittel langsamer, Reiter und Belagerung halb so schnell |
+| Sumpf | trägt keine Gebäude. Fußvolk und Geschütze versinken darin und gehen außen herum. Reiter kommen nur im Galopp hindurch: Bleiben sie stehen, versinken auch sie. Eine Brücke führt sicher hinüber |
 | Geröll | bremst Reiter und Belagerung um ein Viertel, Fußvolk nicht |
 
 Beim Platzieren eines Feldes steht der Bodenertrag oben im Bild. Auf der Minikarte haben alle Bodenarten eigene Farben.

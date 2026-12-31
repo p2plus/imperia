@@ -52,6 +52,7 @@ struct Ent {
   int chase = 0;  // so lange läuft die Einheit schon einem Fliehenden nach, ohne ihn zu erreichen
   int16_t squad = 0; V2 slot;   // marschiert im Verband (Nummer + 1); Platz darin: x nach rechts, y nach vorn
   int pace = 0;   // Marschtempo in Formation, 0 = eigenes
+  int sink = 0;   // Sekunden, die sie schon im Sumpf festsitzt
   int burn = 0; int8_t burnBy = -1;              // brennt noch so viele Schritte
   int panicUntil = 0, readyAt = 0; int16_t aura = 0;   // Panik bis; Heilruf wieder bereit ab; Held, der ausstrahlt (Definition + 1)
   uint8_t spotted = 0;  // Bit je Spieler: hat den Getarnten entdeckt
@@ -161,6 +162,10 @@ struct World {
   void bless(Ent& temple, int nr);
   bool thicket(int x, int y) const { int k = 0; for (int v = y - 1; v <= y + 1; v++) for (int u = x - 1; u <= x + 1; u++) if (inMap(u, v)) if (int n = nodeAt[size_t(idx(u, v))]; n && nodes[size_t(n - 1)].type == NodeType::Tree) k++; return k >= 2; }   // zwischen Bäumen
   bool passable(int x, int y, int player) const { if (!inMap(x, y)) return false; int i = idx(x, y); uint8_t b = block[i]; if (!b) return true; if (b != 4 || player < 0) return false; const Ent* g = get(occ[i]); return g && players[g->owner].team == players[player].team; }
+  // Offener Sumpf ohne Brücke darüber: Fußvolk und Geschütze versinken, Reiter kommen nur im Galopp hindurch
+  bool mire(int x, int y) const { return inMap(x, y) && terrain[size_t(idx(x, y))] == MARSH && !occ[size_t(idx(x, y))]; }
+  bool rides(const Ent& e) const { return (defs->defs[size_t(e.def)].tags & defs->tagBit("cavalry")) != 0; }
+  bool walkable(const Ent& e, int x, int y) const { return passable(x, y, e.owner) && (!mire(x, y) || rides(e) || mire(e.cx(), e.cy())); }   // wer schon drinsteckt, darf hinaus
   int distTo(const Ent& u, Id target) const;      // Abstand Einheit -> Rand des Ziels, 1/1024 Kachel; INT32_MAX wenn weg
   V2 targetPos(Id target) const;
   Cost costOf(int p, int def) const { return defs->costFor(players[p].faction, def); }   // Preis für dieses Volk
@@ -260,5 +265,5 @@ private:
   friend struct Archive; template <class A> void serialize(A& a);
 };
 const char* resName(int r);
-bool clearLine(const World& w, V2 a, V2 b, int player);   // freie Bahn für eine Einheit
+bool clearLine(const World& w, V2 a, V2 b, int player, bool dry = true);   // freie Bahn für eine Einheit
 }

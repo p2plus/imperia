@@ -2,6 +2,7 @@
 // Darstellung: eigener OpenGL-3.3-Renderer (Instancing, Schatten, HDR, Nachbearbeitung). raylib liefert nur Fenster und 2D.
 #include "sim/world.h"
 #include <cmath>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -20,10 +21,14 @@ struct Cam { V3 target; float dist = 26, yaw = 0, pitch = .92f, fov = .62f; V3 e
 struct Quality { float scale = 1, bright = 1; int shadow = 2048; bool refl = true, ao = true, vol = true, blur = true, bloom = true, detail = true, grass = true; };
 struct Sky { V3 sun{-.5f, .78f, .42f}, col{3.3f, 2.95f, 2.4f}; float cloud = 0, wet = 0, snow = 0, wind = .2f, haze = .0012f, vol = .012f, flash = 0; V3 lift{0, 0, .012f}, gain{1.02f, 1, .97f}; float sat = 1.14f, exp = .82f; V3 leaf{.30f, .14f, .03f}, turf{.16f, .15f, .06f}; float leafA = 0, turfA = 0, bare = 0, bloom = 1; };
 struct Particle { V3 p, v; float life = 1, max = 1, size = .2f, grow = 0, grav = 0, drag = 0; float r = 1, g = 1, b = 1, a = 1; int kind = 0; float rot = 0; };   // kind 0 Rauch (weich), 1 Glut (additiv), 2 Strich (Regen), 3 Flocke
+struct Vtx { float p[3], n[3]; uint8_t c[4]; float k, t; }; static_assert(sizeof(Vtx) == 36);
+class Fila;
 struct Tint { uint32_t team = 0xFFFFFF; float sway = 0, mark = 0, opacity = 1; };
 
 class Renderer {
+  friend class Fila; std::unique_ptr<Fila> fila; unsigned bildProg = 0;
 public:
+  Renderer(); ~Renderer(); bool modern = false; std::string modernErr;   // modern: vor init() setzen, zeichnet mit Filament statt mit dem alten OpenGL-Weg
   bool init(const std::string& assets, std::string& err); void shutdown();
   void setWorld(const sim::World* w, uint32_t seed); void retile(int x0, int y0, int x1, int y1);   // Gelände neu bauen
   void updateFog(int player, float dt, bool all); float vis(float x, float z) const;
@@ -35,8 +40,11 @@ public:
   void setCam(const Cam& c, int w, int h);                       // vor add() aufrufen: bestimmt sichtbaren Ausschnitt
   bool seen(float x, float z, float r) const { return x > vx0 - r && x < vx1 + r && z > vz0 - r && z < vz1 + r; }
   void frame(float time, const Sky& s, const Quality& q, const std::vector<Particle>& ps, bool cut);
+  void present();   // nach der Oberfläche, vor dem Fenstertausch
   V3 rayDir(float sx, float sy) const; bool pick(float sx, float sy, V3& hit) const; bool project(V3 p, float& sx, float& sy) const;     // Pixel des Fensters (0..w, 0..h)
   unsigned icon(int model, uint32_t team, int size, bool portrait, float yaw = .55f);                 // rendert in eine neue Textur
+  // Messung je Abschnitt: wartet nach jedem Schritt auf die Grafikkarte, nur für "bench teile"
+  enum Slot { SIM, INPUT, BUILD, SHADOW, MIRROR, WORLD, UNITS, WATERFX, POST, HUD, SWAP, NSLOT }; bool probing = false; double spent[NSLOT] = {}, probeAt = 0; int probeN = 0; void mark(int slot); void dump(const std::string& file); std::string dumpTo, filmTo; int filmN = 0; bool dumpFull = false;
   int drawn = 0, tris = 0; int viewer = 0; bool seeAll = false, unitMode = false;   // unitMode: folgende add() sind Einheiten und scheinen durch Verdeckung
   const Cam& cam() const { return camera; }
   float vx0 = 0, vx1 = 0, vz0 = 0, vz1 = 0;

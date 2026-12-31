@@ -100,11 +100,21 @@ def leaf():
 
 
 out = sys.argv[sys.argv.index("--") + 1:]; layers = [f() for f in (grass, soil, masonry, planks, tiles, thatch, plaster, bark, rock, cloth, metal, gravel)]; lf = leaf()
-with open(out[0], "wb") as f:
-    np.array([N, len(layers)], np.uint32).tofile(f)
-    for c, _ in layers: c.tofile(f)
-    for _, n in layers: n.tofile(f)
-    lf.tofile(f)
+if out[0].endswith(".bin"):   # roh, für die Vorschau unter tools/enginevergleich
+    with open(out[0], "wb") as f:
+        np.array([N, len(layers)], np.uint32).tofile(f)
+        for c, _ in layers: c.tofile(f)
+        for _, n in layers: n.tofile(f)
+        lf.tofile(f)
+else:   # Ordner fürs Spiel: Farbe, Relief mit Rauheit und (Verschattung, Höhe) je Schicht als JPEG, das Laub als PNG
+    import bpy, os
+    os.makedirs(out[0], exist_ok=True)
+    def save(name, a, fmt):
+        a = np.dstack([a, np.full(a.shape[:2], 255, np.uint8)]) if a.shape[2] == 3 else a
+        b = bpy.data.images.new(name, N, N, alpha=True); b.colorspace_settings.name = "Non-Color"; b.alpha_mode = "CHANNEL_PACKED"; b.pixels.foreach_set((a[::-1] / 255.).astype(np.float32).ravel()); b.file_format = fmt; b.save(filepath=os.path.join(out[0], name), quality=88)
+    for i, (c, n) in enumerate(layers):
+        save(f"farbe{i:02}.jpg", c[..., :3], "JPEG"); save(f"form{i:02}.jpg", n[..., :3], "JPEG"); save(f"tiefe{i:02}.jpg", np.dstack([c[..., 3], n[..., 3], n[..., 3]]), "JPEG")
+    save("blatt.png", lf, "PNG")
 if len(out) > 1:
     import bpy
     s = 340; row = lambda q: np.concatenate(q, 1); im = np.concatenate([row([layers[i][0][::3, ::3, :3][:s, :s] for i in range(a, a + 6)]) for a in (0, 6)] + [row([layers[i][1][::3, ::3, :3][:s, :s] for i in range(a, a + 6)]) for a in (0, 6)]); im = np.dstack([im, np.full(im.shape[:2], 255, np.uint8)]) / 255.; b = bpy.data.images.new("v", im.shape[1], im.shape[0]); b.pixels = im[::-1].astype(np.float32).ravel(); b.filepath_raw = out[1]; b.file_format = "PNG"; b.save()

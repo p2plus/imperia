@@ -1,0 +1,12 @@
+material {
+  name : umriss, shadingModel : unlit, instanced : true, culling : none, vertexDomain : object, depthWrite : false, requires : [ color, custom0, custom1 ],
+  parameters : [ { type : sampler2d, name : inst, format : float, precision : high }, { type : int, name : base } ], variables : [ team ]
+}
+vertex {
+#include "instanz.glsl"
+  void materialVertex(inout MaterialVertexInputs material) {   // verdeckte Einheiten in Teamfarbe; etwas zum Auge gerückt, damit Füße im Gras nicht als verdeckt gelten
+    float t, mark, sway, deck; mat4 M = instanz(t, mark, sway, deck); vec4 g3 = global(3); vec3 p = getPosition().xyz, n = getCustom0().xyz; gelenk(p, n, getCustom1().x, sway, M[3].xyz, g3.w, g3.x); vec4 w = getWorldFromModelMatrix() * (M * vec4(p, 1.)); vec3 zum = normalize(getWorldCameraPosition() - w.xyz);
+    material.team = vec4(farbe24(t), abs(dot(normalize(mat3(M) * n), zum))); w.xyz += zum * .30; material.worldPosition = w;
+  }
+}
+fragment { void material(inout MaterialInputs material) { prepareMaterial(material); if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 4.) > 2.5) discard; material.baseColor = vec4(pow(variable_team.rgb, vec3(2.2)) * (.55 + 1.1 * (1. - variable_team.a)), 1.); } }

@@ -1,0 +1,17 @@
+// Markierungen am Boden, Rauch, Funken, Regen und Schnee. custom0: Lage im Fleck, Art (-1 Markierung, 0 Rauch, 1 Glut, 2 Regen, 3 Flocke), Zufall
+material {
+  name : wirkung, shadingModel : unlit, culling : none, vertexDomain : object, blending : transparent, depthWrite : false, requires : [ color, custom0 ], variables : [ fleck ]
+}
+vertex { void materialVertex(inout MaterialVertexInputs material) { material.fleck = getCustom0(); } }
+fragment {
+  float streu(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float rausch(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(streu(i), streu(i + vec2(1., 0.)), f.x), mix(streu(i + vec2(0., 1.)), streu(i + vec2(1., 1.)), f.x), f.y); }
+  void material(inout MaterialInputs material) {
+    prepareMaterial(material); vec4 m = variable_fleck, f = getColor(); vec3 k = pow(f.rgb, vec3(2.2)); float r = length(m.xy), a;
+    if (m.z < -.5) { material.baseColor = vec4(k * 1.6 * f.a, f.a); return; }
+    if (m.z < .5) { float n = rausch(m.xy * 1.8 + m.w * 7.) * .65 + rausch(m.xy * 4.3 - m.w * 5.) * .35; a = smoothstep(1., .15, r + (n - .5) * .9) * f.a; material.baseColor = vec4(k * (.55 + .45 * clamp(m.y * .6 - m.x * .3 + .5, 0., 1.)) * 1.15 * a, a); }
+    else if (m.z < 1.5) { a = pow(max(1. - r, 0.), 1.6) * f.a; material.baseColor = vec4(k * 5. * a, 0.); }
+    else if (m.z < 2.5) { a = f.a * (1. - abs(m.x)); material.baseColor = vec4(k * .7 * a, .6 * a); }
+    else { a = smoothstep(1., .4, r) * f.a; material.baseColor = vec4(k * 1.1 * a, a); }
+  }
+}

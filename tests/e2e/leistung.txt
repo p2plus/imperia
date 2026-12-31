@@ -11,6 +11,9 @@ wait 60
 bench start
 wait 300
 bench end Basis
+bench teile
+wait 60
+bench auswertung Basis
 shot build/tmp/s/p0.png
 wait 3
 spawn legionary 0 60 -11 8
@@ -26,6 +29,11 @@ wait 40
 bench start
 wait 500
 bench end Schlacht
+bench teile
+wait 60
+bench auswertung Schlacht
+bench szene build/tmp/s/szene.bin
+wait 3
 shot build/tmp/s/p1.png
 wait 3
 zoom 45
@@ -33,3 +41,6 @@ wait 40
 bench start
 wait 200
 bench end Weitester Blick
+bench teile
+wait 60
+bench auswertung Weitester Blick

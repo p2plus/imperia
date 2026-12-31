@@ -38,11 +38,21 @@ void Renderer::target(Target& t, int w, int h, int fmt, bool depth) {
   if (depth) { tex(t.dep, GL_DEPTH_COMPONENT24, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, GL_NEAREST); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, t.dep, 0); }
   if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) std::fprintf(stderr, "Framebuffer %dx%d unvollständig\n", w, h); }
 
+// Modelle aus Mods sind fremde Dateien: Aufbau, Indizes und Zahlen vollständig prüfen, bevor etwas davon geladen wird
+static bool soundModel(const std::string& f) {
+  std::error_code ec; if (!std::filesystem::is_regular_file(std::filesystem::symlink_status(f, ec)) || std::filesystem::file_size(f, ec) > 32u << 20 || ec) return false;
+  std::ifstream in(f, std::ios::binary); std::vector<char> b((std::istreambuf_iterator<char>(in)), {}); size_t o = 0; bool ok = true;
+  auto have = [&](size_t n) { return ok = ok && n <= b.size() - o; }; auto u32 = [&]() { uint32_t v = 0; if (have(4)) { std::memcpy(&v, &b[o], 4); o += 4; } return v; };
+  auto floats = [&](size_t at, int n) { for (int k = 0; k < n; k++) { float x; std::memcpy(&x, &b[at + size_t(k) * 4], 4); if (!std::isfinite(x) || std::fabs(x) > 1000) ok = false; } };
+  auto mesh = [&](uint32_t nv, uint32_t ni) { if (nv > 65536 || ni % 3 || !have(size_t(nv) * 36 + size_t(ni) * 2)) { ok = false; return; } for (uint32_t i = 0; i < nv; i++) { floats(o + size_t(i) * 36, 6); floats(o + size_t(i) * 36 + 28, 2); } o += size_t(nv) * 36; for (uint32_t i = 0; i < ni; i++) { uint16_t x; std::memcpy(&x, &b[o + size_t(i) * 2], 2); if (x >= nv) ok = false; } o += size_t(ni) * 2; };
+  if (b.size() < 12 || std::memcmp(b.data(), "IMPM\2\0\0\0", 8)) return false; o = 8; const uint32_t n = u32(); if (!n || n > 63) return false;
+  for (uint32_t k = 0; k < n && ok; k++) { if (!have(1)) break; const size_t l = uint8_t(b[o++]); if (!have(l + 20)) break; o += l; floats(o, 3); o += 12; uint32_t nv = u32(), ni = u32(); mesh(nv, ni); if (!ok) break; nv = u32(); ni = u32(); if (ok) mesh(nv, ni); }
+  return ok && o == b.size(); }
 bool Renderer::init(const std::string& assets, std::string& err) {
   dir = assets; std::vector<Vtx> V; std::vector<uint32_t> I; std::vector<std::string> files; std::error_code ec;
   for (auto& f : std::filesystem::directory_iterator(dir + "/models", ec)) if (f.path().extension() == ".impm") files.push_back(f.path().string()); if (files.empty()) { err = "keine Modelle in " + dir + "/models"; return false; } std::sort(files.begin(), files.end());
   const size_t core = files.size(); for (auto& d : extra) for (auto& f : std::filesystem::directory_iterator(d, ec)) if (f.path().extension() == ".impm" && std::none_of(files.begin(), files.end(), [&](auto& q) { return std::filesystem::path(q).stem() == f.path().stem(); })) files.push_back(f.path().string());
-  for (size_t i = core; i < files.size();) { std::ifstream in(files[i], std::ios::binary); char h[8] = {}; in.read(h, 8); if (std::memcmp(h, "IMPM\2\0\0\0", 8)) { std::fprintf(stderr, "Mod-Modell übersprungen: %s\n", files[i].c_str()); files.erase(files.begin() + long(i)); } else i++; }
+  for (size_t i = core; i < files.size();) if (!soundModel(files[i])) { std::fprintf(stderr, "Mod-Modell übersprungen: %s\n", files[i].c_str()); files.erase(files.begin() + long(i)); } else i++;
   for (auto& f : files) { std::ifstream in(f, std::ios::binary); std::vector<char> b((std::istreambuf_iterator<char>(in)), {}); size_t o = 4; auto need = [&](size_t n) { return o + n <= b.size(); }; auto u32 = [&]() { uint32_t v = 0; if (need(4)) std::memcpy(&v, &b[o], 4); o += 4; return v; };
     if (b.size() < 12 || std::memcmp(b.data(), "IMPM", 4) || u32() != 2) { err = "Modell unlesbar: " + f; return false; } uint32_t n = u32(); Model m; m.lo = {99, 99, 99}; m.hi = {-99, -99, -99};
     for (uint32_t k = 0; k < n; k++) { Part p; if (!need(1)) break; size_t l = uint8_t(b[o++]); if (!need(l + 20)) break; p.name.assign(&b[o], l); o += l; std::memcpy(&p.pivot, &b[o], 12); o += 12; uint32_t nv = u32(), ni = u32(); if (!need(size_t(nv) * 36 + size_t(ni) * 2)) { err = "Modell abgeschnitten: " + f; return false; }

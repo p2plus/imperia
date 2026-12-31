@@ -21,7 +21,7 @@ struct App {
   // ---- Grundlagen ----
   sim::Defs defs; script::Script js; gfx::Renderer ren; gfx::Scene scene; Settings set; Setup setup; Input in; std::string res, home; float dt = 0, time = 0, S = 1; int W = 0, H = 0; float dpi = 1; bool quit = false, hidden = false;
   enum class Scr { Main, Skirmish, Campaign, Briefing, Load, Settings, Help, Tree, Game, Mods } scr = Scr::Main, back = Scr::Main; int tab = 0, brief = -1, rebinding = -1; float scrollY = 0; std::string notice; float noticeT = 0;
-  std::vector<Mod> mods; int modsWait = 0; void scanMods(); void useLang(const std::string& id); bool loadData(); void applyMods(); void dropMods(); std::string installMod(const std::string& file); void modsMenu();
+  std::vector<Mod> mods; int modsWait = 0; void scanMods(); void useLang(const std::string& id); bool loadData(); void applyMods(); void dropMods(); void drop(const std::vector<std::string>& files); std::string installMod(const std::string& file); void modsMenu();
   // ---- Oberfläche ----
   Font2 title, text, bold; struct Hot { std::string label; Rectangle r; }; std::vector<Hot> hots, hotsPrev; std::string tip; std::vector<std::string> tipLines; bool overUI = false; std::map<std::string, Texture2D> icons; const void* slide = nullptr; uint32_t accent[4] = {0xB3392FFF, 0x3F6E8CFF, 0x8E2B45FF, 0};
   Color c(uint32_t rgba) const { return GetColor(rgba); } float tw(const Font2& f, const std::string& s, float px) const; void put(const Font2& f, const std::string& s, float x, float y, float px, Color k, int align = 0); float wrap(const std::string& s, Rectangle r, float px, Color k, bool draw = true);

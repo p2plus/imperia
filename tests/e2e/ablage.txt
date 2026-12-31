@@ -1,0 +1,27 @@
+wait 20
+expectmod !gutes_archiv
+drop tests/mods_ablage/fremd.w3x
+expect screen = 9
+wait 5
+shot build/tmp/s/abl1.png
+wait 3
+drop tests/mods_ablage/boeses_archiv.zip
+expectmod !boeses_archiv
+wait 5
+shot build/tmp/s/abl2.png
+wait 3
+drop tests/mods_ablage/ausbruch.zip
+wait 3
+drop tests/mods_ablage/einzeln.js
+expectmod einzeln
+wait 3
+drop tests/mods_ablage/gutes_archiv.zip
+expectmod gutes_archiv
+wait 5
+ui Mod gutes_archiv
+wait 8
+shot build/tmp/s/abl3.png
+wait 3
+drop tests/mods/kaputt
+expectmod kaputt
+wait 5

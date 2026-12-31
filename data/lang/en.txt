@@ -1186,3 +1186,5 @@ Sieg in {} => Victory in {}
 Der Spielstand entstand ohne Mods => This save was made without mods
 Der Spielstand braucht diese Mods: {} => This save needs these mods: {}
 Mods: {} => Mods: {}
+Mod abgelehnt: zu groß => Mod rejected: too large
+Mod abgelehnt: enthält Verknüpfungen oder ist zu groß => Mod rejected: contains links or is too large

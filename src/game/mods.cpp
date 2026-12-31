@@ -1,6 +1,7 @@
 // Mods: Ordner oder einzelne .js-Dateien, per Klick an und aus. Fehler treffen nur den Mod, der sie macht.
 #include "app.h"
 #include <algorithm>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -11,8 +12,8 @@ void App::scanMods() {
   mods.clear(); std::error_code ec; auto on = split(set.mods);
   for (bool own : {false, true}) { std::vector<fs::path> l; for (auto& e : fs::directory_iterator(own ? home + "/mods" : res + "/mods", ec)) if (e.path().filename().string()[0] != '.') l.push_back(e.path()); std::sort(l.begin(), l.end());
     for (auto& p : l) { Mod m; m.path = p.string(); m.own = own; m.id = p.stem().string(); m.name = m.id; std::replace(m.id.begin(), m.id.end(), ',', '_'); if (std::any_of(mods.begin(), mods.end(), [&](auto& q) { return q.id == m.id; })) m.id += "_eigen";
-      if (fs::is_directory(p, ec)) { bool js_ = false; for (auto& f : fs::directory_iterator(p, ec)) js_ |= f.path().extension() == ".js"; if (!js_ && !fs::exists(p / "lang", ec)) continue; std::ifstream i(p / "mod.txt"); std::string s; while (std::getline(i, s)) { auto k = s.find(':'); if (k == std::string::npos) continue; std::string a = s.substr(0, k), b = s.substr(std::min(s.size(), s.find_first_not_of(' ', k + 1))); if (a == "name") m.name = b; else if (a == "text") m.desc = b; else if (a == "stil") m.style = b; else if (a == "von") m.author = b; else if (a == "version") m.version = b; } }
-      else if (p.extension() != ".js") continue; else { std::ifstream i(p); std::string s; std::getline(i, s); if (s.rfind("//", 0) == 0) m.desc = s.substr(std::min(s.size(), s.find_first_not_of("/ "))); }
+      if (fs::is_directory(p, ec)) { bool js_ = false; for (auto& f : fs::directory_iterator(p, ec)) js_ |= f.path().extension() == ".js"; if (!js_ && !fs::exists(p / "lang", ec)) continue; std::string txt(16384, 0); { std::ifstream i(p / "mod.txt", std::ios::binary); i.read(txt.data(), std::streamsize(txt.size())); txt.resize(size_t(i.gcount())); } std::istringstream i(txt); std::string s; while (std::getline(i, s)) { if (!s.empty() && s.back() == '\r') s.pop_back(); auto k = s.find(':'); if (k == std::string::npos) continue; std::string a = s.substr(0, k), b = s.substr(std::min(s.size(), s.find_first_not_of(' ', k + 1))); if (a == "name") m.name = b; else if (a == "text") m.desc = b; else if (a == "stil") m.style = b; else if (a == "von") m.author = b; else if (a == "version") m.version = b; } }
+      else if (p.extension() != ".js") continue; else { std::ifstream i(p); std::string s(400, 0); i.getline(s.data(), 400); s.resize(std::strlen(s.c_str())); if (s.rfind("//", 0) == 0) m.desc = s.substr(std::min(s.size(), s.find_first_not_of("/ "))); }
       m.on = has(on, m.id); mods.push_back(m); } }
   std::stable_sort(mods.begin(), mods.end(), [&](const Mod& a, const Mod& b) { auto pos = [&](const Mod& m) { return std::find(on.begin(), on.end(), m.id) - on.begin(); }; return a.on && b.on && pos(a) < pos(b); }); }
 void App::useLang(const std::string& id) { std::vector<std::string> d; for (auto& m : mods) d.push_back(m.path); lang::use(id, d); }
@@ -29,17 +30,27 @@ void App::applyMods() {
   else if (js.errorCount) { std::string l = js.lastError.substr(0, js.lastError.find('\n')); for (auto& m : mods) if (m.on) m.err = "Computergegner: " + l; }
   if (!w) quit = true; if (!scripted || !hidden) set.save(home + "/einstellungen.txt"); scr = Scr::Mods; back = Scr::Main; }
 // Ziehen und ablegen: Ordner, .js oder .zip aufs Fenster
-void App::dropMods() {
-  if (!IsFileDropped()) return; FilePathList l = LoadDroppedFiles(); std::string last; for (unsigned i = 0; i < l.count; i++) last = installMod(l.paths[i]); UnloadDroppedFiles(l); if (scr == Scr::Game && !demo) { say(last); return; } auto keep = mods; scanMods(); for (auto& m : mods) for (auto& k : keep) if (k.path == m.path) m.on = k.on; useLang(lang::current()); scr = Scr::Mods; back = Scr::Main; say(last); }
+void App::dropMods() { if (!IsFileDropped()) return; FilePathList l = LoadDroppedFiles(); std::vector<std::string> v(l.paths, l.paths + l.count); UnloadDroppedFiles(l); drop(v); }
+void App::drop(const std::vector<std::string>& files) {
+  std::string last; for (auto& f : files) last = installMod(f); if (scr == Scr::Game && !demo) { say(last); return; } auto keep = mods; scanMods(); for (auto& m : mods) for (auto& k : keep) if (k.path == m.path) m.on = k.on; useLang(lang::current()); scr = Scr::Mods; back = Scr::Main; scrollY = 1e6f; say(last); }
+// Nur gewöhnliche Dateien und Ordner, keine Verknüpfungen nach draußen, begrenzte Menge
+static bool harmless(const fs::path& root, bool& mod) {
+  std::error_code ec; mod = false; size_t n = 0; uintmax_t sum = 0; if (!fs::is_directory(fs::symlink_status(root, ec))) return false;
+  for (fs::recursive_directory_iterator i(root, ec), end; !ec && i != end; i.increment(ec)) { auto st = i->symlink_status(ec); if (ec || (!fs::is_regular_file(st) && !fs::is_directory(st)) || ++n > 4000) return false; if (fs::is_regular_file(st) && (sum += i->file_size(ec)) > (256u << 20)) return false; if (i.depth() == 0) mod |= i->path().extension() == ".js" || i->path().filename() == "lang"; }
+  return !ec; }
 std::string App::installMod(const std::string& file) {
-  std::error_code ec; fs::path p(file); std::string x = p.extension().string(); for (char& ch : x) ch = char(std::tolower(static_cast<unsigned char>(ch))); fs::path to = fs::path(home) / "mods" / p.filename();
-  for (const char* f : {".mpq", ".w3x", ".w3m", ".sc2mod", ".sc2map", ".scx", ".scm", ".big", ".mix", ".slp", ".drs", ".aoe2mod", ".dat", ".civ5mod", ".civ6mod", ".modinfo", ".scx2", ".aoe2scenario"}) if (x == f) return "Dateien anderer Spiele kann IMPERIA nicht lesen, nur eigene Mods";
-  if (x == ".zip") to = fs::path(home) / "mods" / p.stem(); if (fs::exists(to, ec)) return "Gibt es schon: " + p.stem().string();
-  if (fs::is_directory(p, ec)) { bool ok = fs::exists(p / "lang", ec); for (auto& f : fs::directory_iterator(p, ec)) ok |= f.path().extension() == ".js"; if (!ok) return "Kein IMPERIA-Mod: keine .js-Datei darin"; fs::copy(p, to, fs::copy_options::recursive | fs::copy_options::skip_symlinks, ec); }
-  else if (x == ".js") fs::copy_file(p, to, ec);
-  else if (x == ".zip") { if (!platform::unzip(file, to.string())) { fs::remove_all(to, ec); return "Archiv lässt sich nicht öffnen"; } std::vector<fs::path> in_; for (auto& f : fs::directory_iterator(to, ec)) if (f.path().filename() != "__MACOSX") in_.push_back(f.path()); if (in_.size() == 1 && fs::is_directory(in_[0], ec)) { fs::path t = to; t += ".neu"; fs::rename(in_[0], t, ec); fs::remove_all(to, ec); fs::rename(t, to, ec); } bool ok = fs::exists(to / "lang", ec); for (auto& f : fs::directory_iterator(to, ec)) ok |= f.path().extension() == ".js"; if (!ok) { fs::remove_all(to, ec); return "Kein IMPERIA-Mod: keine .js-Datei darin"; } }
-  else return "Kein IMPERIA-Mod: Ordner, .js oder .zip ablegen";
-  return ec ? "Kopieren fehlgeschlagen" : "Mod hinzugefügt: " + p.stem().string(); }
+  std::error_code ec; fs::path p(file); if (p.filename().empty()) p = p.parent_path(); std::string x = p.extension().string(); for (char& ch : x) ch = char(std::tolower(static_cast<unsigned char>(ch)));
+  for (const char* f : {".mpq", ".w3x", ".w3m", ".sc2mod", ".sc2map", ".scx", ".scm", ".big", ".mix", ".slp", ".drs", ".aoe2mod", ".dat", ".civ5mod", ".civ6mod", ".modinfo", ".aoe2scenario"}) if (x == f) return "Dateien anderer Spiele kann IMPERIA nicht lesen, nur eigene Mods";
+  const bool zip = x == ".zip", dir = fs::is_directory(p, ec); const fs::path to = fs::path(home) / "mods" / (zip ? p.stem() : p.filename()), tmp = fs::path(home) / "mods" / ".neu"; if (fs::exists(fs::symlink_status(to, ec))) return "Gibt es schon: " + to.stem().string();
+  if (!zip && !dir && x != ".js") return "Kein IMPERIA-Mod: Ordner, .js oder .zip ablegen";
+  if (!zip && !dir) { if (fs::file_size(p, ec) > (4u << 20) || ec) return "Mod abgelehnt: zu groß"; fs::copy_file(p, to, ec); return ec ? "Kopieren fehlgeschlagen" : "Mod hinzugefügt: " + to.stem().string(); }
+  bool mod = false; fs::path from = p; fs::remove_all(tmp, ec); auto stop = [&](const char* s) { fs::remove_all(tmp, ec); return std::string(s); };
+  if (zip) { if (!platform::unzip(file, tmp.string())) return stop("Archiv lässt sich nicht öffnen"); from = tmp; }
+  if (!harmless(from, mod)) return stop("Mod abgelehnt: enthält Verknüpfungen oder ist zu groß");
+  if (!mod && zip) { std::vector<fs::path> in_; for (auto& f : fs::directory_iterator(tmp, ec)) if (f.path().filename() != "__MACOSX") in_.push_back(f.path()); if (in_.size() == 1 && fs::is_directory(in_[0], ec)) { from = in_[0]; if (!harmless(from, mod)) mod = false; } }
+  if (!mod) return stop("Kein IMPERIA-Mod: keine .js-Datei darin");
+  if (zip) fs::rename(from, to, ec); else { fs::copy(from, tmp, fs::copy_options::recursive | fs::copy_options::copy_symlinks, ec); if (!ec && !harmless(tmp, mod)) return stop("Mod abgelehnt: enthält Verknüpfungen oder ist zu groß"); if (!ec) fs::rename(tmp, to, ec); }
+  const bool bad = bool(ec); fs::remove_all(tmp, ec); return bad ? "Kopieren fehlgeschlagen" : "Mod hinzugefügt: " + to.stem().string(); }
 void App::modsMenu() {
   header("Mods"); float x = float(W) / 2 - 560 * S, y = 104 * S, wd = 1120 * S, h = float(H) - y - 92 * S, rh = 74 * S; panel({x, y, wd, h}); float mx = std::max(0.f, float(mods.size()) * (rh + 8 * S) + 20 * S - h); scrollY = std::clamp(scrollY - in.panY - in.wheel * 40 * S, 0.f, mx); bool changed = false;
   if (mods.empty()) put(text, "Noch keine Mods", float(W) / 2, y + h * .45f, 22 * S, c(0xB9A98BFF), 1);

@@ -124,7 +124,7 @@ std::string Script::loadSource(Defs& out, const std::vector<std::pair<std::strin
 std::string Script::load(Defs& out, const std::string& dir, const std::vector<std::string>& mods) {
   std::vector<std::pair<std::string, std::string>> files; std::error_code ec; modsLoaded.clear();
   auto add = [&](const std::string& p, bool mod) { std::vector<fs::path> l; if (mod && fs::is_regular_file(p, ec)) l.push_back(p); else for (auto& e : fs::directory_iterator(p, ec)) if (e.path().extension() == ".js" && e.path().filename().string()[0] != '.') l.push_back(e.path()); std::sort(l.begin(), l.end());
-    for (auto& f : l) { std::ifstream in(f, std::ios::binary); std::stringstream s; s << in.rdbuf(); files.push_back({f.filename().string(), s.str()}); if (mod) modsLoaded.push_back(f.filename().string()); } };
+    for (auto& f : l) { if (mod && fs::file_size(f, ec) > (4u << 20)) { files.push_back({f.filename().string(), "throw new Error('Datei zu groß')"}); continue; } std::ifstream in(f, std::ios::binary); std::stringstream s; s << in.rdbuf(); files.push_back({f.filename().string(), s.str()}); if (mod) modsLoaded.push_back(f.filename().string()); } };
   add(dir, false); add(dir + "/factions", false); add(dir + "/ai", false); if (files.empty()) return "Keine Spieldaten in " + dir;
   for (auto& m : mods) add(m, true);
   return loadSource(out, files);

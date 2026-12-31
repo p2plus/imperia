@@ -65,7 +65,7 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 ## was passt
 
 - partien laufen durch, von der ersten hütte bis zum letzten turm
-- simulation ist deterministisch, gleicher seed gleiches spiel. 85 tests grün, dazu 53 abläufe durch die oberfläche
+- simulation ist deterministisch, gleicher seed gleiches spiel. 85 tests grün, dazu 54 abläufe durch die oberfläche
 - spielstände, kampagne, mods, tastenbelegung
 - helden, wetter, belagerung mit rammen und katapulten
 - formationen, die auch unterwegs halten

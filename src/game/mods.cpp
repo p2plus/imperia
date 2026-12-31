@@ -34,6 +34,8 @@ void App::dropMods() { if (!IsFileDropped()) return; FilePathList l = LoadDroppe
 void App::drop(const std::vector<std::string>& files) {
   std::string last; for (auto& f : files) last = installMod(f); if (scr == Scr::Game && !demo) { say(last); return; } auto keep = mods; scanMods(); for (auto& m : mods) for (auto& k : keep) if (k.path == m.path) m.on = k.on; useLang(lang::current()); scr = Scr::Mods; back = Scr::Main; scrollY = 1e6f; say(last); }
 static constexpr uintmax_t MAXB = 256u << 20; static constexpr size_t MAXF = 4000;
+// Zwischenordner löschen, auch wenn ein Archiv Ordner ohne Rechte mitbringt
+static void clear(const fs::path& p) { std::error_code ec; if (!fs::is_directory(fs::symlink_status(p, ec))) { fs::remove(p, ec); return; } fs::permissions(p, fs::perms::owner_all, fs::perm_options::add, ec); for (auto& e : fs::directory_iterator(p, ec)) { std::error_code e2; if (fs::is_directory(e.symlink_status(e2))) clear(e.path()); } fs::remove_all(p, ec); }
 // Nur gewöhnliche Dateien und Ordner, keine Verknüpfungen nach draußen, begrenzte Menge
 static bool harmless(const fs::path& root, bool& mod) {
   std::error_code ec; mod = false; size_t n = 0; uintmax_t sum = 0; if (!fs::is_directory(fs::symlink_status(root, ec))) return false;
@@ -45,13 +47,13 @@ std::string App::installMod(const std::string& file) {
   const bool zip = x == ".zip", dir = fs::is_directory(p, ec); const fs::path to = fs::path(home) / "mods" / (zip ? p.stem() : p.filename()), tmp = fs::path(home) / "mods" / ".neu"; if (fs::exists(fs::symlink_status(to, ec))) return "Gibt es schon: " + to.stem().string();
   if (!zip && !dir && x != ".js") return "Kein IMPERIA-Mod: Ordner, .js oder .zip ablegen";
   if (!zip && !dir) { if (fs::file_size(p, ec) > (4u << 20) || ec) return "Mod abgelehnt: zu groß"; fs::copy_file(p, to, ec); return ec ? "Kopieren fehlgeschlagen" : "Mod hinzugefügt: " + to.stem().string(); }
-  bool mod = false; fs::path from = p; fs::remove_all(tmp, ec); auto stop = [&](const char* s) { fs::remove_all(tmp, ec); return std::string(s); };
+  bool mod = false; fs::path from = p; clear(tmp); auto stop = [&](const char* s) { clear(tmp); return std::string(s); };
   if (zip) { if (!platform::unzip(file, tmp.string(), MAXB, MAXF)) return stop("Archiv unlesbar oder zu groß"); from = tmp; }
   if (!harmless(from, mod)) return stop("Mod abgelehnt: enthält Verknüpfungen oder ist zu groß");
   if (!mod && zip) { std::vector<fs::path> in_; for (auto& f : fs::directory_iterator(tmp, ec)) if (f.path().filename() != "__MACOSX") in_.push_back(f.path()); if (in_.size() == 1 && fs::is_directory(in_[0], ec)) { from = in_[0]; if (!harmless(from, mod)) mod = false; } }
   if (!mod) return stop("Kein IMPERIA-Mod: keine .js-Datei darin");
   if (zip) fs::rename(from, to, ec); else { fs::copy(from, tmp, fs::copy_options::recursive | fs::copy_options::copy_symlinks, ec); if (!ec && !harmless(tmp, mod)) return stop("Mod abgelehnt: enthält Verknüpfungen oder ist zu groß"); if (!ec) fs::rename(tmp, to, ec); }
-  const bool bad = bool(ec); fs::remove_all(tmp, ec); return bad ? "Kopieren fehlgeschlagen" : "Mod hinzugefügt: " + to.stem().string(); }
+  const bool bad = bool(ec); clear(tmp); return bad ? "Kopieren fehlgeschlagen" : "Mod hinzugefügt: " + to.stem().string(); }
 void App::modsMenu() {
   header("Mods"); float x = float(W) / 2 - 560 * S, y = 104 * S, wd = 1120 * S, h = float(H) - y - 92 * S, rh = 74 * S; panel({x, y, wd, h}); float mx = std::max(0.f, float(mods.size()) * (rh + 8 * S) + 20 * S - h); scrollY = std::clamp(scrollY - in.panY - in.wheel * 40 * S, 0.f, mx); bool changed = false;
   if (mods.empty()) put(text, "Noch keine Mods", float(W) / 2, y + h * .45f, 22 * S, c(0xB9A98BFF), 1);

@@ -77,14 +77,14 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 
 ## was noch nicht passt
 
-- **balance.** zu zweit geht's: über alle paarungen gewinnt jedes volk zwischen 40 % (azteken) und 57 % (rom). die azteken brauchen hilfe. seitdem hat sich beim sumpf und bei den heeren viel getan, das muss neu gemessen werden
-- **lange partien.** manche sind nach einer stunde noch offen
+- **balance.** wird besser: über alle paarungen gewinnt jedes volk zwischen 44 % (rom) und 53 % (wikinger), gemessen an 160 partien. einzelne paarungen sind noch schief
+- **lange partien.** etwa eine von 27 ist nach 75 minuten noch offen
 - **rückzug.** etwa die hälfte der fliehenden kommt nicht heim
 - **mauern der computergegner** sind nur in rund 60 % der stichproben dicht
 - **zange, lockvogel, belagerung** können die computergegner jetzt, machen es aber noch zu selten
 - **abbau am anderen ufer** klappt, kommt aber oft spät
 - **bildrate.** im schnitt gut, aber einzelne bilder brauchen über 30 ms. dann ruckelt es kurz
-- **grafik.** ufer und bäume spiegeln sich noch nicht im wasser, schnee ist etwas eintönig. einmal ist das spiel in vielen testläufen im grafiktreiber abgestürzt. falls dir das passiert: `--alt` nimmt die alte grafik, und bitte ein issue aufmachen
+- **grafik.** ufer und bäume spiegeln sich noch nicht im wasser, schnee ist etwas eintönig. falls die grafik mal zickt: `--alt` nimmt die alte, und bitte ein issue aufmachen
 - **gedränge.** große haufen am sammelpunkt stehen sich noch im weg
 - **einheitenmodelle** sind noch schlicht, die gebäude sind weiter
 - **mods.** computergegner spielen mit, sind darauf aber nicht fein abgestimmt. mods anderer spiele laufen hier nicht, die formate passen nicht und die inhalte gehören anderen

@@ -1,13 +1,17 @@
 #include "platform.h"
 #import <Cocoa/Cocoa.h>
+#include <algorithm>
 #include <filesystem>
+#include <sys/stat.h>
 #include <unistd.h>
 #define GLFW_INCLUDE_NONE
 extern "C" const char* glfwGetKeyName(int key, int scancode);
 namespace platform {
-bool unzip(const std::string& f, const std::string& to, uintmax_t maxBytes, size_t maxFiles) { @autoreleasepool { NSTask* t = [NSTask new]; t.executableURL = [NSURL fileURLWithPath:@"/usr/bin/ditto"]; t.arguments = @[@"-x", @"-k", [NSString stringWithUTF8String:f.c_str()], [NSString stringWithUTF8String:to.c_str()]]; if (![t launchAndReturnError:nil]) return false; 
+bool unzip(const std::string& f, const std::string& to, uintmax_t maxBytes, size_t maxFiles) { @autoreleasepool { NSTask* t = [NSTask new]; t.executableURL = [NSURL fileURLWithPath:@"/usr/bin/ditto"]; t.arguments = @[@"-x", @"-k", @"--norsrc", @"--noextattr", @"--noacl", [NSString stringWithUTF8String:f.c_str()], [NSString stringWithUTF8String:to.c_str()]]; if (![t launchAndReturnError:nil]) return false; 
     // Archivbomben: Umfang schon während des Entpackens messen, angegebene Größen können gelogen sein
-    bool over = false; for (int i = 0; t.running && !over; i++) { usleep(10000); std::error_code ec; uintmax_t sum = 0; size_t n = 0; for (std::filesystem::recursive_directory_iterator k(to, ec), end; !ec && k != end; k.increment(ec)) { std::error_code e2; if (k->is_regular_file(e2)) { auto z = k->file_size(e2); if (!e2) sum += z; } if (++n > maxFiles) break; } over = sum > maxBytes || n > maxFiles || i > 2000; }
+    bool over = false; int blind = 0; auto check = [&] { std::error_code ec; uintmax_t sum = 0; size_t n = 0; for (std::filesystem::recursive_directory_iterator k(to, ec), end; !ec && k != end; k.increment(ec)) { struct stat st; if (!lstat(k->path().c_str(), &st)) sum += std::max(uintmax_t(st.st_size), uintmax_t(st.st_blocks) * 512); if (++n > maxFiles) return true; }
+      blind = !ec ? 0 : ec == std::errc::no_such_file_or_directory ? blind + 1 : 1000; return sum > maxBytes || blind > 200; };   // nicht lesbar heißt abbrechen
+    for (int i = 0; t.running && !over; i++) { usleep(10000); over = check() || i > 2000; } over = over || check();
     if (over) [t terminate]; [t waitUntilExit]; return !over && t.terminationStatus == 0; } }
 void openFolder(const std::string& p) { [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:p.c_str()]]]; }
 bool german() { return [[[NSLocale preferredLanguages] firstObject] hasPrefix:@"de"]; }

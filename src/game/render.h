@@ -14,7 +14,7 @@ struct M4 { float m[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};   //
   static M4 move(float x, float y, float z) { M4 r; r.m[12] = x; r.m[13] = y; r.m[14] = z; return r; } static M4 move(V3 v) { return move(v.x, v.y, v.z); } static M4 scale(float x, float y, float z) { M4 r; r.m[0] = x; r.m[5] = y; r.m[10] = z; return r; } static M4 scale(float s) { return scale(s, s, s); }
   static M4 rx(float a) { M4 r; float c = std::cos(a), s = std::sin(a); r.m[5] = c; r.m[6] = s; r.m[9] = -s; r.m[10] = c; return r; } static M4 ry(float a) { M4 r; float c = std::cos(a), s = std::sin(a); r.m[0] = c; r.m[2] = -s; r.m[8] = s; r.m[10] = c; return r; } static M4 rz(float a) { M4 r; float c = std::cos(a), s = std::sin(a); r.m[0] = c; r.m[1] = s; r.m[4] = -s; r.m[5] = c; return r; }
   static M4 persp(float fovy, float asp, float n, float f); static M4 ortho(float l, float r, float b, float t, float n, float f); static M4 look(V3 eye, V3 at, V3 up); M4 inverse() const; };
-struct Part { std::string name; V3 pivot; uint32_t first = 0, count = 0, base = 0, farFirst = 0, farCount = 0; };
+struct Part { std::string name; V3 pivot; uint32_t first = 0, count = 0, base = 0, farFirst = 0, farCount = 0; bool bare = false; };   // bare: Arm ohne Waffe oder Schild, darf den Ellbogen beugen
 struct Model { std::vector<Part> parts; V3 lo, hi; int part(const char* n) const { for (size_t i = 0; i < parts.size(); i++) if (parts[i].name == n) return int(i); return -1; } };
 struct Cam { V3 target; float dist = 26, yaw = 0, pitch = .92f, fov = .62f; V3 eye() const; };   // yaw 0 = Blick nach Norden
 struct Quality { float scale = 1, bright = 1; int shadow = 2048; bool refl = true, ao = true, vol = true, blur = true, bloom = true, detail = true, grass = true; };

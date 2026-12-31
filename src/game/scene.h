@@ -17,7 +17,7 @@ public:
   V3 at(const sim::Ent& e) const; void marker(V3 p, uint32_t rgba) { marks.push_back({p, .7f, rgba}); } int modelOf(int player, int def) const; float height(const sim::Ent& e) const;
   Sky sky; std::vector<Particle> parts; bool showAll = false, quiet = false; float battle = 0; bool cut = true; float shake = 0; int rainAmount = 900;
 private:
-  struct Vis { sim::Id id = 0; V2f prev, cur; float yaw = 0, move = 0; bool flat = false; }; struct Corpse { int model; V3 p; float yaw, t; uint32_t team; bool horse; float scale; };
+  struct Vis { sim::Id id = 0; V2f prev, cur; float yaw = 0, move = 0; bool flat = false; float gait = 0, run = 0, bank = 0, pose[8] = {}; }; /* gait: Übergang Stand–Gang, pose: geglättete Gelenkwinkel */ struct Corpse { int model; V3 p; float yaw, t; uint32_t team; bool horse; float scale; int fall = 0; };
   struct Debris { int model; V3 p, v; float a, b, va, vb, s, life; uint32_t team; }; struct Fall { int model; V3 p; float yaw, s, t; }; struct Ruin { int model; V3 p; float t, w, h, yaw, hgt; uint32_t team; int age; }; struct Mark { V3 p; float t; uint32_t c; };
   float rnd(float a, float b) { return std::uniform_real_distribution<float>(a, b)(gen); } void emit(const Particle& p) { if (parts.size() < 6000) parts.push_back(p); } void dust(V3 p, int n, float r, float s); void sparks(V3 p, int n); void sound(audio::Sfx s, sim::V2 at, float vol = 1);
   void unit(const sim::Ent& e, float alpha, float dt); void building(const sim::Ent& e, float dt); void nature(float dt, const Quality& q); void effects(float dt, const Quality& q); public: void settle() { for (int i = 0; i < 600; i++) weather(.1f); } private: bool offSeason(const std::string& part) const; void weather(float dt); bool canSee(sim::V2 p) const;

@@ -121,7 +121,7 @@ bool World::canAfford(int p, const Cost& c, int* missing) const { for (int r = 0
 void World::pay(int p, const Cost& c, int permille) { for (int r = 0; r < NRES; r++) players[p].res[r] += c.r[r] * permille; }
 void World::refuse(int p, const char* why, V2 pos) { events.push_back({EvType::Refused, int8_t(p), pos, 0, -1, 0, why}); }
 bool World::canPlace(int p, int k, int tx, int ty, bool rot, bool needExplored) const {
-  const Def& d = defs->defs[k]; int w = rot ? d.h : d.w, h = rot ? d.w : d.h; if (tx < 1 || ty < 1 || tx > W - 1 - w || ty > H - 1 - h) return false; int lo = 255, hi = 0, wet = 0;
+  const Def& d = defs->defs[k]; int w = rot ? d.h : d.w, h = rot ? d.w : d.h; const int rim = d.line && !d.bridge ? 0 : 1;   /* Mauern reichen bis an die Kartenkante, sonst bliebe dort ein Schlupfloch */ if (tx < rim || ty < rim || tx > W - rim - w || ty > H - rim - h) return false; int lo = 255, hi = 0, wet = 0;
   if (d.bridge && d.gate) {   // Brückenkastell: ersetzt das erste oder letzte Stück einer eigenen Brücke
     const Ent* o = get(occ[idx(tx, ty)]); if (!o || o->owner != p || !o->done || !def(*o).bridge || def(*o).gate || o->tx != tx || o->ty != ty || o->w != w || o->h != h) return false; int land = 0;
     for (int k = 0; k < w; k++) for (int y : {ty - 1, ty + h}) { int i = idx(tx + k, y); land += terrain[i] != WATER && terrain[i] != MOUNTAIN && !occ[i]; } for (int k = 0; k < h; k++) for (int x : {tx - 1, tx + w}) { int i = idx(x, ty + k); land += terrain[i] != WATER && terrain[i] != MOUNTAIN && !occ[i]; } return land > 1; }

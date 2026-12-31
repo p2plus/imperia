@@ -1,6 +1,8 @@
 """IMPERIA – Naturobjekte (Vertrag: blender/MODELLE.md, Abschnitt „Natur“).
 Jede Funktion bekommt den Modellnamen, baut das Modell und ruft m.finish() auf.
 Zufall nur über m.rng (reproduzierbar)."""
+import random
+import math
 import math
 from mathutils import Vector
 from kit import Model, Mat, rot, PLAIN, LEAF, BARK, ROCK, METAL, WOOD, WOOD_DARK, WOOD_LIGHT, STONE, STEEL, LINEN, TEAM, ROCKM, LEAFM, BARKM
@@ -118,27 +120,20 @@ def berries(name):
     m.finish()
 
 
-def _blades(name, blades, mats):
-    m = Model(name); p = m.part("base")
-    for mat, sel in mats:
-        V, F = [], []
-        for x, y, h, lean, w in [b for i, b in enumerate(blades) if i in sel]:
-            i = len(V); V += [(x - w, y, 0), (x + w, y, 0), (x + lean, y, h)]; F.append((i, i + 1, i + 2))
-        p.mesh(V, F, mat)
+def _blades(name, count, spread, low, high, seed):
+    """Horst aus schmalen, gebogenen Halmen: viele dünne statt weniger breiter Dreiecke"""
+    m = Model(name); p = m.part("base"); g = random.Random(seed); mats = [HALM.tint(t) for t in (.86, 1.0, 1.18)]
+    for k in range(count):
+        a, r = g.uniform(0, 6.283), spread * math.sqrt(g.random()); x, y = math.cos(a) * r, math.sin(a) * r; h = g.uniform(low, high) * (1.1 - .45 * r / spread); t = g.uniform(0, 6.283); bow = h * g.uniform(.25, .7); w = g.uniform(.010, .017)
+        dx, dy = math.cos(t), math.sin(t); sx, sy = -dy * w, dx * w; mx, my = x + dx * bow * .32, y + dy * bow * .32
+        p.mesh([(x - sx, y - sy, 0), (x + sx, y + sy, 0), (mx + sx * .8, my + sy * .8, h * .6), (mx - sx * .8, my - sy * .8, h * .6), (x + dx * bow, y + dy * bow, h)], [(0, 1, 2, 3), (3, 2, 4)], mats[k % 3])
     m.finish()
 
 
-def grass_a(name):
-    _blades(name, [(-.2, 0, .34, .03, .035), (-.1, .04, .42, -.03, .035), (0, -.02, .38, .04, .035),
-                   (.1, .03, .44, -.02, .035), (.22, -.03, .32, .03, .035)],
-            [(HALM.tint(1.05), {0, 1, 2, 3, 4})])
+def grass_a(name): _blades(name, 15, .30, .12, .23, 5)
 
 
-def grass_b(name):
-    _blades(name, [(-.24, 0, .3, .04, .035), (-.15, .03, .44, -.05, .035), (-.05, -.04, .36, .02, .035),
-                   (.05, .02, .46, -.05, .035), (.15, -.02, .34, .05, .035), (.25, .04, .4, -.03, .035),
-                   (0, .08, .28, .03, .035)],
-            [(HALM.tint(.95), {0, 2, 4, 6}), (HALM.tint(1.15), {1, 3, 5})])
+def grass_b(name): _blades(name, 20, .38, .09, .28, 9)
 
 
 def flower_a(name):

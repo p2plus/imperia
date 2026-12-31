@@ -112,28 +112,28 @@ bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan&
   std::vector<const Ent*> own; for (auto& e : ents) if (e.alive && e.building && e.owner == p && !def(e).line && !def(e).gate && !def(e).bridge && len(e.pos - c) < (rOut - 5) * ONE) own.push_back(&e);
   for (int y = y0; y < y0 + B; y++) for (int x = x0; x < x0 + B; x++) { if (!inMap(x, y)) continue; int i = idx(x, y), cheb = std::max(std::abs(x - cx), std::abs(y - cy)); uint8_t& k = kind[at(x, y)]; const Ent* o = get(occ[i]);
     if (o && (def(*o).line || def(*o).gate) && !def(*o).bridge && o->owner == p) {   // fresh: so planen, als stünde noch kein Wall; vorhandene Stücke dürfen mitbenutzt werden
-      if (!fresh) continue; bool in = cheb <= rIn; for (auto* b : own) in |= x >= b->tx - 3 && y >= b->ty - 3 && x < b->tx + b->w + 3 && y < b->ty + b->h + 3; k = in ? SRC : cheb >= rOut || x < 2 || y < 2 || x > W - 3 || y > H - 3 ? SINK : FREE; continue; }
+      if (!fresh) continue; bool in = cheb <= rIn; for (auto* b : own) in |= x >= b->tx - 3 && y >= b->ty - 3 && x < b->tx + b->w + 3 && y < b->ty + b->h + 3; k = in ? SRC : cheb >= rOut ? SINK : FREE; continue; }
     // Halt geben nur Wasser, Fels und dichter Wald. Adern, Steine, Beeren und Einzelbäume verschwinden mit der Zeit: die Mauer hält Abstand
     bool gone = false; if (int nd = nodeAt[size_t(i)]) { if (nodes[size_t(nd - 1)].type != NodeType::Tree) gone = true; else { int thick = 0; for (int b = y - 2; b <= y + 2; b++) for (int a = x - 2; a <= x + 2; a++) { if (!inMap(a, b)) { thick++; continue; } int m = nodeAt[size_t(idx(a, b))]; thick += (m && nodes[size_t(m - 1)].type == NodeType::Tree) || terrain[size_t(idx(a, b))] == WATER || terrain[size_t(idx(a, b))] == MOUNTAIN; } gone = thick < 11; } }
     if (!gone && !passable(x, y, p) && !(o && o->owner == p)) continue; if (!gone && !o && my && component(p, x, y) != my) continue; bool by = false; for (int d = 0; d < 8 && !by && !gone; d++) { int a = x + DX[d], b = y + DY[d]; if (!inMap(a, b)) continue; if (int m = nodeAt[size_t(idx(a, b))]; m && nodes[size_t(m - 1)].type != NodeType::Tree) by = true; if (const Ent* q = get(occ[size_t(idx(a, b))]); q && !def(*q).line && !def(*q).gate && !def(*q).bridge) by = true; }
     bool in = cheb <= rIn; for (auto* b : own) if (x >= b->tx - 3 && y >= b->ty - 3 && x < b->tx + b->w + 3 && y < b->ty + b->h + 3) in = true;
-    k = in ? SRC : cheb >= rOut || x < 2 || y < 2 || x > W - 3 || y > H - 3 ? SINK : o || terrain[i] == FORD || gone || by ? FIX : FREE; }
+    k = in ? SRC : cheb >= rOut ? SINK : o || terrain[i] == FORD || gone || by ? FIX : FREE; }
   std::vector<int> q; static const int OX[4] = {1, -1, 0, 0}, OY[4] = {0, 0, 1, -1};
   auto onRing = [&](int c) { return c > rIn && (c - rIn - 2) % 3 == 0; };
-  const auto base = kind; struct Gate { V2 t; bool rot; int sg, score; };   // t = Mitte, sg = Richtung nach draußen
+  auto base = kind; struct Gate { V2 t; bool rot; int sg, score; };   // t = Mitte, sg = Richtung nach draußen
   // Tore sind feste Stücke des Rings: innen davor gehört zum Dorf, draußen davor zur Welt, die Mauer schließt von selbst an
   auto solve = [&](const std::vector<Gate>& gs, int lim, std::vector<V2>& walls) -> int {
   walls.clear(); kind = base; for (auto& g : gs) { V2 u = g.rot ? V2{0, 1} : V2{1, 0}, n = g.rot ? V2{1, 0} : V2{0, 1}; for (int w = -1; w <= 1; w++) for (int d = -2; d <= 3; d++) { V2 q{g.t.x + u.x * w + n.x * d * g.sg, g.t.y + u.y * w + n.y * d * g.sg}; uint8_t& k = kind[at(q.x, q.y)]; if (d == 0) k = SOLID; else if (k != SOLID) k = d < 0 ? SRC : SINK; } }
   // Fluss auf geteilten Knoten: 2i = hinein, 2i+1 = hinaus. used = Fluss durch die Kachel, flow = Fluss über die vier Kanten
   std::vector<std::array<int16_t, 4>> flow(N, {0, 0, 0, 0}); std::vector<int16_t> used(N, 0); std::vector<int> prev(N * 2); int total = 0;
   // Mauern folgen geraden Fluchten: Kacheln auf den Bauringen (alle drei Kacheln ein Quadrat um das Dorf) sind billiger als Treppen dazwischen
-  auto cap = [&](size_t i) { if (kind[i] != FREE) return 30000; int c = std::max(std::abs(int(i) % B - R), std::abs(int(i) / B - R)); return onRing(c) ? 1 : 2; };
+  auto cap = [&](size_t i) { if (kind[i] != FREE) return 30000; int c = std::max(std::abs(int(i) % B - R), std::abs(int(i) / B - R)); return onRing(c) ? 1 : 3; };
   auto bfs = [&]() -> int { std::fill(prev.begin(), prev.end(), -1); q.clear(); for (size_t i = 0; i < N; i++) if (kind[i] == SRC) { prev[i * 2 + 1] = -2; q.push_back(int(i * 2 + 1)); }
     for (size_t h = 0; h < q.size(); h++) { int n = q[h]; size_t i = size_t(n) / 2; int x = int(i) % B, y = int(i) / B; auto go = [&](int m) { if (prev[size_t(m)] == -1) { prev[size_t(m)] = n; q.push_back(m); } };
       if (n & 1) { for (int d = 0; d < 4; d++) { int a = x + OX[d], b = y + OY[d]; if (a < 0 || b < 0 || a >= B || b >= B) continue; size_t j = size_t(b) * B + size_t(a); if (kind[j] == SOLID || kind[j] == SRC) continue; if (kind[j] == SINK) { prev[j * 2] = n; return int(j * 2); } go(int(j * 2)); } if (used[i] > 0) go(int(i * 2)); }
       else { if (used[i] < cap(i)) go(int(i * 2 + 1)); for (int d = 0; d < 4; d++) { int a = x + OX[d], b = y + OY[d]; if (a < 0 || b < 0 || a >= B || b >= B) continue; size_t j = size_t(b) * B + size_t(a); if (flow[j][size_t(d ^ 1)] > 0) go(int(j * 2 + 1)); } } }
     return -1; };
-  for (int end; (end = bfs()) >= 0;) { if (++total > lim * 2) return -1;
+  for (int end; (end = bfs()) >= 0;) { if (++total > lim * 3) return -1;
     for (int n = end; prev[size_t(n)] >= 0; n = prev[size_t(n)]) { int m = prev[size_t(n)]; size_t i = size_t(m) / 2, j = size_t(n) / 2; if (i == j) { used[i] = int16_t(used[i] + ((m & 1) ? -1 : 1)); continue; } int dx = int(j % size_t(B)) - int(i % size_t(B)), dy = int(j / size_t(B)) - int(i / size_t(B)); size_t d = dx == 1 ? 0 : dx == -1 ? 1 : dy == 1 ? 2 : 3; if (m & 1) flow[i][d]++; else flow[j][d ^ 1]--; } }
   if (!total) return 0;
   // Schnitt nächst der Quelle liegt eng am Dorf; hier der nächst der Senke: mehr Platz innen
@@ -146,7 +146,11 @@ bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan&
   // Ecken schließen: wo zwei Stücke nur über Eck stehen, füllt ein drittes die Fuge
   { std::vector<uint8_t> on(N, 0); for (auto t : walls) on[at(t.x, t.y)] = 1; for (size_t k = 0, n = walls.size(); k < n; k++) for (int sx : {-1, 1}) { V2 t = walls[k]; if (t.x + sx < x0 || t.x + sx >= x0 + B || t.y + 1 >= y0 + B || !on[at(t.x + sx, t.y + 1)] || on[at(t.x + sx, t.y)] || on[at(t.x, t.y + 1)]) continue; for (V2 f : {V2{t.x + sx, t.y}, V2{t.x, t.y + 1}}) if (kind[at(f.x, f.y)] == FREE) { on[at(f.x, f.y)] = 1; walls.push_back(f); break; } } }
   return int(walls.size()); };
-  if (nGates <= 0) return solve({}, maxLen, out.walls) >= 0;
+  // Zieht sich lichter Wald vom Dorf bis nach draußen, gibt es sonst gar keinen Ring: dann hält er vorläufig mit, und die KI bessert nach, sobald er gefällt ist
+  if (solve({}, maxLen, out.walls) < 0) { for (int y = y0; y < y0 + B; y++) for (int x = x0; x < x0 + B; x++) if (inMap(x, y) && base[at(x, y)] == FIX) if (int m = nodeAt[size_t(idx(x, y))]; m && nodes[size_t(m - 1)].type == NodeType::Tree) base[at(x, y)] = SOLID;
+    if (solve({}, maxLen, out.walls) < 0) { out = {}; return false; } }
+  if (nGates <= 0) return true;
+  out.walls.clear();
   // Wohin führt ein Tor? Weglänge zur Kartenmitte, gemessen von dort aus
   auto spread = [&](std::vector<int>& away, auto open) { away.assign(size_t(W) * H, -1); q.clear(); for (int r = 0; r < W / 2 && q.empty(); r++) for (int y = H / 2 - r; y <= H / 2 + r && q.empty(); y++) for (int x = W / 2 - r; x <= W / 2 + r; x++) if (inMap(x, y) && component(p, x, y) == my && open(x, y)) { away[size_t(idx(x, y))] = 0; q.push_back(idx(x, y)); break; }
     for (size_t h = 0; h < q.size(); h++) { int k = q[h]; for (int d = 0; d < 4; d++) { int a = k % W + OX[d], b = k / W + OY[d]; if (inMap(a, b) && away[size_t(idx(a, b))] < 0 && passable(a, b, p) && open(a, b)) { away[size_t(idx(a, b))] = away[size_t(k)] + 1; q.push_back(idx(a, b)); } } } };
@@ -162,7 +166,7 @@ bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan&
   auto far = [](V2 a, V2 b) { return std::abs(a.x - b.x) + std::abs(a.y - b.y); }; std::vector<Gate> gs; std::vector<V2> walls;
   int miss = 0;   // abgeschnittenes Land; dorthin führt notfalls ein weiteres Tor
   for (int round = 0; round < nGates + 2 && (round < nGates || miss > 150); round++) { int bm = 0; std::vector<V2> tried; const Gate* pick = nullptr; int best = INT_MAX; std::vector<V2> bw; int lead = INT_MAX;
-    for (auto& g : cs) { if (int(tried.size()) >= (round < nGates ? 18 : 40)) break; bool skip = false; for (auto& o : gs) skip |= far(o.t, g.t) < 18; for (auto t : tried) skip |= far(t, g.t) < 4; if (skip) continue; tried.push_back(g.t); if (lead == INT_MAX) lead = g.score;
+    for (auto& g : cs) { if (int(tried.size()) >= (round < nGates ? 18 : 40) && (pick || round || int(tried.size()) >= 90)) break; bool skip = false; for (auto& o : gs) skip |= far(o.t, g.t) < 18; for (auto t : tried) skip |= far(t, g.t) < 4; if (skip) continue; tried.push_back(g.t); if (lead == INT_MAX) lead = g.score;
       auto with = gs; with.push_back(g); int n = solve(with, maxLen, walls); if (n < 0) continue; int cost = n * 2 + (round ? 0 : (g.score - lead) * 2); if (cost >= best) continue;
       std::vector<uint8_t> shut(size_t(W) * H, 0); for (auto t : walls) shut[size_t(idx(t.x, t.y))] = 1; for (auto& o : with) for (int w = -1; w <= 1; w++) shut[size_t(idx(o.t.x + (o.rot ? 0 : w), o.t.y + (o.rot ? w : 0)))] = 1; spread(after, [&](int x, int y) { return !shut[size_t(idx(x, y))]; });
       bool ok = true; for (auto& o : with) ok &= (round >= nGates || after[size_t(idx(o.t.x + (o.rot ? 3 * o.sg : 0), o.t.y + (o.rot ? 0 : 3 * o.sg)))] >= 0) && after[size_t(idx(o.t.x - (o.rot ? o.sg : 0), o.t.y - (o.rot ? 0 : o.sg)))] < 0; if (!ok) continue;

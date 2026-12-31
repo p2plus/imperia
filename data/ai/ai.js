@@ -102,6 +102,7 @@ ai((me, cmd) => {
   const spend = { ...res };
   // Solange der Ring offen ist, gehört ein Teil des Holzes dem Wall, sonst schnappen es ihm Häuser und Truppen weg
   const wallWood = m.fort && m.fort.gates && !m.fort.shut && me.units.filter(u => u.type === "villager").length > 8 ? Math.min(80, Math.max(0, spend.wood)) : 0; spend.wood -= wallWood;
+  if (threat.length > 2) m.hitAt = now;
   const lines = m.fort && m.fort.keep || [];            // Mauerflucht: hier wird nichts anderes gebaut
   const ok = (c, hard) => { for (const r in c) if (c[r] && spend[r] - (hard ? 0 : keep[r]) < c[r]) return false; return true; };
   const take = c => { for (const r in c) spend[r] -= c[r]; };
@@ -127,6 +128,8 @@ ai((me, cmd) => {
       continue; }
     // Brücken wachsen vom Ufer aus: nur am erreichbaren Teil arbeiten, abgeschnittene Reste nach einer Weile abbauen
     if (s.type === "bridge") { const v = nearest(vill, s); if (!v || !cmd.reach(v.x, v.y, s.id)) { m.adrift = m.adrift || {}; m.adrift[s.id] = m.adrift[s.id] || now; if (now - m.adrift[s.id] > 75 && !sites.some(q => q.type === "bridge" && q !== s && dist(q, s) < 12 && v && cmd.reach(v.x, v.y, q.id))) { cmd.remove(s.id); m.bridgeAt = Math.min(m.bridgeAt || 0, now + 10); } continue; } if (m.adrift) delete m.adrift[s.id]; }
+    // Baustelle hinter Wall oder Wald: nicht davor warten, sondern nach einer halben Minute aufgeben und anderswo bauen
+    if (s.type !== "bridge" && !BARRIER.includes(s.type)) { const v = crew[0] || nearest(vill, s); if (v && !cmd.reach(v.x, v.y, s.id)) { m.adrift = m.adrift || {}; m.adrift[s.id] = m.adrift[s.id] || now; if (now - m.adrift[s.id] > 25) { cmd.remove(s.id); delete m.adrift[s.id]; m.bad[s.type] = now + 20; cmd.log("Baustelle unerreichbar", s.type); } continue; } if (m.adrift) delete m.adrift[s.id]; }
     if (s.type === "wall" || s.type === "palisade") { if (vill.filter(v => v.job === "build").length >= (s.type === "palisade" ? 6 : 3)) continue; }
     const on = vill.filter(v => v.job === "build" && v.target === s.id).length, want = s.type === "towncenter" ? 5 : s.type === "bridge" ? 3 : s.w >= 3 && s.type !== "farm" && s.type !== "chinampa" ? 3 : 1; if (on < want) { const w = workers(s, want - on); if (w.length) cmd.work(ids(w), s.id); } }
   const put = (type, at, r0, r1, gap, n, hard) => {
@@ -228,7 +231,7 @@ ai((me, cmd) => {
       // Der Umkreis steht mit der ersten Planung fest, sonst entstünde ein zweiter Ring neben dem ersten
       const reach = F.gates && F.reach ? F.reach : Math.min(38, Math.max(25, 7 + me.buildings.reduce((k, b) => { const d = Math.max(Math.abs(b.x - home.x), Math.abs(b.y - home.y)); return BARRIER.includes(b.type) || d > 28 ? k : Math.max(k, d); }, 0)));
       const adopt = p => { F.walls = p.walls.map(t => [t.x, t.y]); F.keep = [].concat(...F.walls); for (const g of F.gates) for (let k = 0; k < 3; k++) F.keep.push(g.x + (g.v ? 0 : k), g.y + (g.v ? k : 0)); F.i = 0; F.look = now; };
-      if (!F.gates) { const p = cmd.planWall(12, reach, 130, 2); if (p) { F.gates = p.gates; F.reach = reach; F.mat = 0; F.shut = false; adopt(p); cmd.log("Befestigung", p.walls.length, "Stück", p.gates.length, "Tore"); } else { F.at = now + 45; if (++F.tries > 6) m.fort = false; } }
+      if (!F.gates) { const p = cmd.planWall(12, reach, 130, 2); if (p) { F.gates = p.gates; F.reach = reach; F.mat = 0; F.shut = false; adopt(p); cmd.log("Befestigung", p.walls.length, "Stück", p.gates.length, "Tore"); } else { F.at = now + (++F.tries > 6 ? 180 : 45); if (F.tries === 7) cmd.log("Kein Platz für einen Wall"); } }
       else {
         const bare = F.gates.find(g => !gateAt(g)), wood = stone && F.gates.find(g => { const b = gateAt(g); return b && b.done && b.type === "palisadegate"; });
         if (bare && !sites.some(b => b.tx === bare.x && b.ty === bare.y)) {  if (!raise(stone && res.stone > 60 ? "gate" : "palisadegate", bare) && !danger(bare) && ++F.tries > 30) { F.tries = 0; F.gates = null; F.at = now + 20; } }
@@ -409,6 +412,12 @@ ai((me, cmd) => {
     return nearest(guesses(me).filter(p => !cmd.explored(p.x, p.y)), home); };
   // Wen angreifen? Den, bei dem die eigene Kraft am weitesten reicht. Entfernung zählt mit.
   const weigh = () => { let best = null; for (const r of me.rivals) { const t = !r.defeated && site(r.id); if (!t) continue; let q = force(army) / (guard(r.id, t) + 2.5) / (1 + dist(t, home) / 250); if (!free(t, rally) && me.enemies.some(e => e.owner === r.id && e.type === "wall")) { m.walled = now + 240; if (siege < 2) q *= 0.25; } if (!best || q > best.q) best = { q, id: r.id, t }; } return best; };
+  // Wer überfallen wurde oder klar schwächer ist, reißt die feindliche Brücke vor der eigenen Tür ein. Ein Stück genügt, dann klafft die Lücke
+  if (m.state === "build" && L.micro && !threat.length && m.n % 4 === 1) {
+    if (m.rend) { const b = me.enemies.find(e => e.id === m.rend.id), team = army.filter(u => m.rend.ids.includes(u.id)); if (!b || !team.length || danger(b) || now > m.rend.end) { cmd.log(b ? "Brücke stehen gelassen" : "Brücke eingerissen"); m.rend = null; m.rendAt = now + 120; if (team.length) cmd.move(ids(team), rally.x, rally.y); } else { const lazy = team.filter(u => u.job === "idle"); if (lazy.length) cmd.attack(ids(lazy), b.id); } }
+    else if (now > (m.rendAt || 0) && pop >= 6 && me.enemies.some(e => e.type === "bridge")) { m.rendAt = now + 20; const w = weigh();
+      if (now - (m.hitAt || -999) < 240 || w && w.q < 0.5) { const b = nearest(me.enemies.filter(e => e.type === "bridge" && dist(e, home) < 50 && !danger(e) && cmd.reach(rally.x, rally.y, e.id)), home);
+        if (b) { const team = army.filter(u => !SIEGE.includes(u.type) && !u.fighting).sort((p, q) => dist(p, b) - dist(q, b)).slice(0, 8); if (team.length > 3 && cmd.attack(ids(team), b.id)) { m.rend = { id: b.id, ids: ids(team), end: now + 90 }; cmd.log("Reißt Brücke ein", Math.round(b.x), Math.round(b.y)); } } } } }
   if (m.state === "build") {
     const early = me.age === 1 && !full, ripe = !early && pop >= size && now > L.firstAttack && now > m.lastAttack + L.gap * S.gap;
     let go = pop && now > me.peace && (full || ripe), w = null;

@@ -1,7 +1,7 @@
 # Modellvertrag (Blender → Spiel)
 
 Alles entsteht über `kit.py`. Jede Datei (`buildings.py`, `units.py`, `nature.py`, `icons.py`) liefert `JOBS = {modellname: funktion(name)}`.
-1 Einheit = 1 Kachel, Z oben, Front = -Y, Fuß auf z=0, Modellmitte = Mitte der Grundfläche. Völker-Präfixe: `roman`, `viking`, `japan`.
+1 Einheit = 1 Kachel, Z oben, Front = -Y, Fuß auf z=0, Modellmitte = Mitte der Grundfläche. Völker-Präfixe: `roman`, `viking`, `japan`, `mongol` (Gebäude in `steppe.py`, Einheiten in `riders.py`).
 
 ## Gebäude `<volk>_<id>` (Grundfläche in Kacheln B×T; Modell bleibt innerhalb, Dachüberstand max. 0.15 darüber)
 towncenter 4×4 · house 2×2 · mill 2×2 · lumbercamp 2×2 · mine 2×2 · farm 3×3 (flach, begehbar, Höhe < 0.25) · barracks 3×3 · archery 3×3 · stable 3×3 · siegeworks 3×3 · smithy 3×3 · tower 1×1 (Höhe ~3) · wall 1×1 · gate 3×1 (Durchgang entlang Y, Mauerenden an x=±1.5)

@@ -1,4 +1,4 @@
-"""IMPERIA – Gebäude der drei Völker (Vertrag: blender/MODELLE.md, Abschnitt „Gebäude“).
+"""IMPERIA – Gebäude der Römer, Wikinger und Japaner, Mongolen in steppe.py (Vertrag: blender/MODELLE.md, Abschnitt „Gebäude“).
 
 Römer:    heller Putz, Marmorsäulen, flache rote Ziegeldächer, Bögen
 Wikinger: dunkle Bohlen, steile Stroh-/Grasdächer, gekreuzte Drachengiebel, Schilde

@@ -18,3 +18,5 @@
 - **Ungleiche Völker:** Eigene Einheiten allein machten die Völker nicht verschieden genug. Deshalb kann ein Volk jetzt gemeinsame Einheiten und Technologien entbehren (`lacks`), eigene Preise haben (`costs`), Beute machen (`loot`) und Mauern besetzen (`wallPosts`). Alles steht in `data/factions/*.js`, nichts im Programmkern.
 - **Veteranen:** Drei Ränge wie in Command & Conquer. Sie belohnen, Truppen am Leben zu lassen, und die Boni bleiben mit 10 % je Stufe klein genug, um kein Spiel allein zu entscheiden.
 - **Mauerposten:** Nur Rom besetzt Mauern und Palisaden, je Stück ein Schütze. Sind mehr geschickt als Platz ist, suchen sie sich selbst das nächste freie Stück.
+- **Wandervolk:** Ein abgebautes Gebäude wird zu einer Einheit, die es als Ladung trägt. Zustand und Platz in der Bevölkerungsgrenze wandern mit, und der Abriss einer noch aufbauenden Jurte erstattet nichts. So ist der Umzug umsonst, aber keine Geldquelle.
+- **Reitschuss ist Volkssache:** Nur Mongolen schießen beim Reiten. Dafür laden sie ein Viertel langsamer nach und werden zwischen Bäumen gebremst.

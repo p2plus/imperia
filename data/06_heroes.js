@@ -75,3 +75,21 @@ held("hero_mongol_4", "mongol", { name: "Naran Mergen", desc: "Trifft über die 
   hp: 155, attack: 12, range: 5.5, reload: 1.5, armor: { melee: 0, pierce: 2 }, speed: 2.0, los: 11, tags: ["archer", "cavalry"], projectile: "arrow", type: "pierce", radius: 0.34,
   hero: { title: "Meisterschützin", heal: 18, cooldown: 210, auraRange: 0,
     pro: "Schießt in voller Bewegung", con: "Im Nahkampf verloren" } });
+
+// ---- Azteken ----
+held("hero_aztec_1", "aztec", { name: "Citlalmina Ohtli", desc: "Trägt das Federbanner voran, und Tausende folgen im Laufschritt.",
+  hp: 195, attack: 11, armor: { melee: 2, pierce: 3 }, speed: 1.4,
+  hero: { title: "Bannerträgerin", heal: 30, cooldown: 190, speed: 1.12,
+    pro: "Truppen im Umkreis +12 % Tempo", con: "Leicht gerüstet" } });
+held("hero_aztec_2", "aztec", { name: "Tlacael Ocelotl", desc: "Man hört ihn nicht kommen. Man hört nur, dass es still geworden ist.",
+  hp: 245, attack: 20, reload: 1.3, armor: { melee: 2, pierce: 2 }, bonus: { elite: 5, hero: 5 }, speed: 1.35,
+  hero: { title: "Jaguarfürst", heal: 16, cooldown: 240, auraRange: 0,
+    pro: "Überragend im Zweikampf", con: "Keine Ausstrahlung, schwacher Heilruf" } });
+held("hero_aztec_3", "aztec", { name: "Xochitl Teyolia", desc: "Copalrauch, eine Trommel, und die Gefallenen von eben stehen wieder in der Reihe.",
+  hp: 150, attack: 6, armor: { melee: 0, pierce: 2 }, speed: 1.25,
+  hero: { title: "Tempelhüterin", heal: 50, healRange: 8, cooldown: 140, auraRange: 6, steadfast: true,
+    pro: "Starker Heilruf, Truppen ohne Panik im Gewitter", con: "Kaum bewaffnet" } });
+held("hero_aztec_4", "aztec", { name: "Cuauhtli Mazatl", desc: "Sein Speer ist schon da, wenn das Auge den Wurf erst sieht.",
+  hp: 165, attack: 14, range: 5.5, reload: 1.6, armor: { melee: 0, pierce: 2 }, bonus: { metal: 6 }, speed: 1.45, los: 11, tags: ["archer"], projectile: "arrow", type: "pierce",
+  hero: { title: "Meister des Atlatl", heal: 18, cooldown: 210, auraRange: 0,
+    pro: "Durchschlägt Rüstung auf Entfernung", con: "Im Nahkampf verletzlich" } });

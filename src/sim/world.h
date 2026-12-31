@@ -81,7 +81,7 @@ struct CheatInfo { const char *code, *name, *desc; uint32_t bit; }; extern const
 struct Player {
   bool active = false, ai = false, defeated = false; int faction = 0, team = 0, difficulty = 1; std::string name;
   int res[NRES] = {0, 0, 0, 0};       // in Tausendstel
-  int age = 1, pop = 0, popCap = 0, gatherBonus = 1000, plunder = 0; std::vector<uint8_t> techs, techQueued;
+  int age = 1, pop = 0, popCap = 0, gatherBonus = 1000, plunder = 0, favor = 0, blessing = -1, blessedUntil = 0; std::vector<uint8_t> techs, techQueued;
   std::vector<Stats> stats; V2 start; PlayerStats st; int defeatedAt = 0;
   std::vector<uint8_t> explored; std::vector<uint8_t> visible; std::vector<Ghost> ghosts;
   std::string brain;                 // Gedächtnis der KI (JSON)
@@ -96,7 +96,7 @@ enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, D
      // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
-enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted, Ambush, Alarm };
+enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted, Ambush, Alarm, Blessed };
 struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def = -1; int a = 0; std::string text; };
 
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
@@ -151,6 +151,8 @@ struct World {
   bool visibleEnt(int p, const Ent& e) const;     // Gebäude: irgendeine Kachel
   bool explored(int p, int x, int y) const { return inMap(x, y) && (reveal || players[p].explored[idx(x, y)]); }
   void guardGate(Ent& e);                         // Tor verriegeln, solange der Feind davorsteht
+  const Blessing* blessed(int p) const { auto& P = players[size_t(p)]; auto& B = defs->factions[size_t(P.faction)].blessings; return tick < P.blessedUntil && P.blessing >= 0 && size_t(P.blessing) < B.size() ? &B[size_t(P.blessing)] : nullptr; }   // Segen, der gerade wirkt
+  void bless(Ent& temple, int nr);
   bool thicket(int x, int y) const { int k = 0; for (int v = y - 1; v <= y + 1; v++) for (int u = x - 1; u <= x + 1; u++) if (inMap(u, v)) if (int n = nodeAt[size_t(idx(u, v))]; n && nodes[size_t(n - 1)].type == NodeType::Tree) k++; return k >= 2; }   // zwischen Bäumen
   bool passable(int x, int y, int player) const { if (!inMap(x, y)) return false; int i = idx(x, y); uint8_t b = block[i]; if (!b) return true; if (b != 4 || player < 0) return false; const Ent* g = get(occ[i]); return g && players[g->owner].team == players[player].team; }
   int distTo(const Ent& u, Id target) const;      // Abstand Einheit -> Rand des Ziels, 1/1024 Kachel; INT32_MAX wenn weg

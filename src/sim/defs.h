@@ -59,6 +59,7 @@ struct Def {                        // Einheit oder Gebäude
   // Werkstatt: alle `every` Schritte `amount` von `out`, kostet `fuel` Holz. per: zählt bewirtschaftete Felder im Umkreis (höchstens max). plants: pflanzt stattdessen Bäume
   struct Craft { int out = -1, amount = 0, every = 0, fuel = 0, range = 7, max = 1; bool fields = false, plants = false; } craft;
   bool gallop = false;       // schießt auch in Bewegung
+  int wonder = 0;            // Gebäude: steht es so viele Schritte, gewinnt sein Bündnis
   bool packs = false;        // Gebäude: lässt sich von einem Wandervolk auf Wagen laden
   bool stealth = false; std::string buildsSel; uint32_t builds = 0;   // stealth: unsichtbar, bis er zuschlägt oder entdeckt wird; builds: Soldaten dürfen Gebäude mit diesen Merkmalen errichten
   bool walkable = false, gate = false, line = false, market = false, bridge = false; double heal = 0, healRange = 0; int shelter = 0, mounts = 0; double warn = 0, beacon = 0, relay = 0;   // relay: Reiter in diesem Umkreis bekommen frische Pferde
@@ -102,7 +103,9 @@ struct Trigger { int at = 0; std::string text; int owner = -1; std::vector<std::
 struct MissionPlayer { std::string faction, name; int difficulty = 0, team = -1, peace = 0, age = 1; int res[NRES] = {200, 250, 100, 100}; std::vector<std::pair<std::string, int>> units; };
 struct Mission { std::string id, campaign, title, briefing, victory; uint64_t seed = 1; int size = 96, climate = 0, timeLimit = 0; std::string weather; std::vector<MissionPlayer> players; std::vector<Objective> goals; std::vector<Trigger> triggers; };
 
+struct Rules { int start[4] = {200, 250, 100, 100}, age = 1, villagers = 5, heroes = 1; std::vector<std::pair<std::string, int>> units; };   // rules({...}) in den Daten: Startvorräte, Startzeitalter, Startleute, zusätzliche Einheiten, Helden zugleich
 struct Defs {
+  Rules rules;
   std::vector<WeatherDef> weathers; std::vector<SeasonDef> seasons; std::vector<Mission> missions;
   std::vector<Def> defs; std::vector<Tech> techs; std::vector<Faction> factions; std::vector<std::string> tags;
   int find(const std::string& id) const; int findTech(const std::string& id) const; int findFaction(const std::string& id) const; int findWeather(const std::string& id) const; int findMission(const std::string& id) const;

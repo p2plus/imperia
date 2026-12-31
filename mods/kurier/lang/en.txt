@@ -1,0 +1,4 @@
+Kurier => Courier
+Vorlage zum Nachbauen => template to build on
+Ein schneller Reiter ab dem ersten Zeitalter und billigere Häuser. Zwei Zeilen Code, gut als Anfang für eigene Mods. => A fast rider from the first age and cheaper houses. Two lines of code, a good start for your own mods.
+Schneller Reiter für die Aufklärung. Kaum Kampfkraft. => Fast rider for scouting. Hardly any fighting power.

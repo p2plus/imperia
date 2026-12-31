@@ -1,0 +1,4 @@
+name: Weltwunder
+stil: Aufbau und Kultur
+version: 1.0
+text: Forschung und Zeitalter brauchen Geduld, Bauten halten mehr aus. Wer im dritten Zeitalter ein Weltwunder vollendet und zehn Minuten hält, gewinnt.

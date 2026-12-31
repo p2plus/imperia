@@ -29,6 +29,7 @@ class Renderer {
   friend class Fila; std::unique_ptr<Fila> fila; unsigned bildProg = 0;
 public:
   Renderer(); ~Renderer(); bool modern = false; std::string modernErr;   // modern: vor init() setzen, zeichnet mit Filament statt mit dem alten OpenGL-Weg
+  std::vector<std::string> extra;   // Modellordner der Mods: nur neue Namen, vorhandene Modelle bleiben
   bool init(const std::string& assets, std::string& err); void shutdown();
   void setWorld(const sim::World* w, uint32_t seed); void retile(int x0, int y0, int x1, int y1);   // Gelände neu bauen
   void updateFog(int player, float dt, bool all); float vis(float x, float z) const;

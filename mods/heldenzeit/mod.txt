@@ -1,0 +1,4 @@
+name: Heldenzeit
+stil: Helden und kleine Heere
+version: 1.0
+text: Bis zu drei Helden zugleich, schon ab dem ersten Zeitalter. Jeder Krieger ist zäher und teurer, darum bleiben die Heere klein und jeder Mann zählt.

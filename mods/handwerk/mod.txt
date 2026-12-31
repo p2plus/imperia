@@ -1,0 +1,4 @@
+name: Handwerk
+stil: Siedeln und Warenketten
+version: 1.0
+text: Werkstätten liefern reichlich, Betriebe sind billig, Soldaten teuer. Für alle, die lieber eine schöne Siedlung bauen und spät kämpfen.

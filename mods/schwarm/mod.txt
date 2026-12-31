@@ -1,0 +1,4 @@
+name: Schwarm
+stil: Masse und Tempo
+version: 1.0
+text: Alles geht schneller: billige, leichte Truppen in Massen, kurze Ausbildung, große Häuser. Wer zögert, wird überrannt.

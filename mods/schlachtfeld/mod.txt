@@ -1,0 +1,4 @@
+name: Schlachtfeld
+stil: Basisbau und Belagerung
+version: 1.0
+text: Goldadern sind alles: Abbau und Schmelzhütten bringen das Doppelte. Gebäude stehen in der halben Zeit, Rammen und Katapulte rollen früh und schnell.

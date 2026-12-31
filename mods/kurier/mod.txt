@@ -1,0 +1,4 @@
+name: Kurier
+stil: Vorlage zum Nachbauen
+version: 1.0
+text: Ein schneller Reiter ab dem ersten Zeitalter und billigere Häuser. Zwei Zeilen Code, gut als Anfang für eigene Mods.

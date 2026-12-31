@@ -63,6 +63,8 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/src/game/main.cpp)
   add_custom_target(imperia_assets ALL DEPENDS ${MATS}
     COMMAND ${CMAKE_COMMAND} -E rm -rf $<TARGET_BUNDLE_CONTENT_DIR:Imperia>/Resources/data $<TARGET_BUNDLE_CONTENT_DIR:Imperia>/Resources/assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/data $<TARGET_BUNDLE_CONTENT_DIR:Imperia>/Resources/data
+    COMMAND ${CMAKE_COMMAND} -E rm -rf $<TARGET_BUNDLE_CONTENT_DIR:Imperia>/Resources/mods
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/mods $<TARGET_BUNDLE_CONTENT_DIR:Imperia>/Resources/mods
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/assets $<TARGET_BUNDLE_CONTENT_DIR:Imperia>/Resources/assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_BINARY_DIR}/materialien $<TARGET_BUNDLE_CONTENT_DIR:Imperia>/Resources/assets/materialien
     COMMAND ${CMAKE_COMMAND} -E copy ${FILAMENT}/LICENSE $<TARGET_BUNDLE_CONTENT_DIR:Imperia>/Resources/LIZENZ-Filament.txt)

@@ -15,6 +15,7 @@ S = {
  'geschuetzturm': 'wait 5\nskirmish 1 2 1 0 0 11\nwait 5\ngive 5000 5000 5000 5000\nage 3\nweather clear\nclear 0 12 14\nraise tower 4 12\nraise tower 9 12\nspawn scorpio 0 1 4 15\nnear 6 13\nzoom 15\nwait 60\ndunit scorpio\nwait 10\nground 4.5 12.5 1\nwait 10\nsim 400\nspawn legionary 0 6 7 17\nnear 7 13\nzoom 14\nwait 60\nFOTO',
  'tor': e2e('wehr', 'wehr1'), 'gewitter': e2e('blitz', 'blitz'), 'formation': 'wait 5\nskirmish 1 2 1 0 0 11\nwait 5\nage 3\nweather clear\nclear 0 11 14\nspawn legionary 0 24 -3 12\nnear 1 11\nzoom 15\nwait 60\ndunit legionary\nwait 10\nui Formation: Block\nwait 5\nground 1 11 1\nsim 260\nwait 40\nFOTO', 'menue': 'wait 20\nui Schnelles Spiel\nwait 5\nmove 5 300\nwait 5\nFOTO',
  'herbst': e2e('jahreszeiten', 'jahr_2'), 'winter': e2e('jahreszeiten', 'jahr_3'),
+ 'baum': 'wait 20\nui Technologiebaum\nwait 8\nui Römer\nwait 5\nmove 1380 700\nwait 2\npress 0\nwait 2\nmove 480 700\nwait 2\nrelease 0\nwait 2\nmove 1380 700\nwait 2\npress 0\nwait 2\nmove 480 700\nwait 2\nrelease 0\nwait 2\nmove 1380 700\nwait 2\npress 0\nwait 2\nmove 480 700\nwait 2\nrelease 0\nmove 5 300\nwait 5\nFOTO', 'mods': 'wait 20\nui Mods\nwait 5\nui Mod weltwunder\nwait 8\nui Mod heldenzeit\nwait 8\nmove 5 300\nwait 5\nFOTO',
  'huegel': 'wait 5\nskirmish 1 2 1 0 4 21\nwait 5\nkarte\nweather clear\nzoom 33\nhuegel\nyaw 0.6\nwait 60\nFOTO',
 }
 KARTEN = 'Mischland Seenland Hochland Waldland Steppe Flussland Stromland Schatzinsel Seenplatte,Großer See,Inselreich,Zwillingsstrom'.replace(' ', ',', 8).split(',')

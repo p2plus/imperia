@@ -1,0 +1,30 @@
+wait 20
+ui Mods
+wait 5
+expect screen = 9
+ui Mod kaputt
+wait 8
+shot build/tmp/s/mods1.png
+wait 3
+ui Mod weltwunder
+wait 8
+ui Mod heldenzeit
+wait 8
+shot build/tmp/s/mods2.png
+wait 3
+ui Zurück
+wait 5
+expect screen = 0
+shot build/tmp/s/mods3.png
+wait 3
+skirmish roman viking 1 0 0 5
+wait 5
+expect screen = 8
+raise wonder 5 -2
+wait 5
+near 7 0
+wait 10
+ground 7 0 0
+wait 8
+shot build/tmp/s/mods4.png
+wait 3

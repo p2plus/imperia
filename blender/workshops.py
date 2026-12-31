@@ -94,4 +94,24 @@ def smelter(name):
     B.flag(m, .9, -.86, 0, 1.15, .32, .2); return m.finish()
 
 
+def wonder(name):
+    """Weltwunder für Mods: Rundtempel mit goldener Kuppel auf drei Stufen, vier Obelisken an den Ecken. Gilt für jedes Volk"""
+    m = Model(name); p = m.part("base"); M = B.MARBLE
+    for w, z in ((3.86, .09), (3.4, .27)): p.box((w, w, .18), (0, 0, z), B.STONE_D if z < .2 else STONE, bevel=.02)
+    p.cyl(1.5, 1.44, .18, (0, 0, .45), M, seg=32); p.cyl(1.36, 1.32, .12, (0, 0, .6), M, seg=32)
+    for i in range(7): p.box((1.1, .16, .09 * (7 - i)), (0, -1.42 - i * .075, .045 * (7 - i)), M.tint(.96))
+    for i in range(16):
+        a = math.radians(i * 22.5 + 11.25); x, y = math.cos(a) * 1.16, math.sin(a) * 1.16
+        p.cyl(.115, .115, .06, (x, y, .69), M, seg=10); p.cyl(.088, .07, 1.25, (x, y, 1.34), M, seg=10); p.cyl(.07, .12, .1, (x, y, 2.01), B.GOLD, seg=10)
+    p.cyl(.86, .86, 1.4, (0, 0, 1.36), STONE.tint(1.1), seg=28); p.box((.46, .1, .85), (0, -.84, 1.08), DARK); p.box((.58, .06, .08), (0, -.88, 1.54), B.GOLD)
+    p.cyl(1.32, 1.32, .16, (0, 0, 2.14), M, seg=32); p.cyl(1.38, 1.38, .06, (0, 0, 2.25), B.GOLD, seg=32); p.cyl(1.04, 1.0, .42, (0, 0, 2.46), M, seg=28)
+    for i in range(12): a = math.radians(i * 30); p.box((.16, .06, .24), (math.cos(a) * 1.01, math.sin(a) * 1.01, 2.46), DARK, r=rot(z=i * 30 + 90))
+    p.ball(1.0, (0, 0, 2.66), B.GOLD, seg=28, rings=14, squash=(1, 1, .82)); p.cyl(.2, .17, .24, (0, 0, 3.56), M, seg=12); p.ball(.19, (0, 0, 3.7), B.GOLD, seg=12, rings=7); p.cyl(.03, .005, .36, (0, 0, 4.0), B.GOLD, seg=6)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * 1.6, sy * 1.6; p.box((.4, .4, .2), (x, y, .46), M, bevel=.015); p.box((.24, .24, 1.7), (x, y, 1.4), STONE.tint(1.15), taper=.66); p.cyl(.115, .0, .2, (x, y, 2.35), B.GOLD, seg=4, r=rot(z=45)); p.cyl(.1, .13, .08, (x, y * .72, .42), B.BRONZE, seg=9); p.ball(.075, (x, y * .72, .5), FIRE, seg=7, rings=5)
+    B.flag(m, 1.2, -1.75, .36, 1.4, .4, .26); return m.finish()
+
+
 JOBS = {f"{f}_{fn.__name__}": fn for f in ("roman", "viking", "japan", "mongol", "aztec") for fn in (fishery, forester, bakery, smelter)}
+JOBS["roman_wonder"] = wonder

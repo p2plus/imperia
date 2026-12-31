@@ -3,6 +3,8 @@
 #define GLFW_INCLUDE_NONE
 extern "C" const char* glfwGetKeyName(int key, int scancode);
 namespace platform {
+bool unzip(const std::string& f, const std::string& to) { @autoreleasepool { NSTask* t = [NSTask new]; t.executableURL = [NSURL fileURLWithPath:@"/usr/bin/ditto"]; t.arguments = @[@"-x", @"-k", [NSString stringWithUTF8String:f.c_str()], [NSString stringWithUTF8String:to.c_str()]]; if (![t launchAndReturnError:nil]) return false; [t waitUntilExit]; return t.terminationStatus == 0; } }
+void openFolder(const std::string& p) { [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:[NSString stringWithUTF8String:p.c_str()]]]; }
 bool german() { return [[[NSLocale preferredLanguages] firstObject] hasPrefix:@"de"]; }
 bool displayAwake() { return CGMainDisplayID() != kCGNullDirectDisplay && !CGDisplayIsAsleep(CGMainDisplayID()); }
 static Gesture g; static id mon;

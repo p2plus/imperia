@@ -21,9 +21,9 @@ expect selected villager = 5
 ground 6 5 1
 wait 6
 mod shift
-ground 6 6.5 1
+ground 6 2 1
 wait 6
-ground -4 6.5 1
+ground -4 4 1
 wait 6
 mod none
 expect queued > 1

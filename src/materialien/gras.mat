@@ -20,6 +20,6 @@ fragment {
 #include "licht.glsl"
   void material(inout MaterialInputs material) {
     prepareMaterial(material); vec3 P = getUserWorldPosition(); float v = sicht(P.xz), h = variable_halm.a; vec4 g1 = global(1), g2 = global(2); vec3 c = mix(variable_halm.rgb, g1.rgb * (.25 + 4. * dot(variable_halm.rgb, vec3(.3, .59, .11))), g1.a) * mix(.80, 1.75, h);
-    c = mix(c, vec3(.62, .68, .77), min(g2.x, .8)); material.baseColor = vec4(grau(c, v), 1.); material.roughness = .75; material.metallic = 0.; material.reflectance = .3; material.ambientOcclusion = mix(.65, 1., h); material.postLightingColor = schleier(v);
+    c = mix(c, vec3(.70, .715, .74), min(g2.x, .8)); material.baseColor = vec4(grau(c, v), 1.); material.roughness = .75; material.metallic = 0.; material.reflectance = .3; material.ambientOcclusion = mix(.65, 1., h); material.postLightingColor = schleier(v);
   }
 }

@@ -40,7 +40,7 @@ fragment {
       if (k == 7 || k == 1 || k == 17) { float fuss = smoothstep(.55, .0, q.y + (dirt.g - .5) * .5); c = mix(c, c * vec3(.62, .54, .42), fuss * .75); }   // Spritzwasser am Sockel
       if (k == 3 || k == 4) c *= mix(vec3(1.), vec3(.70, .82, .58), smoothstep(.52, .60, dirt.g) * .5); }
     else if (k == 10) { rough = .55; weiss = 0.; } else if (k == 11) { glut = c * 5. * (.8 + .35 * sin(global(3).w * 9. + q.x * 14. + seed * 40.)); }
-    if (schnee > .01 && weiss > .01) { float d = texture(materialParams_farbe, vec3(P.xz * .31 + P.y * .2, 6.)).g, a = smoothstep(.45, .75, M2.y * .5 + N.y * .5 + (d - .5) * .7) * schnee * weiss * (team ? .25 : 1.); c = mix(c, vec3(.62, .68, .77), a); metal *= 1. - a; rough = mix(rough, .75, a); ao = mix(ao, 1., a * .6); }
+    if (schnee > .01 && weiss > .01) { float d = texture(materialParams_farbe, vec3(P.xz * .31 + P.y * .2, 6.)).g, a = smoothstep(.45, .75, M2.y * .5 + N.y * .5 + (d - .5) * .7) * schnee * weiss * (team ? .25 : 1.); c = mix(c, vec3(.70, .715, .74), a); metal *= 1. - a; rough = mix(rough, .75, a); ao = mix(ao, 1., a * .6); }
     float nn = nass * smoothstep(.1, .8, N.y + .3) * (k == 5 ? .3 : 1.); rough = mix(rough, .25, nn * .6); c *= 1. - .30 * nn;
     float m = variable_zusatz.x; if (m > .5) glut += vec3(1., .85, .6) * (m - .5); else if (m < -1.5) { c = mix(c, vec3(.9, .10, .07), .6); glut += vec3(.25, .02, .01); } else if (m < -.5) { c = mix(c, vec3(.12, .8, .20), .5); glut += vec3(.02, .18, .04); }
     c = grau(mix(vec3(dot(c, vec3(.3, .59, .11))), c, team ? .92 : .82), v); float deck = 1.; if (variable_zusatz.y < .99) { float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); deck = b > variable_zusatz.y ? 0. : 1.; }

@@ -15,6 +15,10 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 - fünf völker, drei zeitalter, technologiebaum, zwanzig helden
 - kampagne (9 missionen), freies spiel mit bis zu 8 reichen, zuschauermodus
 - computergegner in fünf stufen. schummeln nicht, nur die höchste sammelt 25 % schneller
+- grafik läuft jetzt über filament (metal): blätter statt pappkronen, gras, echte schatten, hügel, die man sieht. wer oben steht, haut fester zu
+- vier jahreszeiten zu je 20 minuten. im winter wächst wenig, also vorher vorräte anlegen
+- sumpf ist kein spaziergang: fußvolk ertrinkt, reiter kommen nur im galopp durch
+- werkstätten: schmelzhütte, backhaus, försterei, fischerhütte
 - nebel des krieges, wetter mit auswirkung, mauern, tore mit schützen drauf
 - hinterhalt: stellen wikinger ihr tor zwischen bäume, springen zehn berserker aus dem wald
 - rom setzt kastelle auf seine brücken und katapulte auf seine türme. wikinger haben spähtürme, japan leuchtfeuer
@@ -35,8 +39,10 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 | ![japan](docs/bilder/japan.jpg) japan | ![menü](docs/bilder/menue.jpg) menü |
 | ![brücke](docs/bilder/bruecke.jpg) zwei brücken, ein wachturm, viel ärger | ![karten](docs/bilder/karten.jpg) alle zwölf kartentypen |
 | ![hinterhalt](docs/bilder/hinterhalt.jpg) hinterhalt am waldtor | ![kastell](docs/bilder/kastell.jpg) hier kommt keiner rüber |
-| ![leuchtfeuer](docs/bilder/leuchtfeuer.jpg) leuchtfeuer. gleich wird's laut | ![türme](docs/bilder/geschuetzturm.jpg) katapult auf dem turm |
+| ![leuchtfeuer](docs/bilder/leuchtfeuer.jpg) leuchtfeuer. gleich wird's laut | ![türme](docs/bilder/geschuetzturm.jpg) skorpion auf dem turm |
 | ![tor](docs/bilder/tor.jpg) tor mit bogenschützen | ![gewitter](docs/bilder/gewitter.jpg) gewitter. metall ist keine gute idee |
+| ![herbst](docs/bilder/herbst.jpg) herbst | ![winter](docs/bilder/winter.jpg) winter. hoffentlich ist die scheune voll |
+| ![hügel](docs/bilder/huegel.jpg) hügel. oben ist besser | ![formation](docs/bilder/formation.jpg) formation |
 
 ## bauen
 
@@ -53,24 +59,27 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 ## was passt
 
 - partien laufen durch, von der ersten hütte bis zum letzten turm
-- simulation ist deterministisch, gleicher seed gleiches spiel. 76 tests grün
+- simulation ist deterministisch, gleicher seed gleiches spiel. 83 tests grün, dazu 52 abläufe durch die oberfläche
 - spielstände, kampagne, mods, tastenbelegung
 - helden, wetter, belagerung mit rammen und katapulten
 - formationen, die auch unterwegs halten
 - computergegner bauen nicht mehr stur mauern. manche immer, manche erst nach dem ersten überfall, manche nie. wird das dorf zu groß, kommt ein neuer ring und der alte weg
+- in der schlacht mit 340 einheiten 57 bilder pro sekunde (macbook air m4), vorher 42
+- heere der computergegner haben ein ziel und einen sammelpunkt und setzen nach einem sieg nach
+- brücken gehen von ufer zu ufer, brauchen zeit und gehen auch wieder kaputt. rom reißt fremde am eigenen ufer ein
 - brücken: computergegner bauen sie zum angreifen, zum erkunden und um an gold zu kommen. auf der eigenen läuft man schneller
-
-![formation](docs/bilder/formation.jpg)
 
 ## was noch nicht passt
 
-- **balance.** zu zweit geht's: über alle paarungen gewinnt jedes volk zwischen 42 % (rom) und 54 % (mongolen, japan). einzelne paarungen sind noch schief: japan putzt die wikinger weg (23 zu 9), die mongolen rom (22 zu 9), und rom dafür japan (20 zu 10). zu dritt ist es noch nicht neu gemessen
+- **balance.** zu zweit geht's: über alle paarungen gewinnt jedes volk zwischen 40 % (azteken) und 57 % (rom). die azteken brauchen hilfe. seitdem hat sich beim sumpf und bei den heeren viel getan, das muss neu gemessen werden
 - **lange partien.** manche sind nach einer stunde noch offen
 - **rückzug.** etwa die hälfte der fliehenden kommt nicht heim
 - **mauern der computergegner** sind nur in rund 60 % der stichproben dicht
 - **zange, lockvogel, belagerung** können die computergegner jetzt, machen es aber noch zu selten
 - **abbau am anderen ufer** klappt, kommt aber oft spät
-- **bildrate.** 340 einheiten auf einem haufen: 45 fps. ziel sind 60
+- **bildrate.** im schnitt gut, aber einzelne bilder brauchen über 30 ms. dann ruckelt es kurz
+- **grafik.** ufer und bäume spiegeln sich noch nicht im wasser, schnee ist etwas eintönig. einmal ist das spiel in vielen testläufen im grafiktreiber abgestürzt. falls dir das passiert: `--alt` nimmt die alte grafik, und bitte ein issue aufmachen
+- **gedränge.** große haufen am sammelpunkt stehen sich noch im weg
 - **einheitenmodelle** sind noch schlicht, die gebäude sind weiter
 - nur deutsch, nur macos, kein mehrspieler
 
@@ -82,8 +91,9 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 - [ ] völker weiter auseinanderziehen, rom als angriffsmacht statt häuslebauer
 - [x] computergegner: belagerung, zange, lockvogel, zweites lager
 - [x] karten, auf denen man brücken wirklich braucht
-- [ ] schönere einheiten
-- [ ] 60 fps in großen schlachten
+- [x] neue grafik, sichtbare hügel, jahreszeiten
+- [ ] schönere einheiten und gebäude
+- [ ] glatte 60 fps in großen schlachten
 - [ ] sprachen: erst englisch, dann mal sehen. texte müssen dafür noch aus dem code raus
 - [ ] mehr karten, mehr missionen
 - [ ] irgendwann: linux, windows, mehrspieler

@@ -502,8 +502,10 @@ void World::tickUnit(Ent& e) {
     if (t) { e.act = Act::Attack; e.dir = withLen(t->pos - e.pos, ONE); if (e.cooldown <= 0) fire(e, t->id); } return; }
   if (e.inside) { if (tick % TPS == int(e.id % TPS)) e.hp = std::min(s.hp * 100, e.hp + 100); return; }      // in Deckung: ausruhen
   if (phase % 40 == 0 && !e.orders.empty() && still && unjam(e)) return;
-  if (phase % 20 == 0) { if (walking && !e.path.empty()) { if (len(e.pos - e.lastPos) < s.speed * 4) e.stuck++; else if (e.stuck > 0) e.stuck--; } e.lastPos = e.pos;
+  if (phase % 20 == 0) { if (walking && !e.path.empty()) { const auto soil = terrain[size_t(idx(e.cx(), e.cy()))]; const int able = (e.pace > 0 ? std::min(s.speed, e.pace) : s.speed) * (soil == MARSH || soil == FORD || soil == SCREE ? 5 : 10) / 10; if (len(e.pos - e.lastPos) < able * 4) e.stuck++; else if (e.stuck > 0) e.stuck--; } e.lastPos = e.pos;
     if (e.stuck && !e.orders.empty()) { Order& o = e.orders[0]; bool near = (o.type == Ord::Move || o.type == Ord::AttackMove || o.type == Ord::Patrol) && len(o.pos - e.pos) < 2 * ONE + ONE / 2;
+      if (!near && e.stuck >= 2 && (o.type == Ord::Move || o.type == Ord::AttackMove) && len(o.pos - e.pos) < 6 * ONE + ONE / 2) {   // Ein großes Heer hat nicht auf einem Punkt Platz: Wer im Gedränge der eigenen Leute mit freiem Blick aufs Ziel steht, ist da
+        int pals = 0; for (auto& u : ents) if (u.alive && !u.building && !u.inside && u.id != e.id && u.owner == e.owner && len2(u.pos - e.pos) < int64_t(ONE) * ONE * 9 / 4) pals++; near = pals >= 6 && clearLine(*this, e.pos, o.pos, e.owner); }
       if (near && e.stuck >= 2) { patrolOn(e); return; } if (e.stuck == 3 || e.stuck == 6) { e.path.clear(); e.pathGoal = {-1, -1}; } if (e.stuck >= 10) { statStuck++; if (e.target) { e.target = 0; e.stuck = 0; } else { patrolOn(e); return; } } } else if (e.stuck >= 6) { e.target = 0; clearPath(e); e.stuck = 0; } }
   // Ein Held stirbt nicht sinnlos: schwer verwundet ruft er um Heilung, sonst löst er sich vom Feind und geht heim. Ausdrückliche Befehle gehen vor.
   const bool weak = d.hero.on && !e.hold && e.hp < maxHp(e) * 35 / 100;

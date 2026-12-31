@@ -505,6 +505,6 @@ ai((me, cmd) => {
       else { const idle = go.filter(u => u.job === "idle" || (m.n % 12 === 0 && !u.fighting)); const f = idle.filter(u => !u.fighting), foot = f.filter(u => u.type !== "ram" && u.type !== "catapult"), gear = f.filter(u => !foot.includes(u)), close = foot.length && dist(foot[0], t) < 22;
         const ride = close ? foot.filter(u => RIDER[u.type]) : []; if (ride.length > 2) { cmd.attackMove(ids(ride), t.x, t.y, me.faction === "japan" || me.faction === "mongol" ? 6 : me.age > 1 ? 3 : 0); foot.splice(0, foot.length, ...foot.filter(u => !ride.includes(u))); }   // Reiter preschen in eigenem Tempo vor
         if (foot.length) cmd.attackMove(ids(foot), t.x, t.y, close ? drill("charge", t) : drill("march", t)); if (gear.length) cmd.attackMove(ids(gear), t.x, t.y); } }
-      else if (known.length && !near && L.micro) { m.state = "build"; m.lastAttack = now - L.gap * 0.5; m.flank = null; if (front.length) cmd.move(ids(front), rally.x, rally.y); cmd.log("Rückzug", pop, "vor Mauern"); } }   // Mauern ohne Belagerungsgerät: umkehren und Rammen holen
+      else if (known.length && (!near || !army.some(u => u.fighting)) && L.micro) { m.state = "build"; m.lastAttack = now - L.gap * 0.5; m.flank = null; if (front.length) cmd.move(ids(front), rally.x, rally.y); cmd.log("Rückzug", pop, "vor Mauern"); } }   // Mauern ohne Belagerungsgerät: umkehren und Rammen holen
   }
 });

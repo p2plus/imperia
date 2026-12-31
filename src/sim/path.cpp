@@ -231,9 +231,10 @@ void World::findPath(Ent& e) {
   int start = idx(sx, sy); S.g[start] = 0; S.from[start] = -1; S.mark[start] = S.stamp; push(h(sx, sy), start);
   int best = start, bestH = h(sx, sy), found = -1; const int cap = reach || breach ? INT_MAX : 2500;
   // Großzügige Wege: Abstand zu Mauern, Wald und Hauswänden halten, Gedränge umgehen, und jeder nimmt eine eigene Spur
-  auto comfort = [&](int a, int b) { int t = 0; for (int d = 0; d < 8; d++) { int u = a + DX[d], v = b + DY[d]; if (!inMap(u, v) || block[size_t(idx(u, v))]) t++; }
+  const bool heavy = (def(e).tags & (defs->tagBit("cavalry") | defs->tagBit("siege"))) != 0;   // Sumpf, Furt und Geröll kosten so viel Weg, wie sie Zeit kosten, sofern man sie schon kennt
+  auto comfort = [&](int a, int b) { int t = 0; const size_t here = size_t(idx(a, b)); const auto soil = terrain[here]; const int mud = occ[here] || soil < FORD || !explored(P, a, b) ? 0 : soil == FORD ? 6 : soil == MARSH ? (heavy ? 10 : 5) : soil == SCREE && heavy ? 3 : 0; for (int d = 0; d < 8; d++) { int u = a + DX[d], v = b + DY[d]; if (!inMap(u, v) || block[size_t(idx(u, v))]) t++; }
     int k = t >= 4 ? 7 : t ? 4 : 0; if (size_t c = size_t(b / 2) * size_t(gridW) + size_t(a / 2); c + 1 < gridStart.size()) { int n = gridStart[c + 1] - gridStart[c]; if (n > 2) k += std::min(12, (n - 2) * 3); }
-    uint32_t q = (uint32_t(e.id) & 7) * 73856093u ^ uint32_t(a >> 2) * 19349663u ^ uint32_t(b >> 2) * 83492791u; return k + int((q >> 9) % 3); };
+    uint32_t q = (uint32_t(e.id) & 7) * 73856093u ^ uint32_t(a >> 2) * 19349663u ^ uint32_t(b >> 2) * 83492791u; return k + mud + int((q >> 9) % 3); };
   while (!S.heap.empty()) {
     int cur = S.heap.front().second; std::pop_heap(S.heap.begin(), S.heap.end(), std::greater<>()); S.heap.pop_back();
     if (S.closed[cur] == S.stamp) continue;

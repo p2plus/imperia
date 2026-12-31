@@ -16,7 +16,7 @@ struct Rng { uint64_t s = 1;
   int range(int a, int b) { return a + int(next() % uint32_t(b - a + 1)); }        // einschließlich
   double unit() { return next() / 4294967296.0; } };
 
-enum Terrain : uint8_t { GRASS, SAND, WATER, MOUNTAIN, DIRT, FORD };   // FORD: flaches Wasser, begehbar, bremst
+enum Terrain : uint8_t { GRASS, SAND, WATER, MOUNTAIN, DIRT, FORD, MARSH, HEATH, LOAM, SCREE, NTERRAIN };   // FORD: flaches Wasser, begehbar, bremst. MARSH: Sumpf, bremst, kein Baugrund. HEATH: karge Heide. LOAM: Schwarzerde. SCREE: Geröll, bremst Reiter und Wagen
 enum class NodeType : uint8_t { Tree, Gold, Stone, Berries, Deer, COUNT };
 
 struct Node {
@@ -151,6 +151,9 @@ struct World {
   bool cloaked(int p, const Ent& e) const { return defs->defs[e.def].stealth && players[p].team != players[e.owner].team && !(e.spotted >> p & 1) && tick - e.swingAt > 4 * TPS && tick - e.attackedAt > 4 * TPS; }
   bool mayBuild(const Ent& e, int def) const { return stats(e).build > 0 && (stats(e).carry > 0 || (defs->defs[e.def].builds & defs->defs[def].tags)); }
   void tickCloak();
+  int soil(int tx, int ty, int w, int h) const;   // Güte des Ackerbodens in Tausendsteln
+  void craft(Ent& b);                            // Werkstatt: erzeugt Rohstoffe oder pflanzt Bäume
+  int craftYield(const Ent& b, const char** why = nullptr) const;   // Ertrag des nächsten Arbeitsgangs, 0 = ruht
   bool visibleEnt(int p, const Ent& e) const;     // Gebäude: irgendeine Kachel
   bool explored(int p, int x, int y) const { return inMap(x, y) && (reveal || players[p].explored[idx(x, y)]); }
   void guardGate(Ent& e);                         // Tor verriegeln, solange der Feind davorsteht

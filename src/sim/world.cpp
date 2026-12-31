@@ -94,6 +94,7 @@ int World::distTo(const Ent& u, Id t) const {
 bool World::visibleEnt(int p, const Ent& e) const { if (!e.building) return sees(p, e); for (int y = e.ty; y < e.ty + e.h; y++) for (int x = e.tx; x < e.tx + e.w; x++) if (visible(p, x, y)) return true; return false; }
 bool World::available(int p, int k) const { const Def& d = defs->defs[k]; return defs->has(players[p].faction, k) && d.age <= players[p].age && (d.tech < 0 || players[p].techs[d.tech]); }
 std::string World::lockReason(int p, int k) const { const Def& d = defs->defs[k]; static const char* z[] = {"", "Zeit der Siedler", "Zeit der Feldherren", "Zeit der Imperien"}; if (d.age > players[p].age) return z[std::min(3, d.age)]; return d.tech >= 0 && !players[p].techs[d.tech] ? defs->techs[d.tech].name : ""; }
+static int rectDistTiles(const Ent& a, const Ent& b) { return std::max({a.tx - (b.tx + b.w), b.tx - (a.tx + a.w), a.ty - (b.ty + b.h), b.ty - (a.ty + a.h), 0}); }
 bool World::supported(int p, int k, int tx, int ty, int w, int h, int range, bool done) const {
   for (auto& e : ents) if (e.alive && e.building && e.def == k && e.owner == p && (e.done || !done)) { int dx = std::max({e.tx - (tx + w), tx - (e.tx + e.w), 0}), dy = std::max({e.ty - (ty + h), ty - (e.ty + e.h), 0}); if (std::max(dx, dy) <= range) return true; }
   return false;
@@ -125,7 +126,7 @@ bool World::canPlace(int p, int k, int tx, int ty, bool rot, bool needExplored) 
   if (d.bridge && d.gate) {   // Brückenkastell: ersetzt das erste oder letzte Stück einer eigenen Brücke
     const Ent* o = get(occ[idx(tx, ty)]); if (!o || o->owner != p || !o->done || !def(*o).bridge || def(*o).gate || o->tx != tx || o->ty != ty || o->w != w || o->h != h) return false; int land = 0;
     for (int k = 0; k < w; k++) for (int y : {ty - 1, ty + h}) { int i = idx(tx + k, y); land += terrain[i] != WATER && terrain[i] != MOUNTAIN && !occ[i]; } for (int k = 0; k < h; k++) for (int x : {tx - 1, tx + w}) { int i = idx(x, ty + k); land += terrain[i] != WATER && terrain[i] != MOUNTAIN && !occ[i]; } return land > 1; }
-  for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) { int i = idx(x, y); if ((terrain[i] == WATER && !d.bridge) || terrain[i] == MOUNTAIN || nodeAt[i]) return false; if (d.bridge) { wet += terrain[i] == WATER || terrain[i] == FORD; } else if (terrain[i] == FORD) return false; if (needExplored && !explored(p, x, y)) return false;
+  for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) { int i = idx(x, y); if ((terrain[i] == WATER && !d.bridge) || terrain[i] == MOUNTAIN || nodeAt[i]) return false; if (d.bridge) { wet += terrain[i] == WATER || terrain[i] == FORD; } else if (terrain[i] == FORD || (terrain[i] == MARSH && !d.bridge)) return false; if (needExplored && !explored(p, x, y)) return false;
     lo = std::min(lo, int(height[i])); hi = std::max(hi, int(height[i])); if (hi - lo > 18 && w * h > 1 && !d.bridge) return false;   // zu steil
     if (occ[i]) { const Ent* o = get(occ[i]); // Tor in die eigene Mauer oder Palisade, Mauer anstelle der eigenen Palisade
       const Def* b = o ? &def(*o) : nullptr; if (b && o->owner == p && d.gate && b->gate && d.hp > b->hp && o->tx == tx && o->ty == ty && o->w == w && o->h == h) continue;
@@ -298,7 +299,7 @@ bool World::advance(Ent& e) {                       // true = Weg zu Ende
   if (!e.orders.empty() && e.orders[0].type == Ord::Move && e.attackedAt > 0 && tick - e.attackedAt < 4 * TPS && !(def(e).tags & defs->tagBit("siege"))) sp = std::max(sp, stats(e).speed) * 115 / 100;   // wer unter Beschuss abzieht, rennt
   // Furten bremsen, die eigene Brücke hat festen Belag und bringt zügig hinüber
   if (auto* B = blessed(e.owner); B && (def(e).tags & defs->tagBit("military"))) sp = sp * B->speed / 100; if (int k = defs->factions[size_t(players[e.owner].faction)].greenwood; k && (def(e).tags & (defs->tagBit("infantry") | defs->tagBit("archer"))) && thicket(e.cx(), e.cy())) sp = sp * (100 + k) / 100;
-  if (auto* F = form(e)) sp = sp * F->speed / 100; if (auto* A = aura(e)) sp = sp * A->speed / 100; sp = sp * sky().speed / 1000; if (int k = defs->factions[players[e.owner].faction].thicket; k && (def(e).tags & defs->tagBit("cavalry")) && thicket(e.cx(), e.cy())) sp = sp * (100 - k) / 100; { int here = idx(e.cx(), e.cy()); if (terrain[here] == FORD && !occ[here]) sp = sp * 6 / 10; else if (occ[here]) if (const Ent* b = get(occ[here]); b && b->done && def(*b).bridge && !hostile(e.owner, b->owner)) sp = sp * 5 / 4; } V2 d = e.path[e.pathIdx] - e.pos; { V2 ahead = e.pos + withLen(d, ONE); int up = heightAt(ahead) - heightAt(e.pos); if (up > 1) sp = sp * (1000 - std::min(280, up * 45)) / 1000; }   // bergauf langsamer
+  if (auto* F = form(e)) sp = sp * F->speed / 100; if (auto* A = aura(e)) sp = sp * A->speed / 100; sp = sp * sky().speed / 1000; if (int k = defs->factions[players[e.owner].faction].thicket; k && (def(e).tags & defs->tagBit("cavalry")) && thicket(e.cx(), e.cy())) sp = sp * (100 - k) / 100; { int here = idx(e.cx(), e.cy()); const bool heavy = (def(e).tags & (defs->tagBit("cavalry") | defs->tagBit("siege"))) != 0; if (terrain[here] == FORD && !occ[here]) sp = sp * 6 / 10; else if (terrain[here] == MARSH && !occ[here]) sp = sp * (heavy ? 50 : 65) / 100; else if (terrain[here] == SCREE && heavy) sp = sp * 75 / 100; else if (occ[here]) if (const Ent* b = get(occ[here]); b && b->done && def(*b).bridge && !hostile(e.owner, b->owner)) sp = sp * 5 / 4; } V2 d = e.path[e.pathIdx] - e.pos; { V2 ahead = e.pos + withLen(d, ONE); int up = heightAt(ahead) - heightAt(e.pos); if (up > 1) sp = sp * (1000 - std::min(280, up * 45)) / 1000; }   // bergauf langsamer
   int L = len(d); e.act = Act::Walk;
   if (L < ONE * 3 / 4 && L > sp && e.pathIdx + 1 < int(e.path.size()) && clearLine(*this, e.pos, e.path[e.pathIdx + 1], e.owner)) { e.pathIdx++; d = e.path[e.pathIdx] - e.pos; L = len(d); }   // Wegpunkt im Gedränge knapp verfehlt: weiter statt darum herum kreisen
   while (L <= sp && e.pathIdx + 1 < int(e.path.size())) { e.pathIdx++; d = e.path[e.pathIdx] - e.pos; L = len(d); }
@@ -430,7 +431,7 @@ void World::doGather(Ent& e, Order& o) {
   }
   // ernten
   if (e.carryType != rs) { e.carry = 0; e.carryType = uint8_t(rs); }
-  e.gatherKind = uint8_t(kind); int amt = int(int64_t(s.gather[kind]) * players[e.owner].gatherBonus / 1000); if (auto* B = blessed(e.owner)) amt = amt * B->gather / 100; if (f) { amt = int(amt * def(*f).yield + .5) * sky().farm / 1000; if (auto* z = seasonDef()) amt = amt * z->farm[climate] / 1000; if (f->served & 2) amt = int(amt * def(*f).boostRate + .5); } static const Act acts[] = {Act::Pick, Act::Farm, Act::Pick, Act::Chop, Act::Mine, Act::Mine}; e.act = acts[kind];
+  e.gatherKind = uint8_t(kind); int amt = int(int64_t(s.gather[kind]) * players[e.owner].gatherBonus / 1000); if (auto* B = blessed(e.owner)) amt = amt * B->gather / 100; if (f) { amt = int(amt * def(*f).yield + .5) * sky().farm / 1000; amt = amt * soil(f->tx, f->ty, f->w, f->h) / 1000; if (auto* z = seasonDef()) amt = amt * z->farm[climate] / 1000; if (f->served & 2) amt = int(amt * def(*f).boostRate + .5); } static const Act acts[] = {Act::Pick, Act::Farm, Act::Pick, Act::Chop, Act::Mine, Act::Mine}; e.act = acts[kind];
   int& src = f ? f->food : n->amount;
   if (f && src <= 0) { e.act = Act::Idle; if ((tick + int(e.id)) % 10 == 0 && canAfford(e.owner, costOf(e.owner, f->def))) { pay(e.owner, costOf(e.owner, f->def)); f->food = def(*f).food * 1000; events.push_back({EvType::Regrow, e.owner, f->pos, f->id, f->def, 0, {}}); } else if (e.carry > 0) e.returning = true; return; }
   amt = std::min({amt, src, s.carry - e.carry}); src -= amt; e.carry += amt; if ((tick + int(e.id)) % 24 == 0) events.push_back({EvType::Work, e.owner, e.pos, e.id, e.def, kind, {}});
@@ -579,6 +580,7 @@ void World::tickBuilding(Ent& e) {
   if (s.regen && e.hp < s.hp * 100 && e.burn <= 0 && tick - e.attackedAt > 5 * TPS && (tick + int(e.id & 0xFFFF)) % TPS == 0) e.hp = std::min(s.hp * 100, e.hp + s.regen);   // Baumeister bessern von selbst aus
   if (d.gate) guardGate(e);
   if (d.relay > 0 && (tick + int(e.id & 0xFFFF)) % 10 == 0) { const int R = int(d.relay * ONE); const uint32_t cav = defs->tagBit("cavalry"); for (auto& u : ents) if (u.alive && !u.building && !u.inside && u.owner == e.owner && (def(u).tags & cav) && len(u.pos - e.pos) <= R) u.fresh = tick + 20 * TPS; }
+  if (d.craft.every && (tick + int(e.id & 0xFFFF) * 7) % d.craft.every == 0) craft(e);
   if (d.warn > 0 && (tick + int(e.id & 0xFFFF)) % 10 == 0) keepWatch(e);
   if (d.gate && e.gateOpen >= 0) { bool own = false; nearby(e.pos, 2 * ONE + ONE / 2, [&](const Ent& u, int) { own |= !hostile(e.owner, u.owner) && len(u.pos - e.pos) < 2 * ONE + ONE / 2; }); int o = e.gateOpen; e.gateOpen = own ? std::min(10, o + 1) : std::max(0, o - 1); if (own && o == 0) events.push_back({EvType::Work, e.owner, e.pos, e.id, e.def, 11, {}}); }
   if (d.heal > 0 && (tick + int(e.id & 0xFFFF)) % TPS == 0) nearby(e.pos, int(d.healRange * ONE), [&](const Ent& o, int k) { if (players[o.owner].team == P.team && len(o.pos - e.pos) <= int(d.healRange * ONE) && !(def(o).tags & defs->tagBit("siege"))) ents[k].hp = std::min(maxHp(o), o.hp + int(d.heal * 100)); });
@@ -705,13 +707,34 @@ void World::tickHeroes() {                                // Ausstrahlung einmal
   std::vector<const Ent*> hs; for (auto& e : ents) if (e.alive && !e.building) { if (def(e).hero.on && !e.inside) hs.push_back(&e); e.aura = 0; }
   for (auto* h : hs) { auto& H1 = def(*h).hero; if (H1.auraRange > 0) nearby(h->pos, H1.auraRange, [&](const Ent& o, int k) { if (!o.building && o.id != h->id && players[o.owner].team == players[h->owner].team && len(o.pos - h->pos) <= H1.auraRange && !o.aura) ents[size_t(k)].aura = int16_t(h->def + 1); }); }
 }
+int World::soil(int tx, int ty, int w, int h) const { int s = 0, n = 0; for (int y = ty; y < ty + h; y++) for (int x = tx; x < tx + w; x++) if (inMap(x, y)) { const auto t = terrain[size_t(idx(x, y))]; s += t == LOAM ? 1250 : t == HEATH ? 800 : 1000; n++; } return n ? s / n : 1000; }
+// Werkstätten arbeiten ohne eigene Leute. Gleiche Werkstätten im Umkreis von 9 Kacheln teilen sich Fang und Erz.
+int World::craftYield(const Ent& b, const char** why) const {
+  const Def& d = def(b); const auto& k = d.craft; const char* w = nullptr; if (!why) why = &w; if (!k.every || !b.done) return 0;
+  if (d.needs >= 0 && !(b.served & 1)) { *why = "braucht ein Nachbargebäude"; return 0; }
+  if (k.fuel && players[b.owner].res[WOOD] < (k.fuel + 60) * 1000) { *why = "zu wenig Holz"; return 0; }   // die letzten 60 Holz bleiben zum Bauen
+  if (k.plants) { int n = 0; for (int y = b.cy() - k.range; y <= b.cy() + k.range; y++) for (int x = b.cx() - k.range; x <= b.cx() + k.range; x++) if (inMap(x, y)) if (int q = nodeAt[size_t(idx(x, y))]) n += nodes[size_t(q - 1)].type == NodeType::Tree; if (n >= k.max) *why = "der Wald steht dicht"; return n < k.max; }
+  int amount = k.amount * 1000;
+  if (k.fields) { int n = 0; for (auto& f : ents) if (f.alive && f.building && f.done && f.owner == b.owner && def(f).food > 0 && rectDistTiles(b, f) <= k.range && get(f.farmer)) n++; n = std::min(n, k.max); if (!n) { *why = "keine bestellten Felder in der Nähe"; return 0; } amount *= n; }
+  else { int same = 0; for (auto& o : ents) same += o.alive && o.building && o.done && o.def == b.def && rectDistTiles(b, o) <= 9; amount /= std::max(1, same); }
+  return amount;
+}
+void World::craft(Ent& b) {
+  const auto& k = def(b).craft; const int amount = craftYield(b); if (!amount) return; auto& P = players[b.owner];
+  if (k.plants) { auto clear = [&](int x, int y) { size_t i = size_t(idx(x, y)); return !block[i] && !occ[i] && !nodeAt[i] && (terrain[i] == GRASS || terrain[i] == LOAM); };
+    for (int t = 0; t < 12; t++) { int x = b.cx() + rng.range(-k.range, k.range), y = b.cy() + rng.range(-k.range, k.range); if (x < 3 || y < 3 || x >= W - 3 || y >= H - 3 || !clear(x, y)) continue;
+      bool ok = true; for (int v = -1; v <= 1; v++) for (int u = -1; u <= 1; u++) ok &= !occ[size_t(idx(x + u, y + v))]; const V2 c{x * ONE + 512, y * ONE + 512}; for (auto& e : ents) if (e.alive && !e.building && len(e.pos - c) < ONE) ok = false; if (!ok || sealsOff(b.owner, x, y, 1, 1)) continue;   // nie an Hauswänden, nie auf Füßen, nie als Riegel
+      Node n; n.type = NodeType::Tree; n.alive = true; n.tx = int16_t(x); n.ty = int16_t(y); n.pos = n.dest = c; n.amount = n.maxAmount = 100 * 1000; n.variant = uint8_t(rng.range(0, 255)); n.hp = 9; nodes.push_back(n); nodeAt[size_t(idx(x, y))] = int(nodes.size()); block[size_t(idx(x, y))] = 2; mapVersion++; return; }
+    return; }
+  P.res[WOOD] -= k.fuel * 1000; P.res[k.out] += amount; P.st.gathered[k.out] += amount; events.push_back({EvType::Deposit, b.owner, b.pos, b.id, -1, k.out | (amount / 1000) << 8, {}});
+}
 // Ist ein Gold- oder Steinvorkommen abgebaut, taucht nach einer Weile anderswo ein neues auf. Finden muss man es selbst.
 void World::tickVeins() {
   if (veins.empty()) return; uint32_t land = 0; { V2 c = players[0].start; for (int r = 0; r < 8 && !land; r++) for (int y = c.y / ONE - r; y <= c.y / ONE + r && !land; y++) for (int x = c.x / ONE - r; x <= c.x / ONE + r && !land; x++) if (inMap(x, y)) land = component(0, x, y); }
   for (size_t i = 0; i < veins.size(); i++) { if (tick < veins[i].at) continue; auto t = NodeType(veins[i].type);
     for (int tries = 0; tries < 40; tries++) { int x = rng.range(8, W - 9), y = rng.range(8, H - 9); if (block[size_t(idx(x, y))] || occ[size_t(idx(x, y))] || !component(0, x, y) || !land || component(0, x, y) != land) continue;
       V2 c{x * ONE + 512, y * ONE + 512}; bool free = true; for (auto& e : ents) if (e.alive && e.building && len(e.pos - c) < 9 * ONE) { free = false; break; } if (free) for (auto& n : nodes) if (n.alive && (n.type == NodeType::Gold || n.type == NodeType::Stone) && len(n.pos - c) < 9 * ONE) { free = false; break; } if (!free) continue;
-      std::vector<int> spots; for (int b = y - 2; b <= y + 2; b++) for (int a = x - 2; a <= x + 2; a++) { int k = idx(a, b); if ((a - x) * (a - x) + (b - y) * (b - y) < 6 && !block[size_t(k)] && !occ[size_t(k)] && !nodeAt[size_t(k)] && terrain[size_t(k)] != FORD) spots.push_back(k); } if (spots.size() < 14) continue;
+      std::vector<int> spots; for (int b = y - 2; b <= y + 2; b++) for (int a = x - 2; a <= x + 2; a++) { int k = idx(a, b); if ((a - x) * (a - x) + (b - y) * (b - y) < 6 && !block[size_t(k)] && !occ[size_t(k)] && !nodeAt[size_t(k)] && terrain[size_t(k)] != FORD && terrain[size_t(k)] != MARSH) spots.push_back(k); } if (spots.size() < 14) continue;
       bool crowd = false; for (auto& e : ents) crowd |= e.alive && !e.building && len(e.pos - c) < 4 * ONE; if (crowd) continue;
       for (int k = 0; k < 5; k++) { int j = rng.range(0, int(spots.size()) - 1), q = spots[size_t(j)]; spots.erase(spots.begin() + j); Node n; n.type = t; n.alive = true; n.tx = int16_t(q % W); n.ty = int16_t(q / W); n.pos = n.dest = {n.tx * ONE + 512, n.ty * ONE + 512}; n.amount = n.maxAmount = (t == NodeType::Gold ? 520 : 380) * 1000; n.variant = uint8_t(rng.range(0, 255)); n.hp = 9; nodes.push_back(n); nodeAt[size_t(q)] = int(nodes.size()); block[size_t(q)] = 2; }
       mapVersion++; events.push_back({EvType::Found, -1, c, 0, -1, int(t), {}}); veins.erase(veins.begin() + std::ptrdiff_t(i)); return; }

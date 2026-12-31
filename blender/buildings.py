@@ -976,3 +976,5 @@ import steppe
 import valley
 JOBS.update(steppe.JOBS)
 JOBS.update(valley.JOBS)
+import workshops
+JOBS.update(workshops.JOBS)

@@ -46,7 +46,7 @@ bool World::valid() const {
   if (mission >= 0) { auto& M = defs->missions[mission]; if (goalDone.size() != M.goals.size() || fired.size() != M.triggers.size() || size_t(nPlayers) != M.players.size()) return false; }
   auto in = [&](V2 p) { return p.x >= 0 && p.y >= 0 && p.x < W * ONE && p.y < H * ONE; }; auto wide = [](V2 p) { return std::abs(int64_t(p.x)) < (1 << 24) && std::abs(int64_t(p.y)) < (1 << 24); }; auto own = [&](int o) { return o >= 0 && o < nPlayers; };
   auto order = [&](const Order& o) { return o.type <= Ord::Settle && in(o.pos); };
-  for (size_t i = 0; i < N; i++) if (terrain[i] > FORD || block[i] > 4 || nodeAt[i] < 0 || size_t(nodeAt[i]) > nodes.size() || (occ[i] && (occ[i] & 0xFFFF) >= ents.size())) return false;
+  for (size_t i = 0; i < N; i++) if (terrain[i] >= NTERRAIN || block[i] > 4 || nodeAt[i] < 0 || size_t(nodeAt[i]) > nodes.size() || (occ[i] && (occ[i] & 0xFFFF) >= ents.size())) return false;
   for (auto& n : nodes) if (n.type >= NodeType::COUNT || !in(n.pos) || !wide(n.dest) || !inMap(n.tx, n.ty)) return false;
   for (auto& v : veins) if (v.type >= uint8_t(NodeType::COUNT)) return false;
   for (auto s : freeSlots) if (s >= ents.size() || ents[s].alive) return false;

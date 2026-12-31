@@ -117,7 +117,7 @@ bool World::planWall(int p, int rIn, int rOut, int maxLen, int nGates, WallPlan&
     bool gone = false; if (int nd = nodeAt[size_t(i)]) { if (nodes[size_t(nd - 1)].type != NodeType::Tree) gone = true; else { int thick = 0; for (int b = y - 2; b <= y + 2; b++) for (int a = x - 2; a <= x + 2; a++) { if (!inMap(a, b)) { thick++; continue; } int m = nodeAt[size_t(idx(a, b))]; thick += (m && nodes[size_t(m - 1)].type == NodeType::Tree) || terrain[size_t(idx(a, b))] == WATER || terrain[size_t(idx(a, b))] == MOUNTAIN; } gone = thick < 11; } }
     if (!gone && !passable(x, y, p) && !(o && o->owner == p)) continue; if (!gone && !o && my && component(p, x, y) != my) continue; bool by = false; for (int d = 0; d < 8 && !by && !gone; d++) { int a = x + DX[d], b = y + DY[d]; if (!inMap(a, b)) continue; if (int m = nodeAt[size_t(idx(a, b))]; m && nodes[size_t(m - 1)].type != NodeType::Tree) by = true; if (const Ent* q = get(occ[size_t(idx(a, b))]); q && !def(*q).line && !def(*q).gate && !def(*q).bridge) by = true; }
     bool in = cheb <= rIn; for (auto* b : own) if (x >= b->tx - 3 && y >= b->ty - 3 && x < b->tx + b->w + 3 && y < b->ty + b->h + 3) in = true;
-    k = in ? SRC : cheb >= rOut ? SINK : o || terrain[i] == FORD || gone || by ? FIX : FREE; }
+    k = in ? SRC : cheb >= rOut ? SINK : o || terrain[i] == FORD || terrain[i] == MARSH || gone || by ? FIX : FREE; }
   std::vector<int> q; static const int OX[4] = {1, -1, 0, 0}, OY[4] = {0, 0, 1, -1};
   auto onRing = [&](int c) { return c > rIn && (c - rIn - 2) % 3 == 0; };
   auto base = kind; struct Gate { V2 t; bool rot; int sg, score; };   // t = Mitte, sg = Richtung nach draußen

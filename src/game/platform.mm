@@ -3,6 +3,7 @@
 #define GLFW_INCLUDE_NONE
 extern "C" const char* glfwGetKeyName(int key, int scancode);
 namespace platform {
+bool displayAwake() { return CGMainDisplayID() != kCGNullDirectDisplay && !CGDisplayIsAsleep(CGMainDisplayID()); }
 static Gesture g; static id mon;
 void init() { if (mon) return; mon = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskMagnify | NSEventMaskRotate | NSEventMaskScrollWheel handler:^NSEvent*(NSEvent* e) {
     if (e.type == NSEventTypeMagnify) g.zoom += float(e.magnification); else if (e.type == NSEventTypeRotate) g.rotate += float(e.rotation);

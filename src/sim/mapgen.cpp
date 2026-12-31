@@ -116,6 +116,13 @@ bool World::generateMap(const Config& c, std::string& err) {
   auto f = open(); if (!deep) for (int p = 0; p < n; p++) if (!f[idx(int(st[p].first), int(st[p].second))]) { err = "Startplätze nicht verbunden"; return false; }
   // entfernte Bäume endgültig streichen
   std::vector<Node> keep; std::fill(nodeAt.begin(), nodeAt.end(), 0); for (auto& d : nodes) if (d.alive) { keep.push_back(d); if (d.type != NodeType::Deer) nodeAt[idx(d.tx, d.ty)] = int(keep.size()); } nodes = keep;
+  // Bodenarten zuletzt: Sie ändern nichts an Wegen und Vorkommen. Sumpf in den Niederungen, Geröll am Fuß der Berge, Heide und Schwarzerde in großen Flecken
+  auto soilOk = [&](int i) { return terrain[size_t(i)] == GRASS || terrain[size_t(i)] == DIRT; };
+  for (int y = 1; y < H - 1; y++) for (int x = 1; x < W - 1; x++) { const int i = idx(x, y); const double ds = dStart(x + .5, y + .5); if (!soilOk(i) || ds < 12) continue; const bool far = ds > 17; int rock = 0; for (int v = -2; v <= 2; v++) for (int u = -2; u <= 2; u++) if (inMap(x + u, y + v)) rock += terrain[size_t(idx(x + u, y + v))] == MOUNTAIN;
+    const double a = mo.fbm(x / 8.0 + 300, y / 8.0), b = fo.fbm(x / 16.0 + 500, y / 16.0); if (far && !nodeAt[size_t(i)] && height[size_t(i)] <= 88 && a > .47) terrain[size_t(i)] = MARSH; else if (far && rock > 2 && a > .42) terrain[size_t(i)] = SCREE; else if (terrain[size_t(i)] == GRASS && b > .635) terrain[size_t(i)] = HEATH; else if (terrain[size_t(i)] == GRASS && b < .36) terrain[size_t(i)] = LOAM; }
+  for (int p = 0; p < n; p++) {   // jedes Reich findet guten Ackerboden in der Nähe, gleich groß für alle
+    int best = -1, bx = 0, by = 0; const int sx = int(st[p].first), sy = int(st[p].second); for (int y = sy - 13; y <= sy + 13; y++) for (int x = sx - 13; x <= sx + 13; x++) { const double d = std::hypot(x - sx, y - sy); if (d < 8 || d > 13) continue; int k = 0; for (int v = -3; v <= 3; v++) for (int u = -3; u <= 3; u++) if (u * u + v * v < 12 && inMap(x + u, y + v)) { const size_t q = size_t(idx(x + u, y + v)); k += !block[q] && !nodeAt[q] && (terrain[q] == GRASS || terrain[q] == LOAM || terrain[q] == HEATH); } if (k > best) { best = k; bx = x; by = y; } }
+    for (int v = -3; v <= 3; v++) for (int u = -3; u <= 3; u++) if (u * u + v * v < 12 && inMap(bx + u, by + v)) { auto& q = terrain[size_t(idx(bx + u, by + v))]; if (q == GRASS || q == DIRT || q == HEATH) q = LOAM; } }
   return true;
 }
 }

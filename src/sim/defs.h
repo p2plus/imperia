@@ -56,6 +56,8 @@ struct Def {                        // Einheit oder Gebäude
   // Gebäude
   int w = 1, h = 1; uint8_t drop = 0; int food = 0;
   int shore = 0; double yield = 1;   // shore: so viele Uferkacheln muss der Rand berühren; yield: Ertrag eines Feldes
+  // Werkstatt: alle `every` Schritte `amount` von `out`, kostet `fuel` Holz. per: zählt bewirtschaftete Felder im Umkreis (höchstens max). plants: pflanzt stattdessen Bäume
+  struct Craft { int out = -1, amount = 0, every = 0, fuel = 0, range = 7, max = 1; bool fields = false, plants = false; } craft;
   bool gallop = false;       // schießt auch in Bewegung
   bool packs = false;        // Gebäude: lässt sich von einem Wandervolk auf Wagen laden
   bool stealth = false; std::string buildsSel; uint32_t builds = 0;   // stealth: unsichtbar, bis er zuschlägt oder entdeckt wird; builds: Soldaten dürfen Gebäude mit diesen Merkmalen errichten

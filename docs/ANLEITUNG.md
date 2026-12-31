@@ -4,7 +4,7 @@ Echtzeit-Strategie für macOS: Römer, Wikinger, Japaner, Mongolen und Azteken, 
 
 ## Bauen
 
-Voraussetzungen: macOS 13 oder neuer, Xcode-Befehlszeilenwerkzeuge (`xcode-select --install`), CMake ab 3.24. Der erste Bau lädt raylib 5.5 und quickjs-ng 0.10.1. Blender wird nur zum Neuerzeugen der Modelle gebraucht.
+Voraussetzungen: macOS 13 oder neuer, Xcode-Befehlszeilenwerkzeuge (`xcode-select --install`), CMake ab 3.24. Der erste Bau lädt Filament 1.82, raylib 5.5 und quickjs-ng 0.10.1. Blender wird nur zum Neuerzeugen der Modelle gebraucht.
 
 ```
 ./build.sh                # bauen, Komponententests, dist/Imperia.app

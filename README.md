@@ -25,7 +25,7 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 - kartenvorschau vor dem start. was du siehst, wird gespielt
 - einstellungen für farben (auch bei rot-grün-schwäche), minikarte, tempo, helligkeit, speichern, tasten
 - regeln, einheiten und gegner stehen in javascript. datei ändern, spiel neu starten, fertig
-- alle modelle kommen aus blender-skripten. engine ist c++20, dazu raylib und quickjs-ng
+- alle modelle kommen aus blender-skripten. engine ist c++20, dazu raylib, quickjs-ng und filament (apache 2.0) für die grafik
 
 | | |
 |---|---|

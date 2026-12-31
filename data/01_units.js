@@ -41,21 +41,21 @@ unit("thunderwagon", { name: "Donnerwagen", desc: "Schnellfeuer-Katapult aus ein
   armor: { melee: 6, pierce: 10 }, bonus: { building: 60 }, speed: 1.9, los: 12, radius: 0.42, pop: 1, tags: ["siege", "military"] });
 
 // ---- Spezialeinheiten ----
-unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepanzert, langsam, hält jede Linie. Baut im Feld selbst Palisaden, Mauern, Tore und Türme.", buildRate: 0.7, builds: ["wall", "outpost"], trainAt: "barracks", age: 2, faction: "roman", trainAlso: "castle",
-  cost: { food: 65, gold: 45 }, time: 18, hp: 105, attack: 10, type: "melee", reload: 1.7, armor: { melee: 4, pierce: 4 }, bonus: { spear: 3, building: 3 },
+unit("legionary", { name: "Legionär", desc: "Römische Elite: sehr schwer gepanzert, langsam, hält jede Linie. Das Pilum hält Reiter auf Abstand. Baut im Feld selbst Palisaden, Mauern, Tore und Türme.", buildRate: 0.7, builds: ["wall", "outpost"], trainAt: "barracks", age: 2, faction: "roman", trainAlso: "castle",
+  cost: { food: 65, gold: 45 }, time: 18, hp: 105, attack: 10, type: "melee", reload: 1.7, armor: { melee: 4, pierce: 4 }, bonus: { spear: 3, building: 3, cavalry: 4 },
   speed: 0.96, los: 7, radius: 0.26, tags: ["infantry", "sword", "metal", "military", "elite"] });
 
 unit("berserker", { name: "Berserker", desc: "Wikingische Elite: schnell, brutal und heilt sich selbst.", trainAt: "barracks", age: 2, faction: "viking", trainAlso: "castle",
   cost: { food: 65, gold: 35 }, time: 15, hp: 92, attack: 13, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 3 }, bonus: { building: 4, spear: 3 }, regen: 0.8,
   speed: 1.4, los: 7, radius: 0.25, tags: ["infantry", "sword", "military", "elite"] });
 
-unit("samurai", { name: "Samurai", desc: "Japanische Elite: rasend schnelle Schwerthiebe, stark gegen andere Eliten.", trainAt: "barracks", age: 2, faction: "japan", trainAlso: "castle",
-  cost: { food: 60, gold: 45 }, time: 17, hp: 75, attack: 8, type: "melee", reload: 1.0, armor: { melee: 1, pierce: 2 }, bonus: { elite: 3, building: 2 },
+unit("samurai", { name: "Samurai", desc: "Japanische Elite: rasend schnelle Schwerthiebe, die auch schwere Metallrüstung öffnen.", trainAt: "barracks", age: 2, faction: "japan", trainAlso: "castle",
+  cost: { food: 60, gold: 45 }, time: 17, hp: 95, attack: 9, type: "melee", reload: 1.0, armor: { melee: 1, pierce: 2 }, bonus: { metal: 3, elite: 1, building: 2 },
   speed: 1.28, los: 7, radius: 0.24, tags: ["infantry", "sword", "metal", "military", "elite"] });
 
 // ---- Eigene Truppen statt der gemeinsamen: jedes Volk kämpft anders ----
 unit("axethrower", { name: "Axtwerfer", desc: "Wikinger werfen Äxte statt Pfeile: kurze Reichweite, harte Treffer, kostet kein Gold und hält auch im Nahkampf stand.", trainAt: "archery", age: 2, faction: "viking",
-  cost: { food: 45, wood: 35 }, time: 14, hp: 58, attack: 8, type: "melee", range: 3.5, reload: 1.8, projectile: "arrow", armor: { melee: 1, pierce: 1 }, bonus: { spear: 2 },
+  cost: { food: 45, wood: 35 }, time: 14, hp: 58, attack: 8, type: "melee", range: 3.5, reload: 1.9, projectile: "arrow", armor: { melee: 1, pierce: 1 }, bonus: { spear: 2 },
   speed: 1.32, los: 7, radius: 0.24, tags: ["archer", "thrower", "military"] });
 
 unit("yabusame", { name: "Yabusame", desc: "Berittener Bogenschütze: hält zum Schuss kurz an und weicht jedem Nahkampf aus. Schwach gegen Speere und Schützen.", trainAt: "stable", age: 2, faction: "japan",
@@ -72,7 +72,7 @@ unit("shinobi", { name: "Shinobi", desc: "Unsichtbar, bis er zuschlägt. Tötet 
 
 // ---- Mongolen: gallop = schießt auch auf dem Marsch, ohne anzuhalten (dann ein Viertel langsamer) ----
 unit("horsearcher", { name: "Reiterschütze", desc: "Schießt in voller Bewegung, auch auf dem Rückzug. Zermürbt alles, was langsamer ist. Schwach gegen Speere, Türme und Schützen in Deckung.", trainAt: "archery", trainAlso: "stable", age: 2, faction: "mongol", gallop: true,
-  cost: { food: 65, wood: 20, gold: 40 }, time: 19, hp: 74, attack: 6, type: "pierce", range: 4.5, reload: 1.9, projectile: "arrow", armor: { melee: 0, pierce: 1 }, bonus: { siege: 6, villager: 2 },
+  cost: { food: 65, wood: 20, gold: 40 }, time: 20, hp: 66, attack: 6, type: "pierce", range: 4.5, reload: 2.1, projectile: "arrow", armor: { melee: 0, pierce: 1 }, bonus: { siege: 6, villager: 2 },
   speed: 2.0, los: 9, radius: 0.34, tags: ["cavalry", "military"] });
 
 unit("keshig", { name: "Keshig", desc: "Leibgarde des Khans in Lamellenpanzer. Bricht in geschwächte Reihen ein und hält länger stand als jeder andere Reiter.", trainAt: "stable", age: 2, faction: "mongol", trainAlso: "castle",

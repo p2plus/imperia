@@ -216,7 +216,7 @@ TEST(huegel, "Gelände: Vorteil von oben") { Lab l; for (int y = 0; y < l.w.H; y
 TEST(voelker, "Völker: fehlende Einheiten, eigene Preise, Beute, Selbstausbesserung") {
   int ro = D.findFaction("roman"), vi = D.findFaction("viking"), ja = D.findFaction("japan");
   CHECK(!D.has(vi, df("archer")) && D.has(vi, df("axethrower")) && !D.has(ro, df("axethrower"))); CHECK(!D.has(vi, df("wall")) && !D.hasTech(vi, tf("fortification"))); CHECK(!D.has(ja, df("cavalry")) && D.has(ja, df("yabusame"))); CHECK(D.has(ro, df("scorpio")) && !D.has(ja, df("scorpio")));
-  CHECK(D.costFor(vi, df("spearman")).total() < D.costFor(ro, df("spearman")).total()); CHECK(D.costFor(ja, df("spearman")).total() > D.costFor(ro, df("spearman")).total());
+  CHECK(D.costFor(vi, df("spearman")).total() < D.costFor(ro, df("spearman")).total()); CHECK(D.costFor(ja, df("samurai")).total() > D.defs[size_t(df("samurai"))].cost.total());
   Lab l("viking", "roman", false); auto& P = l.w.players[0]; l.age(0, 3); CHECK(!l.w.available(0, df("archer"))); CHECK(l.w.available(0, df("axethrower")));
   Id a = l.unit(0, "berserker", 40, 48), b = l.unit(1, "spearman", 41, 48); int g = P.res[GOLD]; l.w.damage(*l.w.get(b), 9999, D.defs[size_t(df("berserker"))], 0, a, 100); CHECK(!l.w.get(b)); CHECK(P.res[GOLD] > g); CHECK(l.w.get(a)->kills == 1);
   Id t = l.build(1, "tower", 60, 60), h = l.build(0, "tower", 60, 70); l.w.get(t)->hp -= 5000; l.w.get(h)->hp -= 5000; int t0 = l.w.get(t)->hp, h0 = l.w.get(h)->hp; l.run(12); CHECK(l.w.get(t)->hp > t0); CHECK(l.w.get(h)->hp == h0); }
@@ -245,6 +245,9 @@ TEST(lager, "Wandervolk: Gebäude werden Wagen und wieder Gebäude, Zustand und 
   l.cmd(CmdType::Pack, 0, {h}); l.run(1.2); CHECK(P.popCap == cap); w = wagon(); CHECK(w); if (!w) return;
   l.cmd(CmdType::Settle, 0, {w->id}, 0, {50, 50}); int wood = P.have(WOOD); l.run(3); Id half = 0; for (auto& e : l.w.ents) if (e.alive && e.building && !e.done && e.owner == 0) half = e.id; CHECK(half); l.cmd(CmdType::Delete, 0, {half}); l.run(.2); CHECK(P.have(WOOD) == wood);   // kein Geld aus dem Abriss
   if (Ent* e = l.w.get(l.build(0, "house", 40, 60))) { Id i = e->id; e->attackedAt = l.w.tick; l.cmd(CmdType::Pack, 0, {i}); l.run(.2); CHECK(l.w.get(i)); l.run(9); l.cmd(CmdType::Pack, 0, {i}); l.run(.2); CHECK(!l.w.get(i)); } }
+TEST(heimatlos, "Türme und Leuchtfeuer allein halten kein Reich am Leben, eine Festung schon") {
+  for (const char* last : {"beacon", "tower", "castle"}) { Lab l("roman", "japan"); l.build(1, last, 70, 70); for (auto& e : l.w.ents) if (e.alive && e.owner == 1 && !(e.building && l.w.def(e).id == last)) l.w.kill(e, -1); l.run(95); CHECK(l.w.players[1].defeated == (std::string(last) != "castle")); }
+}
 TEST(gunst, "Azteken: Gunst für besiegte Krieger, Segen kostet, wirkt befristet und immer nur einer") {
   Lab l("aztec", "roman"); l.age(0, 3); auto& P = l.w.players[0]; auto& F = D.factions[size_t(P.faction)]; CHECK(F.blessings.size() == 3); CHECK(!l.w.available(0, df("cavalry")) && !l.w.available(0, df("catapult")) && !l.w.available(0, df("stable")) && l.w.available(0, df("ram"))); CHECK(!l.w.available(1, df("jaguar")));
   int scouts = 0; for (auto& e : l.w.ents) if (e.alive && e.owner == 0 && !e.building && (l.w.def(e).tags & D.tagBit("scout"))) { scouts++; CHECK(!(l.w.def(e).tags & D.tagBit("cavalry"))); } CHECK(scouts <= 1);

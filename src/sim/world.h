@@ -1,5 +1,6 @@
 #pragma once
 // IMPERIA – Simulation. Deterministisch, ohne Grafik. Eingaben ausschließlich über World::issue(Command).
+#include <map>
 #include "defs.h"
 #include <array>
 #include <functional>
@@ -121,6 +122,7 @@ struct World {
   std::vector<Node> nodes; std::vector<Ent> ents; std::vector<uint32_t> freeSlots;
   std::vector<Proj> projs; std::array<Player, MAXP> players; int nPlayers = 0;
   std::vector<Command> pending; std::vector<uint32_t> pathQueue; uint32_t mapVersion = 1;
+  std::map<int, int>* tally = nullptr;   // nur Messung: Volk des Opfers << 20 | (Def des Täters + 1) << 10 | Def des Opfers -> Zahl
   int statStuck = 0, statPaths = 0; int maxIdleMove = 0;   // Messwerte
   // nicht Teil des Zustands:
   std::vector<Event> events; std::vector<Command>* recorder = nullptr;

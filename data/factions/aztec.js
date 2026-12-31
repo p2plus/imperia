@@ -15,7 +15,7 @@ faction("aztec", { order: 4, name: "Azteken", adjective: "Dreibund", motto: "Zu 
     { id: "serpent", name: "Segen der Federschlange", icon: "icon_serpent", desc: "Alle Krieger laufen 40 Sekunden lang 15 % schneller, und alle Einheiten heilen 1,5 Leben je Sekunde.", cost: 50, time: 40, speed: 1.15, mend: 1.5 },
   ],
   effects: [
-    { stat: "speed", sel: "infantry", mul: 1.08 }, { stat: "speed", sel: "villager", mul: 1.06 },
+    { stat: "speed", sel: "infantry", mul: 1.08 }, { stat: "hp", sel: "infantry", mul: 1.05 }, { stat: "speed", sel: "villager", mul: 1.06 },
     { stat: "trainTime", sel: "barracks", mul: 0.82 }, { stat: "carry", sel: "villager", mul: 1.15 },
     { stat: "armorMelee", sel: "spearman", add: -1 },
     { stat: "attack", sel: "tower", add: -1 },

@@ -5,7 +5,7 @@ faction("mongol", { order: 3, name: "Mongolen", adjective: "Khanat", motto: "Nie
   unique: "keshig", uniqueTech: "hornbow", music: 4,
   leaders: ["Erdene Khan", "Solongo Bayar", "Ganzorig Temür"],
   lacks: ["swordsman", "swordsman2", "archer", "archer2", "wall", "gate", "fortification", "masonry", "arrows1", "arrows2", "leather1", "ballistics", "ram2"],
-  costs: { cavalry: 0.95, building: 0.9, tower: 1.2 }, loot: 6,
+  costs: { cavalry: 1.05, siege: 1.3, building: 0.9, tower: 1.2 }, loot: 4,
   wagon: "campwagon",   // Lager lassen sich abbauen und anderswo wieder aufschlagen
   thicket: 25,          // Reiter sind zwischen Bäumen um so viel Prozent langsamer
   effects: [
@@ -13,5 +13,5 @@ faction("mongol", { order: 3, name: "Mongolen", adjective: "Khanat", motto: "Nie
     { stat: "trainTime", sel: "stable", mul: 0.85 }, { stat: "trainTime", sel: "archery", mul: 0.9 },
     { stat: "hp", sel: "cavalry", mul: 1.05 }, { stat: "hp", sel: "infantry", mul: 0.92 },
     { stat: "hp", sel: "building", mul: 0.8 }, { stat: "attack", sel: "tower", add: -2 },
-    { stat: "attack", sel: "catapult", mul: 1.2 }, { stat: "speed", sel: "catapult", mul: 1.15 },
+    { stat: "speed", sel: "catapult", mul: 1.15 },
   ] });

@@ -364,7 +364,7 @@ void World::damage(Ent& v, int atk, const Def& src, int owner, Id srcId, int pct
   if (int k = veteran(v)) loss = loss * (100 - 8 * k) / 100;
   v.hp -= loss; v.attacker = srcId; if (tick - v.attackedAt > 160) events.push_back({EvType::UnderAttack, v.owner, v.pos, v.id, v.def, v.building, {}}); v.attackedAt = tick;
   if (v.building && owner >= 0 && fireOk()) if (int t = defs->factions[players[owner].faction].torch; t && (src.tags & defs->tagBit("infantry"))) { v.burn = std::max(v.burn, t * TPS); v.burnBy = int8_t(owner); }   // Brandschatzung
-  if (v.hp <= 0) { if (Ent* a = get(srcId); a && !a->building && !v.building && a->id != v.id && (def(*a).tags & defs->tagBit("military")) && a->kills < 1000) { int k = veteran(*a); a->kills = int16_t(a->kills + 1); if (veteran(*a) > k) events.push_back({EvType::Promoted, a->owner, a->pos, a->id, a->def, veteran(*a), {}}); } kill(v, owner); }
+  if (v.hp <= 0) { if (tally) { Ent* a = get(srcId); (*tally)[players[size_t(v.owner)].faction << 20 | (a ? a->def + 1 : 0) << 10 | v.def]++; } if (Ent* a = get(srcId); a && !a->building && !v.building && a->id != v.id && (def(*a).tags & defs->tagBit("military")) && a->kills < 1000) { int k = veteran(*a); a->kills = int16_t(a->kills + 1); if (veteran(*a) > k) events.push_back({EvType::Promoted, a->owner, a->pos, a->id, a->def, veteran(*a), {}}); } kill(v, owner); }
 }
 void World::bless(Ent& t, int nr) {                // Stufentempel: Gunst gegen einen befristeten Segen für das ganze Volk
   auto& P = players[size_t(t.owner)]; auto& B = defs->factions[size_t(P.faction)].blessings; if (!t.building || !t.done || def(t).heal <= 0 || nr < 0 || size_t(nr) >= B.size()) return;
@@ -726,8 +726,8 @@ void World::tickMission() {
 }
 void World::checkVictory() {
   if (over || (nPlayers < 2 && mission < 0)) return;
-  int mil = defs->defs[defs->villager].arms; uint32_t minor = defs->tagBit("bridge") | defs->tagBit("wall") | defs->tagBit("farmland") | defs->tagBit("tower"); std::array<bool, MAXP> alive{}, base{};
-  for (auto& e : ents) if (e.alive && (e.building ? !(def(e).tags & minor) : e.def == defs->villager || e.def == mil || e.cargo)) { alive[e.owner] = true; if (e.building || e.cargo) base[e.owner] = true; }   // auch ein Lager auf Rädern ist eine Heimat
+  int mil = defs->defs[defs->villager].arms; uint32_t minor = defs->tagBit("bridge") | defs->tagBit("wall") | defs->tagBit("farmland") | defs->tagBit("tower") | defs->tagBit("lookout"), core = defs->tagBit("core"); std::array<bool, MAXP> alive{}, base{};
+  for (auto& e : ents) if (e.alive && (e.building ? !(def(e).tags & minor) || def(e).tags & core : e.def == defs->villager || e.def == mil || e.cargo)) { alive[e.owner] = true; if (e.building || e.cargo) base[e.owner] = true; }   // auch ein Lager auf Rädern ist eine Heimat
   // ohne Gebäude bleiben 90 Sekunden für einen Neuanfang, danach ist das Volk besiegt
   for (int p = 0; p < nPlayers; p++) { auto& P = players[p]; if (base[p]) P.homeless = 0; else if ((P.homeless += 20) > 90 * TPS) alive[p] = false; }
   for (int p = 0; p < nPlayers; p++) if (!players[p].defeated && !alive[p]) { players[p].defeated = true; players[p].defeatedAt = tick; events.push_back({EvType::Defeated, int8_t(p), players[p].start, 0, -1, 0, {}}); for (auto& e : ents) if (e.alive && e.owner == p) kill(e, -1); }

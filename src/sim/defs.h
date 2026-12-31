@@ -57,7 +57,8 @@ struct Def {                        // Einheit oder Gebäude
   bool gallop = false;       // schießt auch in Bewegung
   bool packs = false;        // Gebäude: lässt sich von einem Wandervolk auf Wagen laden
   bool stealth = false; std::string buildsSel; uint32_t builds = 0;   // stealth: unsichtbar, bis er zuschlägt oder entdeckt wird; builds: Soldaten dürfen Gebäude mit diesen Merkmalen errichten
-  bool walkable = false, gate = false, line = false, market = false, bridge = false; double heal = 0, healRange = 0; int shelter = 0, mounts = 0; double warn = 0, beacon = 0; uint32_t guard = 0; uint8_t immune = 0;   // guard: statt Dorfbewohnern beziehen Einheiten mit diesem Merkmal Posten und schießen selbst; immune: Bit je Schadensart, die nichts ausrichtet; shelter: so viele Dorfbewohner finden im Gebäude Schutz
+  bool walkable = false, gate = false, line = false, market = false, bridge = false; double heal = 0, healRange = 0; int shelter = 0, mounts = 0; double warn = 0, beacon = 0, relay = 0;   // relay: Reiter in diesem Umkreis bekommen frische Pferde
+  uint32_t guard = 0; uint8_t immune = 0;   // guard: statt Dorfbewohnern beziehen Einheiten mit diesem Merkmal Posten und schießen selbst; immune: Bit je Schadensart, die nichts ausrichtet; shelter: so viele Dorfbewohner finden im Gebäude Schutz
     // heal: LP je Sekunde im Umkreis (Kacheln)
   std::string needsId, boostId, techId, armsId; int needs = -1, boost = -1, tech = -1, arms = -1, needsRange = 8; double boostRate = 1;   // needs: braucht dieses Gebäude in der Nähe; boost: Ertrag steigt neben diesem Gebäude; tech: erst nach dieser Technologie; arms: wird durch Bewaffnen/Entlassen zu dieser Einheit
 };

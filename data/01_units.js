@@ -58,7 +58,7 @@ unit("axethrower", { name: "Axtwerfer", desc: "Wikinger werfen Äxte statt Pfeil
   cost: { food: 45, wood: 35 }, time: 14, hp: 58, attack: 8, type: "melee", range: 3.5, reload: 1.8, projectile: "arrow", armor: { melee: 1, pierce: 1 }, bonus: { spear: 2 },
   speed: 1.32, los: 7, radius: 0.24, tags: ["archer", "thrower", "military"] });
 
-unit("yabusame", { name: "Yabusame", desc: "Berittener Bogenschütze: trifft aus dem Galopp und weicht jedem Nahkampf aus. Schwach gegen Speere und Schützen.", trainAt: "stable", age: 2, faction: "japan",
+unit("yabusame", { name: "Yabusame", desc: "Berittener Bogenschütze: hält zum Schuss kurz an und weicht jedem Nahkampf aus. Schwach gegen Speere und Schützen.", trainAt: "stable", age: 2, faction: "japan",
   cost: { food: 80, gold: 55 }, time: 20, hp: 90, attack: 7, type: "pierce", range: 4.25, reload: 1.8, projectile: "arrow", armor: { melee: 1, pierce: 2 }, bonus: { siege: 8, villager: 3 },
   speed: 2.0, los: 9, radius: 0.34, tags: ["cavalry", "metal", "military"] });
 

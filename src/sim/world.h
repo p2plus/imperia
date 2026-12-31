@@ -58,6 +58,7 @@ struct Ent {
   int16_t stance = 0;   // Volksformation: Technologie + 1, 0 = keine
   int8_t zeal = 0;              // Haltung: 0 verteidigen (kehrt zurück), 1 Angriff bei Sichtweite, 2 nicht von selbst angreifen
   int16_t cargo = 0;            // Wagen: geladenes Gebäude + 1; Gebäude: richtet sich selbst auf, Wert = Zustand in Promille
+  int fresh = 0;                // frische Pferde bis zu diesem Schritt
   int litUntil = 0;             // Leuchtfeuer brennt bis zu diesem Schritt
   int mount = 0, engines = 0;   // Turm: belegtes Gewicht auf der Plattform und Zahl der Geschütze darauf
   Id lair = 0;          // Einheit: Tor, dessen Hinterhalt sie bildet; Tor: gerade im Einsatz

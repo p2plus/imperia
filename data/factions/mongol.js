@@ -1,6 +1,6 @@
 faction("mongol", { order: 3, name: "Mongolen", adjective: "Khanat", motto: "Nie da, wo man sie sucht",
   desc: "Ein Volk im Sattel. Seine Reiter schießen, während sie reiten, und leben von Beute. Mauern kennt es keine: Wer sich stellt, hat schon verloren.",
-  strong: ["Reiterschützen treffen in voller Bewegung", "Keshig: gepanzerte Leibgarde zu Pferd", "Beute: Gold für jeden Sieg", "Schnell ausgebildete, zähe Pferde", "Späte, aber verheerende Katapulte", "Das ganze Lager zieht auf Wagen um"],
+  strong: ["Reiterschützen treffen in voller Bewegung", "Keshig: gepanzerte Leibgarde zu Pferd", "Beute: Gold für jeden Sieg", "Örtöö: frische Pferde für lange Wege", "Späte, aber verheerende Katapulte", "Das ganze Lager zieht auf Wagen um"],
   weak: ["Keine Steinmauern, schwache Gebäude", "Kaum Fußvolk, keine Schützen zu Fuß", "Speere und dichter Wald bremsen das Heer"],
   unique: "keshig", uniqueTech: "hornbow", music: 4,
   leaders: ["Erdene Khan", "Solongo Bayar", "Ganzorig Temür"],

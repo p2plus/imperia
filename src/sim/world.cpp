@@ -293,6 +293,7 @@ bool World::squadStep(Ent& e) {
 bool World::advance(Ent& e) {                       // true = Weg zu Ende
   if (e.pathIdx >= int(e.path.size())) return true;
   int sp = stats(e).speed; if (e.pace > 0 && !e.target) sp = std::min(sp, e.pace); if (haste >> e.owner & 1 && (def(e).tags & defs->tagBit("military")) && !(def(e).tags & defs->tagBit("siege"))) sp = sp * 120 / 100;   // das Leuchtfeuer ruft
+  if (tick < e.fresh) sp = sp * 6 / 5;   // Pferdewechsel an der Örtöö
   if (!e.orders.empty() && e.orders[0].type == Ord::Move && e.attackedAt > 0 && tick - e.attackedAt < 4 * TPS && !(def(e).tags & defs->tagBit("siege"))) sp = std::max(sp, stats(e).speed) * 115 / 100;   // wer unter Beschuss abzieht, rennt
   // Furten bremsen, die eigene Brücke hat festen Belag und bringt zügig hinüber
   if (auto* F = form(e)) sp = sp * F->speed / 100; if (auto* A = aura(e)) sp = sp * A->speed / 100; sp = sp * sky().speed / 1000; if (int k = defs->factions[players[e.owner].faction].thicket; k && (def(e).tags & defs->tagBit("cavalry")) && thicket(e.cx(), e.cy())) sp = sp * (100 - k) / 100; { int here = idx(e.cx(), e.cy()); if (terrain[here] == FORD && !occ[here]) sp = sp * 6 / 10; else if (occ[here]) if (const Ent* b = get(occ[here]); b && b->done && def(*b).bridge && !hostile(e.owner, b->owner)) sp = sp * 5 / 4; } V2 d = e.path[e.pathIdx] - e.pos; { V2 ahead = e.pos + withLen(d, ONE); int up = heightAt(ahead) - heightAt(e.pos); if (up > 1) sp = sp * (1000 - std::min(280, up * 45)) / 1000; }   // bergauf langsamer
@@ -441,6 +442,7 @@ void World::pack(Ent& b) {
   Ent& e = spawnUnit(p, df, pos); e.cargo = int16_t(k + 1); e.hp = std::max(1, int(maxHp(e) * hp / mh)); events.push_back({EvType::Work, int8_t(p), pos, e.id, int16_t(df), 12, {}});
 }
 void World::settle(Ent& e, V2 at) {
+  if (e.building || e.cargo <= 0 || size_t(e.cargo) > defs->defs.size()) { nextOrder(e); return; }   // nur ein beladener Wagen kann siedeln
   int k = e.cargo - 1, p = e.owner; const Def& d = defs->defs[size_t(k)]; int tx = (at.x - d.w * ONE / 2) / ONE, ty = (at.y - d.h * ONE / 2) / ONE; int64_t hp = e.hp, mh = std::max(1, maxHp(e));
   auto fits = [&](int x, int y) { if (!canPlace(p, k, x, y, false) || !keepsOpen(k, x, y, false)) return false; for (int v = y; v < y + d.h; v++) for (int u = x; u < x + d.w; u++) if (occ[idx(u, v)]) return false; return true; };
   bool ok = false; for (int r = 0; r <= 5 && !ok; r++) for (int y = ty - r; y <= ty + r && !ok; y++) for (int x = tx - r; x <= tx + r && !ok; x++) if (std::max(std::abs(x - tx), std::abs(y - ty)) == r && fits(x, y)) { tx = x; ty = y; ok = true; }
@@ -569,6 +571,7 @@ void World::tickBuilding(Ent& e) {
   if (e.burn > 0) { if (!sky().fire) e.burn = std::max(0, e.burn - 6); else e.burn--; if (e.burn % 5 == 0 && !players[e.owner].cheat(CH_GOD)) { e.hp -= std::max(1, s.hp * 100 / 1000); if (e.hp <= 0) { kill(e, e.burnBy); return; } } }   // brennt, bis das Feuer ausgeht, Regen fällt oder jemand löscht
   if (s.regen && e.hp < s.hp * 100 && e.burn <= 0 && tick - e.attackedAt > 5 * TPS && (tick + int(e.id & 0xFFFF)) % TPS == 0) e.hp = std::min(s.hp * 100, e.hp + s.regen);   // Baumeister bessern von selbst aus
   if (d.gate) guardGate(e);
+  if (d.relay > 0 && (tick + int(e.id & 0xFFFF)) % 10 == 0) { const int R = int(d.relay * ONE); const uint32_t cav = defs->tagBit("cavalry"); for (auto& u : ents) if (u.alive && !u.building && !u.inside && u.owner == e.owner && (def(u).tags & cav) && len(u.pos - e.pos) <= R) u.fresh = tick + 20 * TPS; }
   if (d.warn > 0 && (tick + int(e.id & 0xFFFF)) % 10 == 0) keepWatch(e);
   if (d.gate && e.gateOpen >= 0) { bool own = false; nearby(e.pos, 2 * ONE + ONE / 2, [&](const Ent& u, int) { own |= !hostile(e.owner, u.owner) && len(u.pos - e.pos) < 2 * ONE + ONE / 2; }); int o = e.gateOpen; e.gateOpen = own ? std::min(10, o + 1) : std::max(0, o - 1); if (own && o == 0) events.push_back({EvType::Work, e.owner, e.pos, e.id, e.def, 11, {}}); }
   if (d.heal > 0 && (tick + int(e.id & 0xFFFF)) % TPS == 0) nearby(e.pos, int(d.healRange * ONE), [&](const Ent& o, int k) { if (players[o.owner].team == P.team && len(o.pos - e.pos) <= int(d.healRange * ONE) && !(def(o).tags & defs->tagBit("siege"))) ents[k].hp = std::min(maxHp(o), o.hp + int(d.heal * 100)); });

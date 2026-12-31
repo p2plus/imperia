@@ -37,7 +37,7 @@ const MARCH = { roman: 6, viking: 1, japan: 6, mongol: 1 }, CHARGE = { roman: 6,
 const HEROES = ["_1", "_2", "_3", "_4"];                                                   // Helden je Volk: hero_<volk>_1 … 4
 const RIDER = { cavalry: 1, yabusame: 1, horsearcher: 1, keshig: 1, thunderwagon: 1 };
 const BARRIER = ["wall", "gate", "palisade", "palisadegate", "bridgefort"];
-const LOOKOUT = ["watchtower", "beacon"], CAMPS = ["lumbercamp", "mine", "quarry", "tower", "bridge", "farm", ...LOOKOUT], GUNS = ["catapult", "scorpio"];
+const LOOKOUT = ["watchtower", "beacon", "relaystation"], CAMPS = ["lumbercamp", "mine", "quarry", "tower", "bridge", "farm", ...LOOKOUT], GUNS = ["catapult", "scorpio"];
 // Wann ein Volk sich befestigt: gleich, sobald ein Feind sein Lager entdeckt hat, erst nach einem Angriff oder gar nicht (Anteile)
 const GUARD = { roman: [0.75, 0.15, 0.1, 0], viking: [0.1, 0.2, 0.35, 0.35], japan: [0.25, 0.25, 0.35, 0.15], mongol: [0, 0.1, 0.25, 0.65] }, MOOD = ["immer", "wenn entdeckt", "nach einem Angriff", "nie"];
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -182,8 +182,8 @@ ai((me, cmd) => {
   // Ausguck: der Norden stellt Spähtürme, Japan eine Kette von Leuchtfeuern, beide weit vor dem Dorf in Richtung Feind
   if (m.scouts === undefined) m.scouts = cmd.random() < 0.8;
   if (m.scouts && L.micro && m.n % 9 === 4 && civ > 14 && !threat.length && !upWish) for (const t of LOOKOUT) if (cmd.can(t) && B(t).length < (t === "beacon" ? 3 : 2) && res.wood > 130) {
-    const f = front0 || { x: me.W / 2, y: me.H / 2 }, a = Math.atan2(f.y - home.y, f.x - home.x), k = B(t).length, at = [t === "beacon" ? [12, 0] : [35, 0], t === "beacon" ? [36, 0.35] : [33, 0.9], [36, -0.7]][k], p = { x: Math.max(6, Math.min(me.W - 7, home.x + Math.cos(a + at[1]) * at[0])), y: Math.max(6, Math.min(me.H - 7, home.y + Math.sin(a + at[1]) * at[0])) };
-    if (cmd.explored(p.x, p.y) && cmd.linked(p.x, p.y) && put(t, p, 0, 7, 1, 2)) cmd.log(t === "beacon" ? "Leuchtfeuer" : "Spähturm", Math.round(p.x), Math.round(p.y)); }
+    const f = front0 || { x: me.W / 2, y: me.H / 2 }, a = Math.atan2(f.y - home.y, f.x - home.x), k = B(t).length, at = [t === "beacon" ? [12, 0] : t === "relaystation" ? [18, 0] : [35, 0], t === "beacon" ? [36, 0.35] : t === "relaystation" ? [35, 0.2] : [33, 0.9], [36, -0.7]][k], p = { x: Math.max(6, Math.min(me.W - 7, home.x + Math.cos(a + at[1]) * at[0])), y: Math.max(6, Math.min(me.H - 7, home.y + Math.sin(a + at[1]) * at[0])) };
+    if (cmd.explored(p.x, p.y) && cmd.linked(p.x, p.y) && put(t, p, 0, 7, 1, 2)) cmd.log({ beacon: "Leuchtfeuer", watchtower: "Spähturm", relaystation: "Örtöö" }[t], Math.round(p.x), Math.round(p.y)); }
   // Alarm: wer gerade nichts zu tun hat, stellt sich zwischen Dorf und Feind, noch bevor der da ist
   if (L.micro && m.n % 4 === 2 && !threat.length) for (const b of me.buildings) if (LOOKOUT.includes(b.type) && b.done) { const f = foes.filter(e => e.military && dist(e, b) < 17); if (f.length < 3 || now < (m.alarmAt || 0)) continue; const g = mil.filter(u => u.job === "idle" && !u.fighting && !SIEGE.includes(u.type) && dist(u, home) < 40), l = dist(home, f[0]) || 1; m.alarmAt = now + 25; m.found = m.found || now;
     if (g.length > 4) { cmd.attackMove(ids(g), home.x + (f[0].x - home.x) / l * Math.min(l, 17), home.y + (f[0].y - home.y) / l * Math.min(l, 17)); cmd.log("Alarm vom Ausguck", f.length, "Feinde"); } break; }
@@ -355,7 +355,12 @@ ai((me, cmd) => {
   else if (L.micro && me.age >= 2 && now > me.peace && now > (m.raidAt || L.firstAttack - 60) && !threat.length && m.state === "build") { const fit = mil.filter(u => u.hp > 0.6 && !u.fighting && dist(u, rally) < 14), cav = fit.filter(u => RIDER[u.type] || u.type === "shinobi"), foot = fit.filter(u => ["berserker", "archer", "axethrower", "swordsman"].includes(u.type));
     const band = cav.length >= 3 ? cav.slice(0, 7) : mil.length >= 9 && foot.length >= 5 ? cav.concat(foot).slice(0, 6) : [];   // ohne Reiterei zieht eine kleine Schar zu Fuß los
     if (band.length) { const soft = known.filter(e => ["lumbercamp", "mine", "quarry", "mill", "farmstead", "farm"].includes(e.type) && !forts.some(f => f.type !== "towncenter" && dist(f, e) < 9)), t = nearest(soft.filter(e => !e.id || cmd.reach(home.x + 4, home.y + 4, e.id) || cmd.reach(rally.x, rally.y, e.id)), home); if (t) { m.raid = { ids: ids(band), x: t.x, y: t.y, end: now + (cav.length >= 3 ? 75 : 110) }; cmd.move(m.raid.ids, t.x, t.y); cmd.log("Überfall", t.type, Math.round(t.x), Math.round(t.y), band.length); } } }
-  const away = (m.raid ? m.raid.ids : []).concat(hero && m.heroRest ? [hero.id] : [], m.rear ? m.rear.ids : []);
+  // Schuss und weg: Reiterschützen (gallop) traben vor Nahkämpfern davon, schießen dabei weiter und kehren um, sobald Luft ist
+  const run = []; if (L.micro) { m.kite = m.kite || {}; const near = foes.filter(e => e.military && !e.building && !["archer", "axethrower", "yabusame", "horsearcher", "cavalry", "keshig", ...SIEGE].includes(e.type));
+    for (const u of mil) if (u.type === "horsearcher" && !(m.raid && m.raid.ids.includes(u.id))) { const e = near.length && nearest(near, u), d = e ? dist(e, u) : 99, on = m.kite[u.id] > now;
+      if (d < 2.6 && u.hp > 0.1) { const a = Math.atan2(u.y - e.y, u.x - e.x) + (u.id % 2 ? 0.5 : -0.5), x = Math.max(3, Math.min(me.W - 4, u.x + Math.cos(a) * 5)), y = Math.max(3, Math.min(me.H - 4, u.y + Math.sin(a) * 5)); if (!["water", "mountain", null].includes(cmd.terrain(x, y))) { cmd.move([u.id], x, y); m.kite[u.id] = now + 3; m.kites = (m.kites || 0) + 1; run.push(u.id); } }
+      else if (on && d < 4) run.push(u.id); else if (m.kite[u.id]) { delete m.kite[u.id]; if (e && d < 12) cmd.attackMove([u.id], e.x, e.y); } } }
+  const away = run.concat(m.raid ? m.raid.ids : [],hero && m.heroRest ? [hero.id] : [], m.rear ? m.rear.ids : []);
   // Nachhut: hält den Verfolger auf, bis die anderen fort sind, und löst sich dann selbst
   if (m.rear && now > m.rear.end) { cmd.move(m.rear.ids, rally.x, rally.y); m.rear = null; }
   const withdraw = (list, why) => { const pack = foes.filter(e => e.military && list.some(u => dist(u, e) < 12)), e = pack.length ? nearest(pack, list[0]) : null;

@@ -70,7 +70,7 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 - **mauern der computergegner** sind nur in rund 60 % der stichproben dicht
 - **zange, lockvogel, belagerung** können die computergegner jetzt, machen es aber noch zu selten
 - **abbau am anderen ufer** klappt, kommt aber oft spät
-- **bildrate.** 340 einheiten auf einem haufen: 44 fps. ziel sind 60
+- **bildrate.** 340 einheiten auf einem haufen: 45 fps. ziel sind 60
 - **einheitenmodelle** sind noch schlicht, die gebäude sind weiter
 - nur deutsch, nur macos, kein mehrspieler
 

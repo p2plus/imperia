@@ -23,7 +23,7 @@ struct Node {
   int16_t tx = 0, ty = 0; V2 pos, dest, dir{0, ONE}; int amount = 0, maxAmount = 0, hp = 0; int timer = 0; int gatherers = 0;
 };
 
-enum class Ord : uint8_t { None, Move, AttackMove, Attack, Gather, Build, Deposit, Shelter, Explore, Patrol };
+enum class Ord : uint8_t { None, Move, AttackMove, Attack, Gather, Build, Deposit, Shelter, Explore, Patrol, Settle };
 struct Order { Ord type = Ord::None; Id target = 0; V2 pos; int16_t def = -1; };
 
 enum class Act : uint8_t { Idle, Walk, Attack, Chop, Mine, Farm, Pick, Hammer, Hunt };              // nur Darstellung
@@ -57,6 +57,7 @@ struct Ent {
   int16_t kills = 0;    // besiegte Einheiten, siehe World::veteran
   int16_t stance = 0;   // Volksformation: Technologie + 1, 0 = keine
   int8_t zeal = 0;              // Haltung: 0 verteidigen (kehrt zurück), 1 Angriff bei Sichtweite, 2 nicht von selbst angreifen
+  int16_t cargo = 0;            // Wagen: geladenes Gebäude + 1; Gebäude: richtet sich selbst auf, Wert = Zustand in Promille
   int litUntil = 0;             // Leuchtfeuer brennt bis zu diesem Schritt
   int mount = 0, engines = 0;   // Turm: belegtes Gewicht auf der Plattform und Zahl der Geschütze darauf
   Id lair = 0;          // Einheit: Tor, dessen Hinterhalt sie bildet; Tor: gerade im Einsatz
@@ -90,7 +91,7 @@ struct Player {
   int have(int r) const { return res[r] / 1000; }
 };
 
-enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat, Arm, Disarm, Shelter, Release, Explore, Ability, Patrol, Stance };   // Move/AttackMove: def = Formation (-1 frei, 0 Block, 1 Linie, 2 Kolonne, 3 Keil, 4 locker, 5 Volksformation), Arm/Disarm: Dorfbewohner <-> Miliz
+enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, Deposit, Stop, Hold, Train, Cancel, Research, Rally, Delete, Resign, Trade, Cheat, Arm, Disarm, Shelter, Release, Explore, Ability, Patrol, Stance, Pack, Settle };   // Move/AttackMove: def = Formation (-1 frei, 0 Block, 1 Linie, 2 Kolonne, 3 Keil, 4 locker, 5 Volksformation), Arm/Disarm: Dorfbewohner <-> Miliz
      // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
@@ -166,6 +167,8 @@ struct World {
   std::string lockReason(int p, int def) const;   // warum (noch) nicht verfügbar
   const Form* form(const Ent& e) const { return e.stance > 0 ? &defs->techs[size_t(e.stance - 1)].form : nullptr; }
   int formTech(int p, int slot = 1) const;                   // beste bekannte Volksformation (1 Schlachtordnung, 2 Angriffsbewegung) oder -1
+  bool mayPack(const Ent& b) const;                          // Wandervolk: Lager jetzt abbaubar?
+  void pack(Ent& b); void settle(Ent& e, V2 at);             // Gebäude wird Wagen und umgekehrt
   bool healCall(Ent& e);                                     // Heilruf des Helden, false = niemand verletzt
   static bool canHurt(const Def& src, const Def& v) { return !(v.immune >> src.dmg & 1); }
   struct WallPlan { std::vector<V2> walls; struct Gate { V2 pos; bool rot; }; std::vector<Gate> gates; };

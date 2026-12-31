@@ -135,10 +135,14 @@ ai((me, cmd) => {
   if (me.popCap < me.popLimit && me.popCap + pendingHouses * 10 - me.pop < 3 + prod * 2 + Math.min(queued, 4) && pendingHouses < (me.age > 1 ? 2 : 1)) (put("house", back, 0, 13, 1, me.age > 1 ? 2 : 1, true) || put("house", home, 5, 20, 1, me.age > 1 ? 2 : 1, true));
   if (!tcs.length && !B("towncenter").length) put("towncenter", home, 0, 20, 1, 6, true);
 
+  // Beladene Wagen suchen ihren neuen Platz: Lager am nächsten Vorkommen, alles andere daheim
+  for (const u of me.units) if (u.cargo && u.job === "idle") { const k = { lumbercamp: "wood", mine: "gold", quarry: "stone" }[u.cargo], n = k && cmd.findNode(k, u.x, u.y, 60), at = n && !danger(n) ? n : home, p = cmd.placeNear(u.cargo, at.x, at.y, at === home ? 4 : 0, at === home ? 22 : 7, at === home ? 1 : 0); if (p) cmd.settle([u.id], p.x, p.y); }
   // Lager an die Vorkommen
   const camp = (type, kind, first) => {
     if (sites.some(s => s.type === type)) return; const own = B(type), drops = own.concat(tcs), from = own.length ? own[own.length - 1] : home;
     let n = cmd.findNode(kind, from.x, from.y, 45); if (!n) n = cmd.findNode(kind, home.x, home.y, 60); if (!n || danger(n)) return; const d = nearest(drops, n);
+    if (me.nomad && own.length) {   // Wandervolk: ein erschöpftes Lager zieht weiter, statt neu gebaut zu werden
+      if (me.units.some(u => u.cargo === type)) return; const dry = own.find(b => b.packable && !cmd.findNode(kind, b.x, b.y, 7)); if (dry && dist(dry, n) > 8) { cmd.pack([dry.id]); cmd.log("Lager zieht um", type, Math.round(dry.x), Math.round(dry.y), "nach", Math.round(n.x), Math.round(n.y)); return; } }
     if (!d || dist(d, n) > (own.length ? 8 : first)) put(type, n, 0, 6, 0, 2, true); };
   if (m.n % 3 === 0) {
     if (vill.length >= 7 || B("lumbercamp").length) camp("lumbercamp", "wood", 4.5);

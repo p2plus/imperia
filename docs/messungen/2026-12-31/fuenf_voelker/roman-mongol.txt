@@ -1,0 +1,46 @@
+seed 601  22.5 min  Sieger roman   fest 0 stau 3 | roman  Z3 4:34/13:45 max 82 ges 14240 t59 v12 g39 | mongol Z2 4:41/0:00 max 39 ges  9081 t12 v59 g0
+seed 602  45.3 min  Sieger mongol  fest 0 stau 20 | mongol Z3 4:11/14:34 max120 ges 42113 t247 v190 g58 | roman  Z3 4:51/14:53 max120 ges 32814 t190 v247 g0
+seed 603  33.9 min  Sieger roman   fest 0 stau 4 | roman  Z3 7:01/15:48 max120 ges 26395 t108 v56 g52 | mongol Z3 5:07/15:22 max 46 ges 17755 t56 v108 g0
+seed 604  40.1 min  Sieger mongol  fest 0 stau 46 | mongol Z3 4:57/17:03 max120 ges 34991 t228 v145 g58 | roman  Z3 4:28/14:26 max119 ges 29591 t145 v228 g7
+seed 605  30.6 min  Sieger mongol  fest 0 stau 4 | roman  Z3 4:34/17:55 max 70 ges 17684 t40 v124 g0 | mongol Z3 4:42/14:43 max120 ges 26953 t124 v40 g51
+seed 606  26.4 min  Sieger roman   fest 0 stau 3 | mongol Z2 4:42/0:00 max 37 ges 15054 t34 v115 g0 | roman  Z3 4:36/14:32 max111 ges 22541 t115 v34 g44
+seed 607  37.0 min  Sieger mongol  fest 0 stau 9 | roman  Z3 6:16/16:35 max 76 ges 22599 t110 v165 g2 | mongol Z3 5:07/15:57 max120 ges 32519 t165 v110 g49
+seed 608  29.6 min  Sieger mongol  fest 0 stau 1 | mongol Z3 4:27/16:24 max113 ges 26477 t126 v57 g47 | roman  Z3 4:54/14:11 max 68 ges 17885 t57 v126 g0
+seed 609  26.6 min  Sieger mongol  fest 0 stau 3 | roman  Z3 4:50/15:11 max 72 ges 16592 t32 v113 g0 | mongol Z3 4:35/14:02 max101 ges 22002 t113 v32 g40
+seed 610  25.0 min  Sieger roman   fest 0 stau 3 | mongol Z3 4:39/15:12 max 41 ges 11822 t24 v65 g0 | roman  Z3 4:48/15:21 max 91 ges 18161 t65 v24 g41
+seed 611  38.5 min  Sieger mongol  fest 0 stau 2 | roman  Z3 5:27/16:54 max 73 ges 24373 t107 v185 g0 | mongol Z3 5:06/19:48 max120 ges 34725 t185 v107 g48
+seed 612  24.3 min  Sieger roman   fest 0 stau 4 | mongol Z2 5:01/0:00 max 37 ges  7761 t11 v49 g0 | roman  Z3 4:28/14:15 max100 ges 17450 t49 v11 g37
+seed 613  35.1 min  Sieger mongol  fest 2 stau 14 | roman  Z3 4:42/14:42 max 78 ges 23135 t100 v171 g1 | mongol Z3 4:49/15:14 max109 ges 30590 t171 v100 g49
+seed 614  32.0 min  Sieger roman   fest 0 stau 20 | mongol Z3 4:14/14:38 max 42 ges 11058 t49 v72 g0 | roman  Z3 4:56/13:38 max120 ges 25448 t72 v49 g37
+seed 615  48.8 min  Sieger mongol  fest 0 stau 7 | roman  Z3 4:32/15:27 max 85 ges 31406 t224 v225 g0 | mongol Z3 4:44/18:25 max120 ges 44401 t225 v224 g50
+seed 616  36.6 min  Sieger mongol  fest 0 stau 43 | mongol Z3 4:21/14:50 max120 ges 31676 t194 v107 g55 | roman  Z3 4:40/14:24 max120 ges 25760 t107 v194 g1
+
+16 Partien, 0 ohne Ende, Ø 33.3 min Spielzeit, 99× Echtzeit je Kern, eingefroren 2, Kreisläufer 12, Staus 186, KI-Fehler 0, Siege je Startplatz 6/10/0/0
+  Wirbel 2.17 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 83 %, im Weglaufen gefallen 5 % von 3185
+  Fluchten unter Beschuss 381, davon binnen 40 s gefallen 53 %
+  mongol-roman   10 : 6
+  mongol  10/16 = 62 %
+  roman   6/16 = 38 %
+seed 801  41.6 min  Sieger mongol  fest 0 stau 11 | roman  Z3 5:12/14:38 max 92 ges 30128 t103 v234 g7 | mongol Z3 4:44/14:46 max120 ges 36908 t234 v103 g60
+seed 802  45.9 min  Sieger mongol  fest 0 stau 22 | mongol Z3 4:47/16:57 max120 ges 42914 t212 v77 g51 | roman  Z3 4:49/14:38 max 82 ges 28075 t77 v212 g2
+seed 803  38.2 min  Sieger mongol  fest 0 stau 1 | roman  Z3 4:23/14:15 max 86 ges 25453 t121 v194 g2 | mongol Z3 4:54/16:17 max 95 ges 30286 t194 v121 g48
+seed 804  35.1 min  Sieger mongol  fest 0 stau 14 | mongol Z3 4:48/18:26 max120 ges 26559 t186 v53 g48 | roman  Z3 4:41/14:39 max 96 ges 25338 t53 v186 g3
+seed 805  30.9 min  Sieger mongol  fest 0 stau 6 | roman  Z3 6:55/16:14 max 68 ges 19627 t62 v131 g1 | mongol Z3 6:07/17:06 max104 ges 25811 t131 v62 g37
+seed 806  31.5 min  Sieger mongol  fest 0 stau 7 | mongol Z3 4:38/15:31 max120 ges 26592 t152 v52 g43 | roman  Z3 4:53/15:41 max 68 ges 20498 t52 v152 g3
+seed 807  41.0 min  Sieger mongol  fest 0 stau 11 | roman  Z3 4:36/15:20 max108 ges 26283 t162 v206 g0 | mongol Z3 5:09/16:11 max120 ges 37238 t206 v162 g49
+seed 808  39.9 min  Sieger mongol  fest 0 stau 16 | mongol Z3 4:45/15:14 max120 ges 36103 t169 v120 g50 | roman  Z3 4:56/14:34 max 91 ges 22502 t120 v169 g2
+seed 809  35.1 min  Sieger mongol  fest 0 stau 3 | roman  Z3 4:34/13:30 max 72 ges 20799 t92 v148 g0 | mongol Z3 4:15/17:41 max110 ges 31047 t148 v92 g49
+seed 810  27.1 min  Sieger mongol  fest 0 stau 2 | mongol Z3 5:35/15:26 max120 ges 23406 t130 v17 g46 | roman  Z3 5:43/15:18 max 72 ges 20039 t17 v130 g0
+seed 811  27.6 min  Sieger roman   fest 0 stau 3 | roman  Z3 4:35/14:12 max120 ges 23566 t89 v32 g50 | mongol Z3 5:02/15:12 max 44 ges 16093 t32 v89 g0
+seed 812  60.0 min  Sieger KEINER  fest 0 stau 75 | mongol Z3 4:42/14:53 max120 ges 54531 t325 v284 g44 | roman  Z3 4:43/16:43 max120 ges 41336 t284 v325 g2
+seed 813  33.4 min  Sieger mongol  fest 2 stau 13 | roman  Z2 5:18/0:00 max 49 ges 10910 t36 v94 g0 | mongol Z3 4:13/19:36 max110 ges 26917 t94 v36 g50
+seed 814  32.1 min  Sieger mongol  fest 0 stau 11 | mongol Z3 4:46/17:02 max119 ges 28150 t149 v67 g50 | roman  Z3 4:26/13:30 max 75 ges 20271 t67 v149 g0
+seed 815  30.4 min  Sieger roman   fest 0 stau 12 | roman  Z3 4:44/14:19 max120 ges 26512 t123 v56 g50 | mongol Z3 4:37/19:39 max 53 ges 18002 t56 v123 g0
+seed 816  35.1 min  Sieger roman   fest 0 stau 8 | mongol Z3 4:27/14:47 max 56 ges 21510 t75 v156 g0 | roman  Z3 5:24/14:35 max120 ges 30053 t156 v75 g53
+
+16 Partien, 1 ohne Ende, Ø 36.6 min Spielzeit, 96× Echtzeit je Kern, eingefroren 2, Kreisläufer 50, Staus 215, KI-Fehler 0, Siege je Startplatz 8/7/0/0
+  Wirbel 3.16 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 83 %, im Weglaufen gefallen 6 % von 3761
+  Fluchten unter Beschuss 419, davon binnen 40 s gefallen 45 %
+  mongol-roman   12 : 3 (offen 1)
+  mongol  12/16 = 75 %
+  roman   3/16 = 19 %

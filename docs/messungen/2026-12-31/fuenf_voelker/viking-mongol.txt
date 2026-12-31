@@ -1,0 +1,46 @@
+seed 601  22.5 min  Sieger viking  fest 0 stau 0 | viking Z3 4:19/14:51 max 71 ges 16223 t70 v21 g41 | mongol Z3 4:41/15:37 max 43 ges 11116 t21 v70 g0
+seed 602  56.6 min  Sieger viking  fest 0 stau 26 | mongol Z3 4:09/14:39 max120 ges 44389 t299 v359 g6 | viking Z3 4:40/15:04 max120 ges 58491 t359 v299 g67
+seed 603  30.8 min  Sieger viking  fest 0 stau 6 | viking Z3 5:09/14:15 max120 ges 27462 t120 v45 g56 | mongol Z3 4:22/15:25 max 59 ges 19771 t45 v120 g0
+seed 604  36.5 min  Sieger mongol  fest 0 stau 3 | mongol Z3 4:57/17:56 max100 ges 31075 t221 v107 g55 | viking Z3 4:21/14:55 max 82 ges 28500 t107 v221 g4
+seed 605  39.2 min  Sieger viking  fest 0 stau 33 | viking Z3 4:13/13:34 max120 ges 41425 t162 v175 g55 | mongol Z3 4:42/14:57 max 91 ges 26252 t175 v162 g0
+seed 606  40.2 min  Sieger mongol  fest 0 stau 16 | mongol Z3 4:42/15:59 max120 ges 35597 t255 v88 g60 | viking Z3 4:10/14:05 max103 ges 30121 t88 v255 g4
+seed 607  48.6 min  Sieger mongol  fest 0 stau 30 | viking Z3 5:22/14:31 max120 ges 40644 t178 v371 g3 | mongol Z3 5:34/19:36 max119 ges 43666 t371 v178 g59
+seed 608  26.3 min  Sieger mongol  fest 0 stau 4 | mongol Z3 4:34/16:01 max120 ges 22330 t89 v13 g42 | viking Z3 5:43/15:23 max 51 ges 14745 t13 v89 g2
+seed 609  27.9 min  Sieger viking  fest 0 stau 1 | viking Z3 4:42/15:44 max 91 ges 20306 t108 v46 g40 | mongol Z3 4:35/19:28 max 58 ges 18258 t46 v108 g1
+seed 610  34.3 min  Sieger mongol  fest 0 stau 3 | mongol Z3 4:39/17:58 max120 ges 27497 t146 v49 g55 | viking Z3 4:35/14:00 max 91 ges 23478 t49 v146 g3
+seed 611  31.4 min  Sieger mongol  fest 0 stau 4 | viking Z3 5:03/17:48 max 75 ges 21097 t43 v114 g1 | mongol Z3 4:54/17:01 max120 ges 26433 t114 v43 g48
+seed 612  33.6 min  Sieger viking  fest 0 stau 4 | mongol Z3 5:01/15:37 max 51 ges 18400 t55 v104 g0 | viking Z3 4:19/14:13 max120 ges 26709 t104 v55 g65
+seed 613  27.6 min  Sieger viking  fest 0 stau 0 | viking Z3 4:23/15:01 max120 ges 24110 t95 v41 g48 | mongol Z3 4:48/19:08 max 59 ges 17072 t41 v95 g0
+seed 614  38.3 min  Sieger mongol  fest 0 stau 2 | mongol Z3 4:14/15:54 max120 ges 33901 t107 v60 g50 | viking Z3 4:45/15:03 max 64 ges 20700 t60 v107 g1
+seed 615  31.6 min  Sieger mongol  fest 0 stau 3 | viking Z3 4:25/15:58 max 66 ges 19567 t26 v110 g1 | mongol Z3 4:45/16:35 max120 ges 28299 t110 v26 g46
+seed 616  36.6 min  Sieger mongol  fest 0 stau 10 | mongol Z3 4:20/15:04 max120 ges 31203 t157 v63 g59 | viking Z3 4:37/14:22 max 78 ges 23865 t63 v157 g0
+
+16 Partien, 0 ohne Ende, Ø 35.1 min Spielzeit, 93× Echtzeit je Kern, eingefroren 0, Kreisläufer 23, Staus 145, KI-Fehler 0, Siege je Startplatz 11/5/0/0
+  Wirbel 2.74 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 83 %, im Weglaufen gefallen 6 % von 3588
+  Fluchten unter Beschuss 526, davon binnen 40 s gefallen 51 %
+  mongol-viking  9 : 7
+  mongol  9/16 = 56 %
+  viking  7/16 = 44 %
+seed 801  45.7 min  Sieger mongol  fest 0 stau 18 | viking Z3 4:45/14:13 max120 ges 38581 t133 v337 g4 | mongol Z3 4:41/17:20 max120 ges 40615 t337 v133 g59
+seed 802  27.8 min  Sieger viking  fest 0 stau 8 | mongol Z3 4:47/19:54 max 47 ges 15669 t51 v90 g0 | viking Z3 4:44/13:35 max120 ges 24855 t90 v51 g40
+seed 803  43.8 min  Sieger mongol  fest 0 stau 9 | viking Z3 4:20/13:38 max104 ges 37563 t104 v312 g3 | mongol Z3 5:01/18:16 max120 ges 35060 t312 v104 g60
+seed 804  41.0 min  Sieger viking  fest 0 stau 49 | mongol Z3 4:48/15:22 max 95 ges 30588 t161 v196 g8 | viking Z3 4:23/14:19 max120 ges 37155 t196 v161 g59
+seed 805  49.5 min  Sieger mongol  fest 0 stau 44 | viking Z3 5:52/15:24 max120 ges 40216 t150 v355 g7 | mongol Z3 8:45/22:59 max120 ges 41852 t355 v150 g65
+seed 806  37.2 min  Sieger mongol  fest 0 stau 6 | mongol Z3 5:26/17:45 max110 ges 29179 t212 v78 g53 | viking Z3 5:15/15:37 max 95 ges 28497 t78 v212 g5
+seed 807  30.3 min  Sieger mongol  fest 0 stau 1 | viking Z3 4:10/13:53 max 60 ges 17075 t60 v92 g2 | mongol Z3 5:10/15:04 max120 ges 26553 t92 v60 g44
+seed 808  21.7 min  Sieger viking  fest 0 stau 4 | mongol Z3 4:45/15:47 max 43 ges 11189 t17 v60 g0 | viking Z3 4:36/14:18 max 64 ges 14554 t60 v17 g38
+seed 809  33.3 min  Sieger mongol  fest 0 stau 6 | viking Z3 4:13/12:28 max 80 ges 25346 t80 v188 g2 | mongol Z3 4:14/13:23 max110 ges 29352 t188 v80 g54
+seed 810  33.5 min  Sieger viking  fest 0 stau 13 | mongol Z3 4:49/19:20 max 96 ges 23101 t120 v129 g3 | viking Z3 4:21/13:48 max120 ges 29976 t129 v120 g47
+seed 811  32.9 min  Sieger mongol  fest 0 stau 0 | viking Z3 4:33/13:52 max 89 ges 24057 t71 v155 g1 | mongol Z3 4:58/14:26 max120 ges 29016 t155 v71 g50
+seed 812  46.2 min  Sieger viking  fest 0 stau 35 | mongol Z3 5:28/17:14 max117 ges 28865 t152 v202 g0 | viking Z3 4:22/15:40 max120 ges 48626 t202 v152 g66
+seed 813  40.5 min  Sieger mongol  fest 0 stau 12 | viking Z3 5:04/17:03 max115 ges 28781 t72 v203 g0 | mongol Z3 4:15/15:15 max120 ges 36951 t203 v72 g70
+seed 814  30.8 min  Sieger mongol  fest 0 stau 2 | mongol Z3 4:58/16:05 max120 ges 27425 t134 v34 g56 | viking Z3 4:19/14:15 max 72 ges 20817 t34 v134 g0
+seed 815  44.2 min  Sieger mongol  fest 0 stau 14 | viking Z3 4:31/15:43 max120 ges 42673 t125 v386 g5 | mongol Z3 4:37/16:22 max120 ges 41981 t386 v125 g63
+seed 816  37.8 min  Sieger mongol  fest 0 stau 3 | mongol Z3 4:27/15:27 max120 ges 34132 t222 v109 g58 | viking Z3 4:52/14:16 max 84 ges 28999 t109 v222 g0
+
+16 Partien, 0 ohne Ende, Ø 37.3 min Spielzeit, 97× Echtzeit je Kern, eingefroren 0, Kreisläufer 16, Staus 224, KI-Fehler 0, Siege je Startplatz 3/13/0/0
+  Wirbel 3.85 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 84 %, im Weglaufen gefallen 5 % von 4622
+  Fluchten unter Beschuss 562, davon binnen 40 s gefallen 53 %
+  mongol-viking  11 : 5
+  mongol  11/16 = 69 %
+  viking  5/16 = 31 %

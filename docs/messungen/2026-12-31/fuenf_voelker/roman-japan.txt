@@ -1,0 +1,46 @@
+seed 601  37.3 min  Sieger roman   fest 0 stau 37 | japan  Z3 4:12/13:45 max 83 ges 27711 t102 v191 g0 | roman  Z3 4:53/15:30 max120 ges 35460 t191 v102 g53
+seed 602  36.0 min  Sieger roman   fest 0 stau 20 | roman  Z3 4:17/13:15 max120 ges 32667 t144 v84 g50 | japan  Z3 4:41/15:06 max 78 ges 20980 t84 v144 g0
+seed 603  30.0 min  Sieger japan   fest 0 stau 2 | japan  Z3 5:32/14:22 max117 ges 27811 t134 v73 g38 | roman  Z3 6:42/18:27 max 77 ges 17892 t73 v134 g0
+seed 604  36.1 min  Sieger roman   fest 1 stau 20 | roman  Z3 4:48/14:07 max120 ges 32918 t189 v75 g55 | japan  Z3 4:15/15:43 max 75 ges 24654 t75 v189 g0
+seed 605  32.4 min  Sieger roman   fest 0 stau 30 | japan  Z3 4:17/16:15 max100 ges 21105 t55 v176 g0 | roman  Z3 4:38/13:41 max120 ges 28806 t176 v55 g47
+seed 606  45.0 min  Sieger roman   fest 0 stau 85 | roman  Z3 5:01/13:36 max120 ges 41664 t227 v131 g51 | japan  Z3 4:18/15:31 max 92 ges 28355 t131 v227 g1
+seed 607  29.7 min  Sieger roman   fest 0 stau 7 | japan  Z3 5:42/14:56 max 53 ges 14840 t45 v108 g0 | roman  Z3 5:39/14:54 max115 ges 25478 t108 v45 g38
+seed 608  28.7 min  Sieger roman   fest 0 stau 7 | roman  Z3 4:36/14:43 max120 ges 22241 t101 v27 g34 | japan  Z3 4:33/14:24 max 46 ges 12584 t27 v101 g0
+seed 609  33.0 min  Sieger japan   fest 0 stau 1 | japan  Z3 4:38/13:12 max 99 ges 32770 t140 v125 g47 | roman  Z3 4:38/15:43 max 67 ges 18342 t125 v140 g0
+seed 610  29.8 min  Sieger roman   fest 0 stau 5 | roman  Z3 4:41/15:38 max109 ges 24644 t117 v53 g35 | japan  Z3 4:38/16:39 max 56 ges 14324 t53 v117 g0
+seed 611  45.6 min  Sieger roman   fest 0 stau 87 | japan  Z3 6:28/19:21 max 75 ges 28003 t92 v219 g2 | roman  Z3 6:06/17:30 max120 ges 36567 t219 v92 g46
+seed 612  46.2 min  Sieger japan   fest 0 stau 2 | roman  Z3 5:17/19:46 max 79 ges 30451 t287 v265 g1 | japan  Z3 4:05/14:39 max117 ges 47305 t265 v287 g57
+seed 613  60.0 min  Sieger KEINER  fest 0 stau 61 | japan  Z3 4:33/17:38 max107 ges 26989 t165 v234 g0 | roman  Z3 5:07/14:57 max120 ges 58366 t234 v165 g54
+seed 614  56.8 min  Sieger roman   fest 0 stau 182 | roman  Z3 6:26/20:20 max120 ges 51652 t297 v179 g56 | japan  Z3 5:27/15:50 max120 ges 39685 t179 v297 g1
+seed 615  53.5 min  Sieger japan   fest 0 stau 2 | japan  Z3 4:13/14:30 max120 ges 52268 t158 v341 g57 | roman  Z3 5:05/19:18 max 80 ges 23345 t341 v158 g0
+seed 616  31.3 min  Sieger roman   fest 0 stau 10 | roman  Z3 4:19/14:45 max120 ges 29120 t127 v37 g50 | japan  Z2 4:36/0:00 max 45 ges 15450 t37 v127 g0
+
+16 Partien, 1 ohne Ende, Ø 39.5 min Spielzeit, 99× Echtzeit je Kern, eingefroren 1, Kreisläufer 34, Staus 558, KI-Fehler 0, Siege je Startplatz 10/5/0/0
+  Wirbel 3.59 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 86 %, im Weglaufen gefallen 4 % von 4337
+  Fluchten unter Beschuss 278, davon binnen 40 s gefallen 50 %
+  japan-roman    4 : 11 (offen 1)
+  japan   4/16 = 25 %
+  roman   11/16 = 69 %
+seed 801  44.0 min  Sieger roman   fest 0 stau 16 | japan  Z3 4:47/15:42 max 98 ges 28360 t119 v213 g2 | roman  Z3 4:42/13:47 max120 ges 41409 t213 v119 g50
+seed 802  55.1 min  Sieger roman   fest 1 stau 20 | roman  Z3 4:42/15:27 max120 ges 56185 t225 v90 g53 | japan  Z3 4:42/15:42 max 75 ges 27544 t90 v225 g1
+seed 803  33.7 min  Sieger japan   fest 0 stau 0 | japan  Z3 4:19/16:43 max 95 ges 28085 t136 v108 g36 | roman  Z3 5:22/17:52 max 70 ges 16133 t108 v136 g0
+seed 804  37.6 min  Sieger roman   fest 0 stau 24 | roman  Z3 4:40/14:59 max120 ges 33399 t191 v102 g46 | japan  Z3 4:16/16:13 max 76 ges 24715 t102 v191 g0
+seed 805  39.5 min  Sieger roman   fest 0 stau 105 | japan  Z3 6:40/24:10 max 56 ges 16261 t49 v139 g0 | roman  Z3 7:40/19:35 max120 ges 32335 t139 v49 g45
+seed 806  27.2 min  Sieger roman   fest 0 stau 6 | roman  Z3 4:33/13:41 max111 ges 21272 t82 v23 g28 | japan  Z2 4:31/0:00 max 36 ges  9737 t23 v82 g0
+seed 807  36.8 min  Sieger japan   fest 0 stau 1 | japan  Z3 4:12/12:52 max 91 ges 33618 t110 v151 g37 | roman  Z3 5:17/16:18 max 59 ges 15062 t151 v110 g0
+seed 808  46.9 min  Sieger roman   fest 0 stau 147 | roman  Z3 4:51/15:23 max120 ges 42591 t247 v119 g61 | japan  Z3 4:43/14:15 max 75 ges 30489 t119 v247 g0
+seed 809  37.1 min  Sieger japan   fest 2 stau 19 | japan  Z3 4:46/17:00 max 95 ges 32735 t126 v157 g35 | roman  Z3 4:47/15:34 max 60 ges 17244 t157 v126 g1
+seed 810  28.1 min  Sieger roman   fest 0 stau 7 | roman  Z3 4:43/15:07 max120 ges 24418 t130 v44 g37 | japan  Z3 4:31/17:41 max 61 ges 16712 t44 v130 g1
+seed 811  32.7 min  Sieger japan   fest 0 stau 1 | japan  Z3 4:37/13:44 max120 ges 33024 t153 v104 g45 | roman  Z3 4:56/14:07 max 65 ges 20505 t104 v153 g0
+seed 812  60.0 min  Sieger KEINER  fest 0 stau 14 | roman  Z3 4:52/26:43 max 92 ges 32259 t273 v235 g12 | japan  Z3 4:34/17:59 max114 ges 44422 t235 v273 g8
+seed 813  43.5 min  Sieger roman   fest 4 stau 105 | japan  Z3 5:00/17:42 max 58 ges 10847 t63 v81 g0 | roman  Z3 4:23/13:47 max120 ges 42378 t81 v63 g38
+seed 814  44.9 min  Sieger roman   fest 0 stau 118 | roman  Z3 5:08/15:50 max120 ges 43665 t180 v87 g50 | japan  Z3 4:35/17:46 max 54 ges 21636 t87 v180 g0
+seed 815  43.6 min  Sieger japan   fest 0 stau 12 | japan  Z3 4:22/14:35 max111 ges 44870 t275 v281 g54 | roman  Z3 4:32/13:43 max 85 ges 32071 t281 v275 g2
+seed 816  35.2 min  Sieger japan   fest 0 stau 0 | roman  Z3 4:30/16:45 max 48 ges 13232 t101 v83 g1 | japan  Z3 4:51/16:58 max108 ges 30329 t83 v101 g35
+
+16 Partien, 1 ohne Ende, Ø 40.4 min Spielzeit, 101× Echtzeit je Kern, eingefroren 7, Kreisläufer 81, Staus 595, KI-Fehler 0, Siege je Startplatz 11/4/0/0
+  Wirbel 3.90 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 86 %, im Weglaufen gefallen 3 % von 4193
+  Fluchten unter Beschuss 349, davon binnen 40 s gefallen 46 %
+  japan-roman    6 : 9 (offen 1)
+  japan   6/16 = 38 %
+  roman   9/16 = 56 %

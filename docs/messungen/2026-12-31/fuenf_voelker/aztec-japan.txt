@@ -1,0 +1,60 @@
+seed 601  39.3 min  Sieger japan   fest 0 stau 2 | japan  Z3 4:12/15:51 max120 ges 37927 t137 v155 g48 | aztec  Z3 4:47/18:52 max 69 ges 20617 t155 v137 g2
+seed 602  30.4 min  Sieger japan   fest 0 stau 1 | aztec  Z3 4:43/14:49 max 71 ges 15423 t80 v101 g1 | japan  Z3 4:41/13:59 max100 ges 27152 t101 v80 g37
+seed 603  23.6 min  Sieger aztec   fest 0 stau 1 | japan  Z2 7:08/0:00 max 51 ges 10501 t14 v100 g0 | aztec  Z3 5:22/15:44 max 88 ges 15994 t100 v14 g24
+seed 604  37.2 min  Sieger japan   fest 0 stau 4 | aztec  Z3 4:53/19:14 max 68 ges 17616 t137 v113 g1 | japan  Z3 4:15/18:14 max115 ges 33080 t113 v137 g46
+seed 605  37.4 min  Sieger aztec   fest 0 stau 3 | japan  Z3 4:20/15:42 max 99 ges 26593 t96 v208 g0 | aztec  Z3 4:47/18:50 max120 ges 33312 t208 v96 g54
+seed 606  34.7 min  Sieger aztec   fest 0 stau 1 | aztec  Z3 5:23/18:57 max114 ges 30171 t134 v108 g45 | japan  Z3 4:21/18:09 max 64 ges 18802 t108 v134 g0
+seed 607  28.6 min  Sieger japan   fest 0 stau 0 | japan  Z3 6:12/16:27 max 92 ges 18298 t104 v27 g36 | aztec  Z2 9:03/0:00 max 33 ges 13035 t27 v104 g0
+seed 608  28.3 min  Sieger aztec   fest 0 stau 4 | aztec  Z3 4:38/13:46 max120 ges 23064 t120 v44 g34 | japan  Z3 4:35/18:54 max 55 ges 15080 t44 v120 g0
+
+8 Partien, 0 ohne Ende, Ø 32.4 min Spielzeit, 94× Echtzeit je Kern, eingefroren 0, Kreisläufer 6, Staus 16, KI-Fehler 0, Siege je Startplatz 4/4/0/0
+  Wirbel 1.72 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 85 %, im Weglaufen gefallen 4 % von 1555
+  Fluchten unter Beschuss 113, davon binnen 40 s gefallen 58 %
+  aztec-japan    4 : 4
+  aztec   4/8 = 50 %
+  japan   4/8 = 50 %
+seed 701  38.9 min  Sieger aztec   fest 0 stau 2 | japan  Z3 4:57/18:35 max112 ges 26363 t170 v217 g2 | aztec  Z3 5:24/16:52 max116 ges 34532 t217 v170 g52
+seed 702  28.0 min  Sieger aztec   fest 0 stau 1 | aztec  Z3 4:40/14:29 max103 ges 22630 t106 v37 g43 | japan  Z3 4:39/13:55 max 68 ges 15204 t37 v106 g0
+seed 703  20.9 min  Sieger japan   fest 0 stau 0 | japan  Z3 4:12/13:39 max 78 ges 16225 t66 v16 g28 | aztec  Z3 5:07/13:43 max 42 ges  9944 t16 v66 g0
+seed 704  56.8 min  Sieger aztec   fest 0 stau 8 | aztec  Z3 5:04/13:27 max120 ges 55381 t372 v329 g64 | japan  Z3 4:26/15:32 max112 ges 45737 t329 v372 g2
+seed 705  25.4 min  Sieger japan   fest 0 stau 0 | japan  Z3 4:43/13:26 max 99 ges 20514 t97 v29 g45 | aztec  Z3 4:31/14:33 max 43 ges 12731 t29 v97 g1
+seed 706  21.9 min  Sieger japan   fest 0 stau 1 | aztec  Z2 5:02/0:00 max 41 ges 10646 t19 v83 g0 | japan  Z3 4:13/13:34 max 72 ges 17537 t83 v19 g35
+seed 707  29.9 min  Sieger japan   fest 0 stau 1 | japan  Z3 4:20/13:48 max100 ges 28028 t128 v93 g40 | aztec  Z3 4:40/19:12 max 60 ges 18500 t93 v128 g1
+seed 708  39.4 min  Sieger aztec   fest 0 stau 1 | aztec  Z3 4:36/14:22 max120 ges 37440 t218 v120 g55 | japan  Z3 4:37/15:36 max 87 ges 30040 t120 v218 g1
+
+8 Partien, 0 ohne Ende, Ø 32.6 min Spielzeit, 96× Echtzeit je Kern, eingefroren 0, Kreisläufer 24, Staus 14, KI-Fehler 0, Siege je Startplatz 6/2/0/0
+  Wirbel 2.88 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 87 %, im Weglaufen gefallen 4 % von 1911
+  Fluchten unter Beschuss 148, davon binnen 40 s gefallen 53 %
+  aztec-japan    4 : 4
+  aztec   4/8 = 50 %
+  japan   4/8 = 50 %
+seed 801  31.4 min  Sieger japan   fest 0 stau 0 | japan  Z3 5:03/16:06 max120 ges 28833 t107 v80 g41 | aztec  Z3 4:59/15:22 max 67 ges 15919 t80 v107 g1
+seed 802  36.2 min  Sieger aztec   fest 0 stau 2 | aztec  Z3 5:02/14:28 max120 ges 31859 t170 v60 g48 | japan  Z3 4:40/15:06 max 97 ges 22621 t60 v170 g0
+seed 803  44.1 min  Sieger japan   fest 0 stau 5 | japan  Z3 4:19/16:01 max120 ges 41826 t173 v96 g45 | aztec  Z3 5:07/14:35 max 71 ges 24369 t96 v173 g1
+seed 804  34.2 min  Sieger japan   fest 0 stau 1 | aztec  Z3 4:53/14:58 max 43 ges 14689 t49 v123 g0 | japan  Z3 4:16/14:00 max120 ges 35786 t123 v49 g41
+seed 805  31.5 min  Sieger japan   fest 0 stau 0 | japan  Z3 6:01/23:03 max 89 ges 17458 t98 v72 g35 | aztec  Z2 9:04/0:00 max 31 ges 13031 t72 v98 g0
+seed 806  38.0 min  Sieger aztec   fest 0 stau 4 | aztec  Z3 4:39/14:56 max120 ges 32668 t214 v80 g54 | japan  Z3 4:31/17:14 max 96 ges 26046 t80 v214 g2
+seed 807  30.9 min  Sieger japan   fest 0 stau 9 | japan  Z3 4:11/16:56 max 95 ges 25712 t107 v95 g43 | aztec  Z3 5:07/15:04 max 49 ges 18832 t95 v107 g0
+seed 808  38.9 min  Sieger japan   fest 0 stau 23 | aztec  Z3 4:46/17:14 max 79 ges 20333 t84 v162 g1 | japan  Z3 4:39/13:35 max120 ges 35410 t162 v84 g50
+
+8 Partien, 0 ohne Ende, Ø 35.7 min Spielzeit, 91× Echtzeit je Kern, eingefroren 0, Kreisläufer 8, Staus 44, KI-Fehler 0, Siege je Startplatz 6/2/0/0
+  Wirbel 2.14 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 88 %, im Weglaufen gefallen 4 % von 1596
+  Fluchten unter Beschuss 109, davon binnen 40 s gefallen 48 %
+  aztec-japan    2 : 6
+  aztec   2/8 = 25 %
+  japan   6/8 = 75 %
+seed 901  31.3 min  Sieger aztec   fest 0 stau 5 | japan  Z3 4:06/18:07 max 64 ges 16871 t52 v133 g2 | aztec  Z3 4:54/14:08 max120 ges 28803 t133 v52 g46
+seed 902  28.8 min  Sieger japan   fest 0 stau 0 | aztec  Z3 4:55/15:05 max 40 ges 15166 t83 v141 g0 | japan  Z3 4:11/13:16 max100 ges 29253 t141 v83 g43
+seed 903  29.2 min  Sieger japan   fest 0 stau 2 | japan  Z3 4:33/16:31 max 99 ges 24419 t124 v76 g48 | aztec  Z3 4:50/15:20 max 45 ges 18162 t76 v124 g1
+seed 904  26.1 min  Sieger japan   fest 0 stau 6 | aztec  Z2 5:49/0:00 max 34 ges 11276 t21 v102 g0 | japan  Z3 4:41/16:23 max118 ges 18980 t102 v21 g40
+seed 905  33.4 min  Sieger aztec   fest 0 stau 2 | japan  Z3 4:22/12:47 max 85 ges 24279 t109 v154 g0 | aztec  Z3 5:03/16:44 max120 ges 30202 t154 v109 g46
+seed 906  30.1 min  Sieger aztec   fest 0 stau 1 | aztec  Z3 5:14/16:50 max120 ges 24135 t104 v35 g38 | japan  Z3 6:02/19:40 max 65 ges 12809 t35 v104 g0
+seed 907  40.3 min  Sieger aztec   fest 0 stau 1 | japan  Z3 4:46/15:42 max119 ges 26477 t92 v215 g0 | aztec  Z3 4:22/13:51 max120 ges 37187 t215 v92 g59
+seed 908  37.4 min  Sieger aztec   fest 0 stau 2 | aztec  Z3 6:17/15:17 max120 ges 34609 t145 v89 g51 | japan  Z3 5:03/15:48 max 82 ges 22973 t89 v145 g0
+
+8 Partien, 0 ohne Ende, Ø 32.1 min Spielzeit, 88× Echtzeit je Kern, eingefroren 0, Kreisläufer 15, Staus 19, KI-Fehler 0, Siege je Startplatz 3/5/0/0
+  Wirbel 2.36 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 85 %, im Weglaufen gefallen 4 % von 1463
+  Fluchten unter Beschuss 119, davon binnen 40 s gefallen 45 %
+  aztec-japan    5 : 3
+  aztec   5/8 = 62 %
+  japan   3/8 = 38 %

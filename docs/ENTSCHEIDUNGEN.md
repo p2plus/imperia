@@ -20,3 +20,8 @@
 - **Mauerposten:** Nur Rom besetzt Mauern und Palisaden, je Stück ein Schütze. Sind mehr geschickt als Platz ist, suchen sie sich selbst das nächste freie Stück.
 - **Wandervolk:** Ein abgebautes Gebäude wird zu einer Einheit, die es als Ladung trägt. Zustand und Platz in der Bevölkerungsgrenze wandern mit, und der Abriss einer noch aufbauenden Jurte erstattet nichts. So ist der Umzug umsonst, aber keine Geldquelle.
 - **Reitschuss ist Volkssache:** Nur Mongolen schießen beim Reiten. Dafür laden sie ein Viertel langsamer nach und werden zwischen Bäumen gebremst.
+- **Gunst ist ein Zähler, kein fünfter Rohstoff:** Man kann sie nicht sammeln, handeln oder lagern, nur erkämpfen. So belohnt sie Angriffe, ohne die Wirtschaft aller Völker umzubauen.
+- **Segen gelten für das ganze Volk und laufen ab.** Ein einziger Knopf mit klarem Zeitpunkt spielt sich besser als viele kleine Dauerboni.
+- **Azteken behalten die Ramme.** Ohne sie kämen sie an keiner Steinmauer vorbei. Dafür fehlen ihnen Katapulte ganz.
+- **Atlatl gegen Reiter:** Reines Fußvolk verlor gegen Reiterschützen fast jede Partie. Deshalb trifft der Speer nicht nur Metall, sondern auch Reiter härter.
+- **Chinampas liegen an Land, nah am Ufer.** Bauten im Wasser hätten Wegsuche und Brücken durcheinandergebracht.

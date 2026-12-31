@@ -1,6 +1,6 @@
 # IMPERIA – Anleitung
 
-Echtzeit-Strategie für macOS: Römer, Wikinger, Japaner und Mongolen, drei Zeitalter, Kampagne und freie Gefechte. Eigene Engine in C++20, Spielregeln und KI in JavaScript, alle Modelle aus Blender-Skripten.
+Echtzeit-Strategie für macOS: Römer, Wikinger, Japaner, Mongolen und Azteken, drei Zeitalter, Kampagne und freie Gefechte. Eigene Engine in C++20, Spielregeln und KI in JavaScript, alle Modelle aus Blender-Skripten.
 
 ## Bauen
 
@@ -151,18 +151,18 @@ Eingabetaste drücken, Code tippen, Eingabetaste. `hilfe` zeigt die Liste im Spi
 
 Jedes Volk spielt sich anders: eigene Truppen, eigene Preise, eigene Lücken.
 
-| | Römer | Wikinger | Japaner | Mongolen |
-|---|---|---|---|---|
-| Spielweise | Einbauen, dann geschlossen vorrücken | Viele, schnell, ständig auf Raubzug | Wenige Meister, jeder zählt | Schießen, ausweichen, weiterziehen |
-| Nur hier | *Legionär*, *Skorpion* (Pfeilgeschütz), Bogenschützen auf allen Mauern | *Berserker*, *Axtwerfer* (ohne Gold) | *Samurai*, *Yabusame* (reitender Schütze) | *Reiterschütze* (schießt in voller Bewegung), *Keshig* (gepanzerte Leibgarde), Lager auf Wagen |
-| Stärken | schwere Rüstung, starke und billige Mauern, Gebäude bessern sich selbst aus, Dorfbewohner bauen 30 % schneller | billige Infanterie, kurze Ausbildung, Gold für jeden besiegten Gegner, Holz 20 % schneller | stärkste Einzelkämpfer, größte Bogenreichweite, ertragreiche Felder | schnelle, billige Reiter, Gold für jeden besiegten Gegner, beste Jäger, starke Katapulte im dritten Zeitalter |
-| Schwächen | langsames Fußvolk, schwache Reiter und Schützen | schwache Gebäude und Türme | teure Truppen, dünne Gebäude, teure Belagerung | schwache Gebäude, wenig Fußvolk, Reiter sind zwischen Bäumen ein Viertel langsamer und anfällig für Speere |
-| Eigene Bauten | Brückenkastell | Spähturm, Hinterhalt am Waldtor | Leuchtfeuer | Örtöö (Poststation) |
-| Fehlt | Verbesserungen für Schützen und Reiter | Bogenschützen, Steinmauern, Katapulte, schwere Reiter | Schwertkämpfer, Reiter der übrigen Völker, schwere Rammen, Ballistik | Schwertkämpfer, Bogenschützen zu Fuß, Steinmauern, schwere Rammen, Ballistik |
+| | Römer | Wikinger | Japaner | Mongolen | Azteken |
+|---|---|---|---|---|---|
+| Spielweise | Einbauen, dann geschlossen vorrücken | Viele, schnell, ständig auf Raubzug | Wenige Meister, jeder zählt | Schießen, ausweichen, weiterziehen | Billiges Fußvolk in Wellen, immer in Bewegung |
+| Nur hier | *Legionär*, *Skorpion* (Pfeilgeschütz), Bogenschützen auf allen Mauern | *Berserker*, *Axtwerfer* (ohne Gold) | *Samurai*, *Yabusame* (reitender Schütze) | *Reiterschütze* (schießt in voller Bewegung), *Keshig* (gepanzerte Leibgarde), Lager auf Wagen | *Jaguarkrieger* (stark gegen Fußvolk), *Adlerkrieger* (schnell, für Überfälle), *Atlatl-Werfer* (durchschlägt Rüstung), Gunst und Segen |
+| Stärken | schwere Rüstung, starke und billige Mauern, Gebäude bessern sich selbst aus, Dorfbewohner bauen 30 % schneller | billige Infanterie, kurze Ausbildung, Gold für jeden besiegten Gegner, Holz 20 % schneller | stärkste Einzelkämpfer, größte Bogenreichweite, ertragreiche Felder | schnelle, billige Reiter, Gold für jeden besiegten Gegner, beste Jäger, starke Katapulte im dritten Zeitalter | Fußvolk 10 % billiger, schneller ausgebildet und schneller zu Fuß, im Wald noch einmal 20 % schneller, reiche Felder am Ufer, kaum Metall für Blitze |
+| Schwächen | langsames Fußvolk, schwache Reiter und Schützen | schwache Gebäude und Türme | teure Truppen, dünne Gebäude, teure Belagerung | schwache Gebäude, wenig Fußvolk, Reiter sind zwischen Bäumen ein Viertel langsamer und anfällig für Speere | leichte Rüstung, schwache Türme, vor Mauern auf Rammen angewiesen |
+| Eigene Bauten | Brückenkastell | Spähturm, Hinterhalt am Waldtor | Leuchtfeuer | Örtöö (Poststation) | Chinampa (Uferfeld), Stufentempel mit Segen |
+| Fehlt | Verbesserungen für Schützen und Reiter | Bogenschützen, Steinmauern, Katapulte, schwere Reiter | Schwertkämpfer, Reiter der übrigen Völker, schwere Rammen, Ballistik | Schwertkämpfer, Bogenschützen zu Fuß, Steinmauern, schwere Rammen, Ballistik | alle Reiter, Schwertkämpfer, Bogenschützen, Katapulte, zweite Rüstungsstufe, Ballistik |
 
 Fährst du im Menü mit der Maus über ein Volk, stehen Stärken und Schwächen auch dort.
 
-Jedes Volk erforscht im dritten Zeitalter in der Kaserne eine eigene Formation: *Testudo* (Römer, kaum Pfeilschaden), *Schildwall* (Wikinger, ein Drittel weniger Schaden) und *Kranichflügel*, Kakuyoku no jin (Japaner, die Flügel umfassen den Feind, 20 % mehr Angriff). Die Mongolen kämpfen stattdessen mit ihren Reitern im *Pfeilring* (schießt schneller, steht lockerer) und im *Reitersturm* (Keil im Galopp, schneller und härter, aber offen für Pfeile). Sie wirken ab fünf Mann. Linie, Kolonne und Keil gibt es ab dem zweiten Zeitalter.
+Jedes Volk erforscht im dritten Zeitalter in der Kaserne eine eigene Formation: *Testudo* (Römer, kaum Pfeilschaden), *Schildwall* (Wikinger, ein Drittel weniger Schaden) und *Kranichflügel*, Kakuyoku no jin (Japaner, die Flügel umfassen den Feind, 20 % mehr Angriff). Die Mongolen kämpfen stattdessen mit ihren Reitern im *Pfeilring* (schießt schneller, steht lockerer) und im *Reitersturm* (Keil im Galopp, schneller und härter, aber offen für Pfeile), die Azteken in *Lockeren Reihen* (ein Drittel weniger Pfeilschaden) und im *Blumenkrieg* (schneller und härter, aber offen für Pfeile). Sie wirken ab fünf Mann. Linie, Kolonne und Keil gibt es ab dem zweiten Zeitalter.
 
 ### Helden
 
@@ -174,6 +174,7 @@ Ab dem zweiten Zeitalter bildet das Dorfzentrum einen Helden aus. Du wählst ein
 | Wikinger | Ingrid Sturmtochter (Tempo, keine Panik), Bjarke Bärenhaut (Lebenskraft), Runa Heilhand (stärkster Heilruf), Ulfar Schnellaxt (Reiter) |
 | Japaner | Masako Kurogane (Truppen +12 % Angriff), Raizō Kage (schnelle Hiebe), Chiyo Shirayuki (Heilung, keine Panik), Genzō Takemori (reitender Schütze) |
 | Mongolen | Sarnai Khulan (Tempo und Angriff), Chuluun Bars (schwerer Reiter), Oyuun Udgan (Heilung, keine Panik), Naran Mergen (schießt im Galopp) |
+| Azteken | Citlalmina Ohtli (Tempo), Tlacael Ocelotl (Zweikampf), Xochitl Teyolia (Heilung, keine Panik), Cuauhtli Mazatl (durchschlägt Rüstung auf Entfernung) |
 
 ### Befestigung
 
@@ -196,6 +197,18 @@ Steinmauern und Steintore brechen nur Rammen und Katapulte. Palisaden reißt jed
 ### Das Lager zieht um
 
 Nur Mongolen: Wähle ein fertiges Gebäude und klicke *Lager abbauen*. Es kommt auf einen Ochsenwagen, was gerade in Arbeit war, wird erstattet. Wähle den Wagen, klicke auf das Gebäude im Befehlsfeld und dann auf den neuen Platz: Zehn Sekunden nach der Ankunft steht es wieder, so heil oder beschädigt wie zuvor. Das kostet nichts. Türme, Palisaden, Felder, Brücken und die Festung bleiben stehen. Unter Beschuss und im Feuer lässt sich nichts verladen, erst nach acht ruhigen Sekunden. Auch die Computergegner verlegen so ihre Holzfäller und Bergwerke, sobald ein Vorkommen erschöpft ist.
+
+### Gunst und Segen
+
+Nur Azteken: Jeder besiegte Krieger bringt Gunst, je wertvoller, desto mehr. Der Vorrat steht oben in der Leiste und fasst höchstens 120. Im Tempel tauschst du sie gegen einen Segen, es wirkt immer nur einer zugleich:
+
+| Segen | Gunst | Wirkung |
+|---|---|---|
+| Sonne | 40 | Krieger schlagen 40 Sekunden lang 20 % härter zu |
+| Regen | 30 | Dorfbewohner sammeln 60 Sekunden lang 25 % schneller |
+| Federschlange | 50 | Krieger laufen 40 Sekunden lang 15 % schneller, alle Einheiten heilen 1,5 Leben je Sekunde |
+
+**Chinampa** (Azteken): Feld am Ufer, höchstens drei Kacheln vom Wasser. Es liefert 30 % mehr als ein gewöhnliches Feld, hält länger und braucht keinen Bauernhof.
 
 ### Wetter
 
@@ -228,7 +241,21 @@ unit("kurier", { name: "Kurier", model: "cavalry", trainAt: "towncenter", age: 1
 patch("house", { cost: { wood: 40 } });   // vorhandene Werte ändern
 ```
 
-Verfügbar sind `unit`, `building`, `tech`, `faction`, `weather`, `patch` und `ai`. Die Dateien in `data/` zeigen alle Felder im Einsatz, `data/ai/ai.js` ist der komplette Computergegner. Entfernungen stehen in Kacheln, Zeiten in Sekunden. Spielstände passen nur zu den Daten, mit denen sie entstanden sind.
+Verfügbar sind `unit`, `building`, `tech`, `faction`, `weather`, `patch` und `ai`. Einige Felder für eigene Völker:
+
+| Wo | Feld | Bedeutung |
+|---|---|---|
+| Volk | `lacks`, `costs`, `loot`, `wallPosts` | was fehlt, eigene Preise, Beute je Sieg, Schützen auf Mauern |
+| Volk | `greenwood` | Fußvolk ist im Wald um so viel Prozent schneller |
+| Volk | `favor`, `favorMax`, `blessings` | Gunst in Prozent vom Wert Besiegter, Obergrenze, Liste der Segen (`cost`, `time`, `attack`, `speed`, `gather`, `mend`) |
+| Gebäude | `shore`, `yield` | größter Abstand zum Wasser, Ertrag als Faktor |
+| Volk | `wagon`, `thicket` | Einheit, die abgebaute Lager trägt; Reiter sind im Wald um so viel Prozent langsamer |
+| Gebäude | `packs`, `relay` | lässt sich auf einen Wagen laden; Reiter in diesem Umkreis bekommen frische Pferde |
+| Einheit | `gallop` | schießt in voller Bewegung |
+
+Computergegner rufen dazu `cmd.bless(tempel, nummer)`, `cmd.pack` und `cmd.settle` auf und lesen `me.favor`, `me.blessed` und `me.blessings`.
+
+Die Dateien in `data/` zeigen alle Felder im Einsatz, `data/ai/ai.js` ist der komplette Computergegner. Entfernungen stehen in Kacheln, Zeiten in Sekunden. Spielstände passen nur zu den Daten, mit denen sie entstanden sind.
 
 ## Modelle neu erzeugen
 

@@ -1,0 +1,60 @@
+seed 601  32.5 min  Sieger aztec   fest 0 stau 4 | roman  Z3 4:34/14:59 max 63 ges 19076 t60 v143 g0 | aztec  Z3 4:47/14:44 max120 ges 27229 t143 v60 g41
+seed 602  35.8 min  Sieger roman   fest 0 stau 18 | aztec  Z3 4:41/19:36 max 80 ges 21827 t100 v143 g0 | roman  Z3 5:46/15:57 max120 ges 34555 t143 v100 g39
+seed 603  28.0 min  Sieger aztec   fest 0 stau 2 | roman  Z3 5:40/18:47 max 60 ges 15993 t48 v111 g0 | aztec  Z3 5:13/15:57 max 97 ges 22041 t111 v48 g38
+seed 604  33.1 min  Sieger roman   fest 0 stau 39 | aztec  Z3 4:53/18:06 max 79 ges 18855 t50 v131 g0 | roman  Z3 4:28/14:24 max120 ges 31746 t131 v50 g47
+seed 605  42.6 min  Sieger aztec   fest 0 stau 5 | roman  Z3 4:34/14:15 max 77 ges 29520 t238 v253 g0 | aztec  Z3 4:43/15:01 max120 ges 43075 t253 v238 g47
+seed 606  29.0 min  Sieger aztec   fest 0 stau 4 | aztec  Z3 4:44/14:30 max111 ges 24231 t153 v48 g53 | roman  Z3 4:36/14:15 max103 ges 20133 t48 v153 g0
+seed 607  37.1 min  Sieger aztec   fest 0 stau 0 | roman  Z3 5:23/14:50 max 79 ges 22703 t148 v165 g1 | aztec  Z3 5:53/18:36 max106 ges 33798 t165 v148 g49
+seed 608  33.7 min  Sieger aztec   fest 0 stau 1 | aztec  Z3 4:37/17:06 max119 ges 30412 t180 v126 g41 | roman  Z3 4:54/13:31 max 76 ges 23588 t126 v180 g0
+
+8 Partien, 0 ohne Ende, Ø 34.0 min Spielzeit, 81× Echtzeit je Kern, eingefroren 0, Kreisläufer 3, Staus 73, KI-Fehler 0, Siege je Startplatz 2/6/0/0
+  Wirbel 2.73 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 86 %, im Weglaufen gefallen 4 % von 1966
+  Fluchten unter Beschuss 205, davon binnen 40 s gefallen 42 %
+  aztec-roman    6 : 2
+  aztec   6/8 = 75 %
+  roman   2/8 = 25 %
+seed 701  44.8 min  Sieger roman   fest 2 stau 41 | roman  Z3 4:39/14:34 max120 ges 42453 t182 v164 g49 | aztec  Z3 5:04/14:15 max 95 ges 25208 t164 v182 g0
+seed 702  37.6 min  Sieger aztec   fest 0 stau 9 | aztec  Z3 4:42/14:55 max120 ges 34279 t102 v75 g37 | roman  Z3 4:57/13:30 max 55 ges 14461 t75 v102 g0
+seed 703  25.2 min  Sieger roman   fest 0 stau 22 | roman  Z3 4:25/14:03 max107 ges 19657 t58 v21 g27 | aztec  Z3 5:07/14:12 max 45 ges  9891 t21 v58 g0
+seed 704  28.6 min  Sieger aztec   fest 0 stau 6 | aztec  Z3 5:01/15:03 max112 ges 23706 t129 v45 g45 | roman  Z3 4:19/13:46 max 71 ges 16701 t45 v129 g0
+seed 705  35.4 min  Sieger aztec   fest 0 stau 11 | roman  Z3 4:38/15:30 max108 ges 26091 t112 v209 g1 | aztec  Z3 4:33/17:07 max120 ges 32785 t209 v112 g58
+seed 706  30.7 min  Sieger aztec   fest 0 stau 8 | aztec  Z3 5:02/17:38 max100 ges 24599 t132 v67 g47 | roman  Z3 4:32/16:40 max 76 ges 16570 t67 v132 g1
+seed 707  29.0 min  Sieger aztec   fest 0 stau 3 | roman  Z3 4:39/13:33 max 72 ges 16926 t79 v129 g0 | aztec  Z3 4:37/13:15 max 92 ges 23845 t129 v79 g35
+seed 708  30.4 min  Sieger aztec   fest 0 stau 2 | aztec  Z3 4:36/14:22 max105 ges 27183 t138 v96 g40 | roman  Z3 4:40/14:07 max 81 ges 18649 t96 v138 g0
+
+8 Partien, 0 ohne Ende, Ø 32.7 min Spielzeit, 82× Echtzeit je Kern, eingefroren 2, Kreisläufer 12, Staus 102, KI-Fehler 0, Siege je Startplatz 6/2/0/0
+  Wirbel 4.16 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 89 %, im Weglaufen gefallen 4 % von 1666
+  Fluchten unter Beschuss 178, davon binnen 40 s gefallen 48 %
+  aztec-roman    6 : 2
+  aztec   6/8 = 75 %
+  roman   2/8 = 25 %
+seed 801  53.4 min  Sieger roman   fest 0 stau 89 | roman  Z3 5:12/14:19 max120 ges 55354 t250 v196 g56 | aztec  Z3 4:43/17:21 max 86 ges 35055 t196 v250 g0
+seed 802  40.7 min  Sieger roman   fest 0 stau 20 | aztec  Z3 5:02/16:12 max 90 ges 27404 t149 v205 g0 | roman  Z3 4:49/14:13 max120 ges 38058 t205 v149 g49
+seed 803  26.8 min  Sieger roman   fest 0 stau 7 | roman  Z3 4:23/14:19 max101 ges 22066 t78 v47 g35 | aztec  Z3 4:57/15:59 max 56 ges 12720 t47 v78 g0
+seed 804  55.5 min  Sieger roman   fest 0 stau 67 | aztec  Z3 4:53/15:21 max120 ges 40554 t317 v339 g5 | roman  Z3 4:41/15:10 max120 ges 59929 t339 v317 g52
+seed 805  34.0 min  Sieger roman   fest 0 stau 6 | roman  Z3 5:10/19:19 max102 ges 21827 t109 v44 g43 | aztec  Z2 9:57/0:00 max 32 ges 13053 t44 v109 g0
+seed 806  33.4 min  Sieger aztec   fest 0 stau 4 | aztec  Z3 4:46/15:59 max120 ges 29476 t134 v78 g46 | roman  Z3 4:57/15:18 max 77 ges 18785 t78 v134 g0
+seed 807  52.0 min  Sieger roman   fest 0 stau 34 | roman  Z3 4:36/13:44 max120 ges 49419 t249 v189 g55 | aztec  Z3 5:07/14:20 max 83 ges 32568 t189 v249 g2
+seed 808  35.7 min  Sieger aztec   fest 0 stau 1 | aztec  Z3 4:46/15:35 max120 ges 30574 t125 v95 g46 | roman  Z3 4:56/14:16 max 70 ges 16782 t95 v125 g0
+
+8 Partien, 0 ohne Ende, Ø 41.4 min Spielzeit, 93× Echtzeit je Kern, eingefroren 0, Kreisläufer 27, Staus 228, KI-Fehler 0, Siege je Startplatz 6/2/0/0
+  Wirbel 2.82 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 88 %, im Weglaufen gefallen 2 % von 2517
+  Fluchten unter Beschuss 193, davon binnen 40 s gefallen 49 %
+  aztec-roman    2 : 6
+  aztec   2/8 = 25 %
+  roman   6/8 = 75 %
+seed 901  36.0 min  Sieger aztec   fest 0 stau 4 | roman  Z3 4:36/14:05 max114 ges 26197 t114 v212 g1 | aztec  Z3 4:54/14:40 max120 ges 32707 t212 v114 g54
+seed 902  32.5 min  Sieger aztec   fest 0 stau 2 | aztec  Z3 4:53/17:46 max117 ges 27607 t117 v77 g38 | roman  Z3 4:31/16:55 max 68 ges 15278 t77 v117 g0
+seed 903  51.9 min  Sieger roman   fest 0 stau 58 | roman  Z3 4:41/14:27 max120 ges 54586 t247 v156 g52 | aztec  Z3 4:50/16:08 max 97 ges 33231 t156 v247 g2
+seed 904  40.3 min  Sieger aztec   fest 0 stau 10 | aztec  Z3 4:41/14:37 max120 ges 35806 t191 v162 g50 | roman  Z3 4:30/13:55 max 91 ges 26320 t162 v191 g3
+seed 905  32.5 min  Sieger aztec   fest 0 stau 6 | roman  Z3 4:36/14:17 max 75 ges 21251 t102 v158 g0 | aztec  Z3 5:03/15:23 max110 ges 28854 t158 v102 g47
+seed 906  27.8 min  Sieger roman   fest 0 stau 0 | aztec  Z2 9:37/0:00 max 31 ges 13443 t37 v105 g0 | roman  Z3 8:20/19:06 max 73 ges 17484 t105 v37 g29
+seed 907  33.1 min  Sieger roman   fest 0 stau 24 | roman  Z3 5:09/14:51 max120 ges 30018 t125 v90 g44 | aztec  Z3 4:22/14:16 max 79 ges 19437 t90 v125 g0
+seed 908  31.4 min  Sieger aztec   fest 0 stau 5 | aztec  Z3 6:20/16:18 max 91 ges 24290 t147 v63 g39 | roman  Z3 5:47/18:49 max 76 ges 18838 t63 v147 g0
+
+8 Partien, 0 ohne Ende, Ø 35.7 min Spielzeit, 86× Echtzeit je Kern, eingefroren 0, Kreisläufer 9, Staus 109, KI-Fehler 0, Siege je Startplatz 5/3/0/0
+  Wirbel 2.91 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 87 %, im Weglaufen gefallen 5 % von 2006
+  Fluchten unter Beschuss 203, davon binnen 40 s gefallen 50 %
+  aztec-roman    5 : 3
+  aztec   5/8 = 62 %
+  roman   3/8 = 38 %

@@ -245,6 +245,12 @@ TEST(lager, "Wandervolk: Gebäude werden Wagen und wieder Gebäude, Zustand und 
   l.cmd(CmdType::Pack, 0, {h}); l.run(1.2); CHECK(P.popCap == cap); w = wagon(); CHECK(w); if (!w) return;
   l.cmd(CmdType::Settle, 0, {w->id}, 0, {50, 50}); int wood = P.have(WOOD); l.run(3); Id half = 0; for (auto& e : l.w.ents) if (e.alive && e.building && !e.done && e.owner == 0) half = e.id; CHECK(half); l.cmd(CmdType::Delete, 0, {half}); l.run(.2); CHECK(P.have(WOOD) == wood);   // kein Geld aus dem Abriss
   if (Ent* e = l.w.get(l.build(0, "house", 40, 60))) { Id i = e->id; e->attackedAt = l.w.tick; l.cmd(CmdType::Pack, 0, {i}); l.run(.2); CHECK(l.w.get(i)); l.run(9); l.cmd(CmdType::Pack, 0, {i}); l.run(.2); CHECK(!l.w.get(i)); } }
+TEST(jahreszeiten, "Jahreszeiten: je 20 Minuten, Ertrag folgt dem Klima, Winter bringt Schnee, Spielstand bleibt gleich") {
+  CHECK(D.seasons.size() == 4); for (auto& z : D.seasons) CHECK(z.length == 1200 * TPS); for (auto& f : D.factions) CHECK(f.crops.size() == 4);
+  int got[4] = {}; for (int s = 0; s < 4; s++) { Lab l; l.w.season = s; l.w.seasonUntil = 1 << 30; Id st = l.build(0, "farmstead", 40, 40), f = l.build(0, "farm", 44, 40); (void)st; Id v = l.unit(0, "villager", 45, 43); l.cmd(CmdType::Gather, 0, {v}, f); l.run(20); auto* e = l.w.get(v); got[s] = e->carry + int(l.w.players[0].st.gathered[FOOD]); } CHECK(got[2] > got[1] && got[1] > got[0] && got[0] > got[3] && got[3] > 0);
+  Lab l; int s0 = l.w.season; l.w.seasonUntil = l.w.tick + 40; l.run(3); CHECK(l.w.season == (s0 + 1) % 4 && l.w.seasonLeft() > 1190 * TPS); World c; CHECK(c.load(D, l.w.save()).empty()); CHECK(c.season == l.w.season && c.hash() == l.w.hash()); { World x = l.w; x.season = 9; World y; CHECK(!y.load(D, x.save()).empty()); }
+  int snow = D.findWeather("snow"); CHECK(D.seasons[3].chance[size_t(snow)][0] > 0 && D.seasons[1].chance[size_t(snow)][1] == 0);
+}
 TEST(heimatlos, "Türme und Leuchtfeuer allein halten kein Reich am Leben, eine Festung schon") {
   for (const char* last : {"beacon", "tower", "castle"}) { Lab l("roman", "japan"); l.build(1, last, 70, 70); for (auto& e : l.w.ents) if (e.alive && e.owner == 1 && !(e.building && l.w.def(e).id == last)) l.w.kill(e, -1); l.run(95); CHECK(l.w.players[1].defeated == (std::string(last) != "castle")); }
 }

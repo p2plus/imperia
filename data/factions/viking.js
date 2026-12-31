@@ -5,6 +5,7 @@ faction("viking", { order: 2, name: "Wikinger", adjective: "Nordmänner", motto:
   unique: "berserker", uniqueTech: "plunder", music: 2,
   leaders: ["Astrid Eisenfaust", "Halvar der Rote", "Sigrun Wolfsschild"],
   lacks: ["archer", "archer2", "catapult", "wall", "gate", "fortification", "masonry", "cavalry2", "arrows2"],
+  crops: ["Erbsen", "Gerste", "Hafer und Rüben", "Winterroggen und Grünkohl"],   // Frühling, Sommer, Herbst, Winter
   costs: { infantry: 0.86, archer: 0.92, house: 0.8, ram: 0.75 }, loot: 8, torch: 6,
   // Hinterhalt: steht ein Palisadentor zwischen Bäumen, brechen von beiden Seiten je fünf Berserker aus dem Wald
   ambush: { unit: "berserker", count: 5, from: 120, to: 180 },

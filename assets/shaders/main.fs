@@ -1,6 +1,6 @@
 in vec3 vWorld; in vec3 vLocal; in vec3 vNormal; in vec4 vColor; flat in float vKind; in float vTeam; flat in vec3 vTeamCol; flat in float vMark; flat in float vOpacity; flat in float vSeed;
 uniform sampler2D uShadow; uniform sampler2D uFow; uniform sampler2D uRefl; uniform mat4 uLightVP; uniform vec3 uEye; uniform vec2 uMap; uniform vec2 uRes;
-uniform float uWet; uniform float uSnow; uniform float uWater; uniform float uClip; uniform float uIcon; uniform float uShadowOn; uniform float uHaze; uniform float uReflOn; uniform float uDetail; uniform float uXray; uniform vec3 uGrass;
+uniform float uWet; uniform float uSnow; uniform float uWater; uniform float uClip; uniform float uIcon; uniform float uShadowOn; uniform float uHaze; uniform float uReflOn; uniform float uDetail; uniform float uXray; uniform vec3 uGrass; uniform vec4 uLeaf; uniform vec4 uTurf; uniform float uBare; uniform float uBloom;   // Jahreszeit: Laub- und Grasfarbe (a = Stärke), kahle Zweige, Baumblüte
 out vec4 fragColor;
 // Bump aus prozeduraler Höhe: ersetzt Normal-Map-Dateien
 vec3 bump(vec3 P, vec3 N, float h, float k){ vec3 x=dFdx(P), y=dFdy(P), a=cross(y,N), b=cross(N,x); float d=dot(x,a); vec3 g=sign(d)*(dFdx(h)*a+dFdy(h)*b); return normalize(abs(d)*N-k*g+N*1e-9); }
@@ -26,13 +26,14 @@ void main(){
   else if(k==5){ metal=1.; rough=.30+.25*n1; alb*=.85+.25*n2; h=n2*.3; bk=.006; }
   else if(k==6){ float g=sin(u.x*170.)*sin(u.y*170.); alb*=.92+.08*g*fd+.10*n1; rough=.92; sss=.45; h=n1; bk=.02; }
   else if(k==7){ float g=fbm(q*5.+vSeed*9.); alb*=.84+.26*g; h=n2*.4+g; bk=.014; rough=.9; alb*=mix(.80,1.,smoothstep(0.,.35,q.y)); }
-  else if(k==8){ float g=noise(vWorld*7.); alb*=.62+.75*g; h=g; bk=.10; rough=.72; sss=.8; alb=mix(alb,alb*vec3(1.18,1.04,.74),vSeed*.45); alb=mix(alb,vec3(dot(alb,vec3(.3,.59,.11)))*vec3(.80,.98,.92),min(uSnow*1.9,.72)); }
+  else if(k==8){ if(vColor.b<vColor.r && uIcon<.5){ bool blossom=vColor.r>vColor.g; if(blossom) alb=mix(alb*vec3(.13,.42,.10),alb,uBloom); if(uBare>.01 && hash(floor(vWorld*11.)+.5)<uBare) discard; vec3 lf=mix(uLeaf.rgb,uLeaf.rgb*vec3(1.45,.55,.6),smoothstep(.35,.9,fract(vSeed*7.3))); alb=mix(alb,lf*(.35+2.6*dot(alb,vec3(.3,.59,.11))),uLeaf.a); }
+    float g=noise(vWorld*7.); alb*=.62+.75*g; h=g; bk=.10; rough=.72; sss=.8; alb=mix(alb,alb*vec3(1.18,1.04,.74),vSeed*.45); alb=mix(alb,vec3(dot(alb,vec3(.3,.59,.11)))*vec3(.80,.98,.92),min(uSnow*1.9,.72)); }
   else if(k==9){ float g=noise(vec3(q.x*24.,q.y*5.,q.z*24.)); alb*=.62+.6*g; h=g; bk=.04; rough=.92; }
   else if(k==10){ rough=.55; sss=.6; }
   else if(k==11){ float f=.8+.35*noise(vec3(q.xz*6.,uTime*5.)); fragColor=vec4(alb*5.5*f,1.); if(uIcon<.5){ float vis=texture(uFow,vWorld.xz/uMap).r; fragColor.rgb*=smoothstep(.1,.9,vis); } return; }
   else if(k==12){ float g=fbm(vWorld*3.); alb*=.62+.72*g; h=g+n2*.25; bk=.09; rough=.86; }
   else if(k==13){ float g=fbm(q*8.); alb*=.7+.6*g; h=g; bk=.05; rough=.97; }
-  else if(k==14){ N=vec3(0.,1.,0.); G=N; alb*=mix(.70,1.45,clamp(q.y/.42,0.,1.))*(.85+.3*vSeed); rough=1.; sss=.5; ao=1.; }   // Halme: Licht vom Boden, unten dunkel
+  else if(k==14){ N=vec3(0.,1.,0.); G=N; alb*=mix(.70,1.45,clamp(q.y/.42,0.,1.))*(.85+.3*vSeed); rough=1.; sss=.5; ao=1.; alb=mix(alb,uTurf.rgb*(.25+4.*dot(alb,vec3(.3,.59,.11))),uTurf.a); }   // Halme: Licht vom Boden, unten dunkel
   else if(k==15){ float g=noise(q*vec3(14.,9.,14.)); alb*=.78+.30*g+.16*(n2-.5)*fd; alb=mix(alb,alb*vec3(.72,.80,.66),smoothstep(.62,.85,fbm(q*2.3+vSeed*7.))*.55); h=n2*.5; bk=.010; rough=.70; }   // gebrannter Ton, stellenweise bemoost
   else if(k==16){ vec3 s=abs(N.y)>.6?vec3(q.x*5.,q.y*40.,q.z*40.):vec3(q.x*30.,q.y*7.,q.z*30.); float g=noise(s); alb*=.70+.50*g; alb*=mix(1.,.80,smoothstep(.70,.9,noise(s*2.1+3.))*fd); h=g; bk=.020; rough=.80; }   // Holzfaser ohne Brettfugen
   else if(k==17){ float g=fbm(q*7.+vSeed*5.); alb*=.80+.34*g; alb*=mix(.80,1.,smoothstep(0.,.30,q.y)); h=g+n2*.35; bk=.022; rough=.88; }   // behauener Stein ohne Fugenmuster
@@ -41,6 +42,7 @@ void main(){
     // Gras und Boden getrennt: an den Rändern greifen Büschel und Erde scharf ineinander, statt zu verlaufen
     float g0=min(g,.92); vec3 soil=clamp((vColor.rgb-g0*uGrass)/(1.-g0),vec3(.12),vec3(.9)); float g1=smoothstep(.38,.62,g+(b-.5)*.55+(c-.5)*.22*fd); g1=mix(g,g1,.85); alb=pow(mix(mix(soil,vColor.rgb,smoothstep(.80,.92,g)),uGrass,g1),vec3(2.2)); g=g1;
     float big=fbm(vec3(w.xz*.085,7.)), rim=g*(1.-g)*4.; alb*=mix(1.,.78,rim*fd); alb=mix(vec3(dot(alb,vec3(.3,.59,.11))),alb,.92)*.95; alb*=mix(vec3(1.),mix(vec3(.74,.90,.80),vec3(1.22,1.10,.84),smoothstep(.30,.70,big)),g*.85+.15);
+    alb=mix(alb,uTurf.rgb*(.25+4.*dot(alb,vec3(.3,.59,.11))),uTurf.a*g);
     alb*=.66+.38*a+.24*b*mix(.7,1.,g)+.22*c*fd; alb=mix(alb,alb*vec3(1.22,1.10,.62),g*smoothstep(.5,.75,a)*.55); h=b*.6+c*.25; bk=.026; rough=.95; sss=g*.15;
     float st=1.-smoothstep(.55,.86,N.y); float ly=w.y*7.+fbm(vec3(w.xz*.7,5.))*3.2, bed=fract(ly); vec3 rock=pow(mix(vec3(.47,.43,.37),vec3(.38,.36,.35),hash(vec3(floor(ly),2.,5.))),vec3(2.2))*(.55+.8*fbm(w*2.6))*mix(.55,1.,smoothstep(0.,.18,bed)); alb=mix(alb,rock,st); h=mix(h,bed*.7+b*.4,st); bk=mix(bk,.07,st); float lip=smoothstep(uWater+.30,uWater+.02,w.y); alb*=mix(1.,.55,lip); rough=mix(rough,.35,lip); }
   if(k==21){ // Wasser: planare Reflexion, Fresnel, Schaum

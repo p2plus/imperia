@@ -6,6 +6,7 @@ faction("roman", { order: 1, name: "Römer", adjective: "Römisches Reich", mott
   unique: "legionary", uniqueTech: "testudo", music: 1,
   leaders: ["Claudia Severa", "Marcus Valerius", "Titus Aquila"],
   lacks: ["archer2", "leather1", "cavalry2", "horseshoe"],
+  crops: ["Ackerbohnen", "Weizen", "Wein und Oliven", "Dinkel und Grünkohl"],   // Frühling, Sommer, Herbst, Winter
   costs: { fort: 0.8, archer: 1.15, legionary: 0.82 },
   effects: [
     { stat: "buildRate", sel: "villager", mul: 1.3 },

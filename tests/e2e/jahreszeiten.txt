@@ -1,0 +1,35 @@
+wait 5
+skirmish 1 0 1 0 0 22
+wait 5
+give 3000 3000 3000 3000
+ai
+sim 9000
+weather clear
+expect season = 1
+center farm 0
+zoom 24
+yaw 0.35
+season 0
+weather clear
+wait 30
+expect season = 0
+shot build/tmp/s/jahr_0.png
+wait 3
+season 1
+weather clear
+wait 30
+expect season = 1
+shot build/tmp/s/jahr_1.png
+wait 3
+season 2
+weather clear
+wait 30
+expect season = 2
+shot build/tmp/s/jahr_2.png
+wait 3
+season 3
+weather clear
+wait 30
+expect season = 3
+shot build/tmp/s/jahr_3.png
+wait 3

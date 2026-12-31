@@ -32,13 +32,13 @@ struct Archive {
   template <class... T> void all(T&... v) { (one(v), ...); }
 };
 template <class A> void World::serialize(A& a) {
-  a.all(rng, tick, W, H, popLimit, reveal, seed, over, winner, climate, weather, weatherUntil, weatherOn, windDir, wind, boltAt, veins, mission, goalDone, fired, price, terrain, height, block, occ, nodeAt, nodes, ents, freeSlots, projs, nPlayers, pending, squads, pathQueue, statStuck, statPaths);
+  a.all(rng, tick, W, H, popLimit, reveal, seed, over, winner, season, seasonUntil, climate, weather, weatherUntil, weatherOn, windDir, wind, boltAt, veins, mission, goalDone, fired, price, terrain, height, block, occ, nodeAt, nodes, ents, freeSlots, projs, nPlayers, pending, squads, pathQueue, statStuck, statPaths);
   for (auto& p : players) a.one(p);
 }
 uint64_t World::hash() const { Archive a{}; a.mode = Archive::Hash; const_cast<World*>(this)->serialize(a); return a.h; }
 // Die Prüfsumme schützt nur vor Zufallsfehlern. Spielstände können weitergegeben werden, daher wird jeder Index geprüft.
 bool World::valid() const {
-  if (W < 48 || W > 260 || H != W || nPlayers < 1 || nPlayers > MAXP || climate < 0 || climate > 2 || weather < 0 || (weather && size_t(weather) >= defs->weathers.size()) || wind < 0 || wind > 1000 || std::abs(windDir.x) > ONE * 2 || std::abs(windDir.y) > ONE * 2 || veins.size() > 64 || popLimit < 1 || popLimit > 1000 || tick < 0) return false;
+  if (W < 48 || W > 260 || H != W || nPlayers < 1 || nPlayers > MAXP || climate < 0 || climate > 2 || season < 0 || (season && size_t(season) >= defs->seasons.size()) || seasonUntil < 0 || weather < 0 || (weather && size_t(weather) >= defs->weathers.size()) || wind < 0 || wind > 1000 || std::abs(windDir.x) > ONE * 2 || std::abs(windDir.y) > ONE * 2 || veins.size() > 64 || popLimit < 1 || popLimit > 1000 || tick < 0) return false;
   size_t N = size_t(W) * H; int D = int(defs->defs.size()), T = int(defs->techs.size());
   if (terrain.size() != N || height.size() != N || block.size() != N || occ.size() != N || nodeAt.size() != N || ents.size() > MAX_ENTS || nodes.size() > N * 2 || projs.size() > 20000) return false;
   for (int v : price) if (v < 200 || v > 4000) return false;

@@ -5,6 +5,7 @@ faction("mongol", { order: 3, name: "Mongolen", adjective: "Khanat", motto: "Nie
   unique: "keshig", uniqueTech: "hornbow", music: 4,
   leaders: ["Erdene Khan", "Solongo Bayar", "Ganzorig Temür"],
   lacks: ["swordsman", "swordsman2", "archer", "archer2", "wall", "gate", "fortification", "masonry", "arrows1", "arrows2", "leather1", "ballistics", "ram2"],
+  crops: ["Hirsesaat", "Hirse", "Buchweizen", "Winterroggen"],   // Frühling, Sommer, Herbst, Winter
   costs: { cavalry: 1.05, siege: 1.3, building: 0.9, tower: 1.2 }, loot: 4,
   wagon: "campwagon",   // Lager lassen sich abbauen und anderswo wieder aufschlagen
   thicket: 25,          // Reiter sind zwischen Bäumen um so viel Prozent langsamer

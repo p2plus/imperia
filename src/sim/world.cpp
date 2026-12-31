@@ -12,7 +12,7 @@ constexpr size_t MAX_ENTS = 8192;
 // ---------------------------------------------------------------- Aufbau
 std::string World::init(const Defs& d, const Config& c) {
   *this = World(*this);   // Zeiger behalten, Rest wird unten gesetzt
-  defs = &d; rng.s = c.seed * 0x9E3779B97F4A7C15ull + 12345; seed = c.seed; tick = 0; popLimit = c.popLimit; reveal = c.reveal; over = false; winner = -1; for (int r = 0; r < NRES; r++) price[r] = r == STONE ? 1300 : 1000; ents.clear(); freeSlots.clear(); projs.clear(); pending.clear(); pathQueue.clear(); events.clear(); mapVersion = 1; statStuck = statPaths = 0; climate = std::clamp(c.climate, 0, 2); weatherOn = c.weather && !d.weathers.empty(); weather = 0; weatherUntil = 60 * TPS; mission = c.mission; goalDone.clear(); fired.clear();
+  defs = &d; rng.s = c.seed * 0x9E3779B97F4A7C15ull + 12345; seed = c.seed; tick = 0; popLimit = c.popLimit; reveal = c.reveal; over = false; winner = -1; for (int r = 0; r < NRES; r++) price[r] = r == STONE ? 1300 : 1000; ents.clear(); freeSlots.clear(); projs.clear(); pending.clear(); pathQueue.clear(); events.clear(); mapVersion = 1; statStuck = statPaths = 0; climate = std::clamp(c.climate, 0, 2); season = d.seasons.empty() ? 0 : std::max(0, c.season) % int(d.seasons.size()); seasonUntil = d.seasons.empty() ? 1 << 30 : d.seasons[size_t(season)].length; weatherOn = c.weather && !d.weathers.empty(); weather = 0; weatherUntil = 60 * TPS; mission = c.mission; goalDone.clear(); fired.clear();
   nPlayers = int(c.players.size()); if (nPlayers < 1 || nPlayers > MAXP) return "Spielerzahl muss 1 bis 8 sein";
   ents.reserve(MAX_ENTS); players = {};
   std::vector<int> leaderUse(d.factions.size(), 0);
@@ -430,7 +430,7 @@ void World::doGather(Ent& e, Order& o) {
   }
   // ernten
   if (e.carryType != rs) { e.carry = 0; e.carryType = uint8_t(rs); }
-  e.gatherKind = uint8_t(kind); int amt = int(int64_t(s.gather[kind]) * players[e.owner].gatherBonus / 1000); if (auto* B = blessed(e.owner)) amt = amt * B->gather / 100; if (f) { amt = int(amt * def(*f).yield + .5) * sky().farm / 1000; if (f->served & 2) amt = int(amt * def(*f).boostRate + .5); } static const Act acts[] = {Act::Pick, Act::Farm, Act::Pick, Act::Chop, Act::Mine, Act::Mine}; e.act = acts[kind];
+  e.gatherKind = uint8_t(kind); int amt = int(int64_t(s.gather[kind]) * players[e.owner].gatherBonus / 1000); if (auto* B = blessed(e.owner)) amt = amt * B->gather / 100; if (f) { amt = int(amt * def(*f).yield + .5) * sky().farm / 1000; if (auto* z = seasonDef()) amt = amt * z->farm[climate] / 1000; if (f->served & 2) amt = int(amt * def(*f).boostRate + .5); } static const Act acts[] = {Act::Pick, Act::Farm, Act::Pick, Act::Chop, Act::Mine, Act::Mine}; e.act = acts[kind];
   int& src = f ? f->food : n->amount;
   if (f && src <= 0) { e.act = Act::Idle; if ((tick + int(e.id)) % 10 == 0 && canAfford(e.owner, costOf(e.owner, f->def))) { pay(e.owner, costOf(e.owner, f->def)); f->food = def(*f).food * 1000; events.push_back({EvType::Regrow, e.owner, f->pos, f->id, f->def, 0, {}}); } else if (e.carry > 0) e.returning = true; return; }
   amt = std::min({amt, src, s.carry - e.carry}); src -= amt; e.carry += amt; if ((tick + int(e.id)) % 24 == 0) events.push_back({EvType::Work, e.owner, e.pos, e.id, e.def, kind, {}});
@@ -641,13 +641,15 @@ int World::goalProgress(int g) const {
   return 0;
 }
 void World::tickWeather() {
+  if (tick >= seasonUntil && !defs->seasons.empty()) { season = (season + 1) % int(defs->seasons.size()); auto& z = defs->seasons[size_t(season)]; seasonUntil = tick + z.length; events.push_back({EvType::Season, -1, {}, 0, int16_t(season), 0, z.name}); }
+  const SeasonDef* Z = seasonDef(); auto chance = [&](size_t i) { return Z && i < Z->chance.size() ? Z->chance[i][size_t(climate)] : defs->weathers[i].chance[climate]; };
   if (weatherOn && sky().bolts > 0) {                      // Blitze suchen Metall, treffen aber hin und wieder jeden
     if (boltAt <= tick - 60 * TPS) boltAt = tick + rng.range(2 * TPS, sky().bolts);
     if (tick >= boltAt) { boltAt = tick + sky().bolts / 2 + rng.range(0, sky().bolts); uint32_t metal = defs->tagBit("metal"); int sum = 0; for (auto& e : ents) if (e.alive && !e.building && !e.inside) sum += def(e).tags & metal ? 6 : 1;
       if (sum) { int k = rng.range(1, sum); for (auto& e : ents) if (e.alive && !e.building && !e.inside && (k -= def(e).tags & metal ? 6 : 1) <= 0) { bolt(e.pos, e.id); break; } } } }
   if (!weatherOn || tick < weatherUntil) return;
-  int total = 0; for (auto& w : defs->weathers) total += w.chance[climate]; if (!total) { weatherUntil = tick + 60 * TPS; return; }
-  int r = rng.range(1, total), k = 0; for (; k + 1 < int(defs->weathers.size()); k++) { r -= defs->weathers[k].chance[climate]; if (r <= 0) break; }
+  int total = 0; for (size_t i = 0; i < defs->weathers.size(); i++) total += chance(i); if (!total) { weatherUntil = tick + 60 * TPS; return; }
+  int r = rng.range(1, total), k = 0; for (; k + 1 < int(defs->weathers.size()); k++) { r -= chance(size_t(k)); if (r <= 0) break; }
   bool change = k != weather; weather = k; auto& w = defs->weathers[k]; weatherUntil = tick + rng.range(w.minTime, std::max(w.minTime, w.maxTime)); wind = rng.range(w.windMin, std::max(w.windMin, w.windMax)); { V2 v{0, 0}; while (len(v) < 100) v = {rng.range(-ONE, ONE), rng.range(-ONE, ONE)}; windDir = withLen(v, ONE); } if (change) events.push_back({EvType::Weather, -1, {}, 0, int16_t(k), 0, w.name});
 }
 // Einschlag: der Getroffene, die Umstehenden, und wer es sieht, läuft davon (nicht neben einem standhaften Helden)

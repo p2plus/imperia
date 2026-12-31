@@ -54,8 +54,8 @@ unit("samurai", { name: "Samurai", desc: "Japanische Elite: rasend schnelle Schw
   speed: 1.28, los: 7, radius: 0.24, tags: ["infantry", "sword", "metal", "military", "elite"] });
 
 // ---- Eigene Truppen statt der gemeinsamen: jedes Volk kämpft anders ----
-unit("axethrower", { name: "Axtwerfer", desc: "Wikinger werfen Äxte statt Pfeile: kurze Reichweite, harte Treffer, kostet kein Gold und hält auch im Nahkampf stand.", trainAt: "archery", age: 2, faction: "viking",
-  cost: { food: 45, wood: 35 }, time: 14, hp: 58, attack: 8, type: "melee", range: 3.5, reload: 1.9, projectile: "arrow", armor: { melee: 1, pierce: 1 }, bonus: { spear: 2 },
+unit("axethrower", { name: "Axtwerfer", desc: "Wikinger werfen Äxte statt Pfeile: kurze Reichweite, harte Treffer, kostet kein Gold und hält auch im Nahkampf stand. Prallt an Rüstung gegen Pfeile ab.", trainAt: "archery", age: 2, faction: "viking",
+  cost: { food: 45, wood: 35 }, time: 14, hp: 62, attack: 9, type: "pierce", range: 3.5, reload: 1.9, projectile: "arrow", armor: { melee: 1, pierce: 1 }, bonus: { spear: 2 },
   speed: 1.32, los: 7, radius: 0.24, tags: ["archer", "thrower", "military"] });
 
 unit("yabusame", { name: "Yabusame", desc: "Berittener Bogenschütze: hält zum Schuss kurz an und weicht jedem Nahkampf aus. Schwach gegen Speere und Schützen.", trainAt: "stable", age: 2, faction: "japan",
@@ -63,7 +63,7 @@ unit("yabusame", { name: "Yabusame", desc: "Berittener Bogenschütze: hält zum 
   speed: 2.0, los: 9, radius: 0.34, tags: ["cavalry", "metal", "military"] });
 
 unit("scorpio", { name: "Skorpion", desc: "Römisches Pfeilgeschütz: ein Bolzen trifft mehrere Feinde. Verheerend gegen dichte Haufen, hilflos im Nahkampf.", trainAt: "siegeworks", age: 2, faction: "roman",
-  cost: { wood: 110, gold: 75 }, time: 24, hp: 75, attack: 20, type: "pierce", range: 7.5, minRange: 1.5, reload: 3.2, projectile: "arrow", splash: 0.9, armor: { melee: 0, pierce: 4 }, bonus: { infantry: 4 },
+  cost: { wood: 110, gold: 75 }, time: 24, hp: 75, attack: 16, type: "pierce", range: 7.5, minRange: 1.5, reload: 3.2, projectile: "arrow", splash: 0.9, armor: { melee: 0, pierce: 4 }, bonus: { infantry: 4 },
   speed: 0.7, los: 9, radius: 0.36, pop: 2, tags: ["siege", "military"] });
 
 unit("shinobi", { name: "Shinobi", desc: "Unsichtbar, bis er zuschlägt. Tötet Dorfbewohner, Schützen und Belagerungsgerät. Kundschafter, Türme und Festungen entdecken ihn.", trainAt: "barracks", age: 2, faction: "japan",
@@ -81,7 +81,7 @@ unit("keshig", { name: "Keshig", desc: "Leibgarde des Khans in Lamellenpanzer. B
 
 // ---- Azteken: alles zu Fuß ----
 unit("jaguar", { name: "Jaguarkrieger", desc: "Aztekische Elite im gefleckten Fell. Sein Obsidianschwert zerlegt jedes Fußvolk. Gegen Reiter und Pfeile hilft es wenig.", trainAt: "barracks", age: 2, faction: "aztec", trainAlso: "castle",
-  cost: { food: 65, gold: 35 }, time: 16, hp: 82, attack: 11, type: "melee", reload: 1.6, armor: { melee: 1, pierce: 2 }, bonus: { infantry: 5, building: 3 },
+  cost: { food: 65, gold: 35 }, time: 16, hp: 90, attack: 11, type: "melee", reload: 1.6, armor: { melee: 1, pierce: 2 }, bonus: { infantry: 5, building: 3 },
   speed: 1.24, los: 7, radius: 0.24, tags: ["infantry", "sword", "military", "elite"] });
 
 unit("eagle", { name: "Adlerkrieger", desc: "Läuft, wo andere reiten. Holt Schützen und Belagerungsgerät ein und überfällt Dörfer. Schwach gegen Schwerter.", trainAt: "barracks", age: 2, faction: "aztec",

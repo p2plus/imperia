@@ -5,6 +5,7 @@ faction("aztec", { order: 4, name: "Azteken", adjective: "Dreibund", motto: "Zu 
   unique: "jaguar", uniqueTech: "obsidian", music: 5,
   leaders: ["Citlali Ameyal", "Necalli Tepetl", "Yaretzi Xoco"],
   lacks: ["scout", "swordsman", "swordsman2", "archer", "archer2", "cavalry", "cavalry2", "stable", "horseshoe", "catapult", "ballistics", "armor2"],
+  crops: ["Amarant", "Mais, Bohnen, Kürbis", "Mais und Chili", "Chia und Tomatillo"],   // Frühling, Sommer, Herbst, Winter
   costs: { infantry: 0.9, temple: 0.8 },
   greenwood: 20,        // Fußvolk ist zwischen Bäumen um so viel Prozent schneller
   favor: 5, favorMax: 120,   // Gunst: Prozent des Werts besiegter Krieger, höchstens so viel im Vorrat

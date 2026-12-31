@@ -97,13 +97,13 @@ enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, D
      // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
-enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted, Ambush, Alarm, Blessed };
+enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted, Ambush, Alarm, Blessed, Season };
 struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def = -1; int a = 0; std::string text; };
 
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
 struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 2; std::string name; int peace = 0; };
 struct Config { uint64_t seed = 1; int size = 96; int climate = 0; bool weather = true; int mission = -1;   // Klima: 0 gemäßigt, 1 nordisch, 2 südlich
-  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland, 6 Stromland (ohne Furt), 7 Schatzinsel, 8 Seenplatte, 9 Großer See, 10 Inselreich, 11 Zwillingsstrom
+  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; int season = 1; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland, 6 Stromland (ohne Furt), 7 Schatzinsel, 8 Seenplatte, 9 Großer See, 10 Inselreich, 11 Zwillingsstrom
 constexpr int NMAPS = 12;
 
 struct SimTest;   // Zugriff der Komponententests
@@ -113,6 +113,7 @@ struct World {
   const Defs* defs = nullptr; Brain* brain = nullptr;
   Rng rng; int tick = 0; int W = 0, H = 0; int popLimit = 120; bool reveal = false; uint64_t seed = 0;
   bool over = false; int winner = -1;          // winner = Team
+  int season = 0, seasonUntil = 0;   // laufende Jahreszeit (Nummer in defs->seasons) und wann sie endet
   int climate = 0, weather = 0, weatherUntil = 0; bool weatherOn = true; V2 windDir{ONE, 0}; int wind = 100, boltAt = 0; struct Vein { uint8_t type; int at; }; std::vector<Vein> veins;   // Windrichtung (wohin), Stärke in Promille; veins: neue Vorkommen, die noch entdeckt werden wollen
   int mission = -1; std::vector<uint8_t> goalDone, fired; int price[NRES] = {1000, 1000, 1000, 1300};   // Marktpreise: Gold je 100 Stück, in Zehnteln
   std::vector<uint8_t> terrain, height;        // height: Hügel bremsen bergauf und geben Kampfvorteil
@@ -212,6 +213,7 @@ struct World {
   uint32_t component(int p, int x, int y);        // Zusammenhangsgebiet für Spieler p (0 = blockiert)
 
   static Config missionConfig(const Defs& d, int mission);
+  const SeasonDef* seasonDef() const { return size_t(season) < defs->seasons.size() ? &defs->seasons[size_t(season)] : nullptr; } int seasonLeft() const { return std::max(0, seasonUntil - tick); }
   const WeatherDef& sky() const { static const WeatherDef clear; return size_t(weather) < defs->weathers.size() ? defs->weathers[weather] : clear; }
   int heightAt(V2 p) const { int x = p.x / ONE, y = p.y / ONE; return inMap(x, y) ? height[idx(x, y)] : 100; }
   static constexpr int HILL = 7;                  // ab diesem Höhenunterschied zählt die Lage

@@ -62,7 +62,7 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 
 ## was noch nicht passt
 
-- **balance.** zu zweit geht's, die wikinger hinken noch etwas hinterher (rund 40 % siege), und gegen japans bögen sehen die mongolen alt aus (7 zu 16). zu dritt ist es noch nicht neu gemessen
+- **balance.** zu zweit geht's, die wikinger hinken noch etwas hinterher (rund 40 % siege), und gegen japans bögen haben es die mongolen schwer (11 zu 20 siege), gegen rom umgekehrt leicht (21 zu 11). zu dritt ist es noch nicht neu gemessen
 - **lange partien.** manche sind nach einer stunde noch offen
 - **rückzug.** etwa die hälfte der fliehenden kommt nicht heim
 - **mauern der computergegner** sind nur in rund 60 % der stichproben dicht

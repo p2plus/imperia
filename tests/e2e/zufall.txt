@@ -1,0 +1,8 @@
+# „Zufall“ muss wirklich mischen, auch wenn Völker dazukommen
+wait 5
+watch 4801 7 1 0
+wait 5
+expect peoples > 3
+watch 5101 2 1 0
+wait 5
+expect peoples = 3

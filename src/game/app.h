@@ -12,7 +12,8 @@ struct Input { Vector2 m{0, 0}, dm{0, 0}; bool down[3] = {}, pressed[3] = {}, re
 enum KeyAct { K_UP, K_LEFT, K_DOWN, K_RIGHT, K_ROTL, K_ROTR, K_PAUSE, K_SLOWER, K_FASTER, K_IDLE, K_IDLEMIL, K_CENTER, K_ARMY, K_EVENT, K_TURN, K_TREE, K_GOALS, K_SAVE, K_LOAD, K_DELETE, K_GRID, K_COUNT = K_GRID + 15 };
 struct KeyInfo { const char* name; int def; }; extern const KeyInfo KEYS[K_COUNT];
 struct Settings { int graphics = 2; float scale = 0; bool fullscreen = false, vsync = true, fps = false, edge = true, bars = false, shake = true, tips = true, blur = true, invert = false, away = true, flash = true, units = true; int scroll = 0, colors = 0, pace = 1, save_ = 2, miniSize = 1, scheme = 0; float ui = 1, sfx = .8f, music = .5f, camSpeed = 1, bright = 1; int key[K_COUNT]; std::set<std::string> done; std::string last; Settings(); void load(const std::string& f); void save(const std::string& f) const; };
-struct Setup { std::string pack() const; void unpack(const std::string& s); int faction = 0, enemies = 1, foe[7] = {3, 3, 3, 3, 3, 3, 3}, level[7] = {2, 2, 2, 2, 2, 2, 2}, mission = 1, size = 0, map = 0, climate = 0, teams = 0, pop = 1; bool weather = true, reveal = false; uint32_t seed = 0; };
+constexpr int ANYFOE = 99;   // Gegner „Zufall“: eigener Wert, damit neue Völker ihn nicht verschieben
+struct Setup { std::string pack() const; void unpack(const std::string& s); int faction = 0, enemies = 1, foe[7] = {ANYFOE, ANYFOE, ANYFOE, ANYFOE, ANYFOE, ANYFOE, ANYFOE}, level[7] = {2, 2, 2, 2, 2, 2, 2}, mission = 1, size = 0, map = 0, climate = 0, teams = 0, pop = 1; bool weather = true, reveal = false; uint32_t seed = 0; };
 struct Font2 { Font s[3]; int px[3] = {0, 0, 0}; };
 struct App {
   // ---- Grundlagen ----

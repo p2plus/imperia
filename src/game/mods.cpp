@@ -33,10 +33,11 @@ void App::applyMods() {
 void App::dropMods() { if (!IsFileDropped()) return; FilePathList l = LoadDroppedFiles(); std::vector<std::string> v(l.paths, l.paths + l.count); UnloadDroppedFiles(l); drop(v); }
 void App::drop(const std::vector<std::string>& files) {
   std::string last; for (auto& f : files) last = installMod(f); if (scr == Scr::Game && !demo) { say(last); return; } auto keep = mods; scanMods(); for (auto& m : mods) for (auto& k : keep) if (k.path == m.path) m.on = k.on; useLang(lang::current()); scr = Scr::Mods; back = Scr::Main; scrollY = 1e6f; say(last); }
+static constexpr uintmax_t MAXB = 256u << 20; static constexpr size_t MAXF = 4000;
 // Nur gewöhnliche Dateien und Ordner, keine Verknüpfungen nach draußen, begrenzte Menge
 static bool harmless(const fs::path& root, bool& mod) {
   std::error_code ec; mod = false; size_t n = 0; uintmax_t sum = 0; if (!fs::is_directory(fs::symlink_status(root, ec))) return false;
-  for (fs::recursive_directory_iterator i(root, ec), end; !ec && i != end; i.increment(ec)) { auto st = i->symlink_status(ec); if (ec || (!fs::is_regular_file(st) && !fs::is_directory(st)) || ++n > 4000) return false; if (fs::is_regular_file(st) && (sum += i->file_size(ec)) > (256u << 20)) return false; if (i.depth() == 0) mod |= i->path().extension() == ".js" || i->path().filename() == "lang"; }
+  for (fs::recursive_directory_iterator i(root, ec), end; !ec && i != end; i.increment(ec)) { auto st = i->symlink_status(ec); if (ec || (!fs::is_regular_file(st) && !fs::is_directory(st)) || ++n > MAXF) return false; if (fs::is_regular_file(st) && (sum += i->file_size(ec)) > MAXB) return false; if (i.depth() == 0) mod |= i->path().extension() == ".js" || i->path().filename() == "lang"; }
   return !ec; }
 std::string App::installMod(const std::string& file) {
   std::error_code ec; fs::path p(file); if (p.filename().empty()) p = p.parent_path(); std::string x = p.extension().string(); for (char& ch : x) ch = char(std::tolower(static_cast<unsigned char>(ch)));
@@ -45,7 +46,7 @@ std::string App::installMod(const std::string& file) {
   if (!zip && !dir && x != ".js") return "Kein IMPERIA-Mod: Ordner, .js oder .zip ablegen";
   if (!zip && !dir) { if (fs::file_size(p, ec) > (4u << 20) || ec) return "Mod abgelehnt: zu groß"; fs::copy_file(p, to, ec); return ec ? "Kopieren fehlgeschlagen" : "Mod hinzugefügt: " + to.stem().string(); }
   bool mod = false; fs::path from = p; fs::remove_all(tmp, ec); auto stop = [&](const char* s) { fs::remove_all(tmp, ec); return std::string(s); };
-  if (zip) { if (!platform::unzip(file, tmp.string())) return stop("Archiv lässt sich nicht öffnen"); from = tmp; }
+  if (zip) { if (!platform::unzip(file, tmp.string(), MAXB, MAXF)) return stop("Archiv unlesbar oder zu groß"); from = tmp; }
   if (!harmless(from, mod)) return stop("Mod abgelehnt: enthält Verknüpfungen oder ist zu groß");
   if (!mod && zip) { std::vector<fs::path> in_; for (auto& f : fs::directory_iterator(tmp, ec)) if (f.path().filename() != "__MACOSX") in_.push_back(f.path()); if (in_.size() == 1 && fs::is_directory(in_[0], ec)) { from = in_[0]; if (!harmless(from, mod)) mod = false; } }
   if (!mod) return stop("Kein IMPERIA-Mod: keine .js-Datei darin");

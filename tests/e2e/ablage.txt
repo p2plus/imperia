@@ -10,6 +10,9 @@ expectmod !boeses_archiv
 wait 5
 shot build/tmp/s/abl2.png
 wait 3
+drop build/tmp/bombe.zip
+expectmod !bombe
+wait 3
 drop tests/mods_ablage/ausbruch.zip
 wait 3
 drop tests/mods_ablage/einzeln.js

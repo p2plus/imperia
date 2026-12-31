@@ -1,8 +1,10 @@
 """IMPERIA – Naturobjekte (Vertrag: blender/MODELLE.md, Abschnitt „Natur“).
 Jede Funktion bekommt den Modellnamen, baut das Modell und ruft m.finish() auf.
 Zufall nur über m.rng (reproduzierbar)."""
+import random
 import math
-from mathutils import Vector
+import math
+from mathutils import Vector, noise
 from kit import Model, Mat, rot, PLAIN, LEAF, BARK, ROCK, METAL, WOOD, WOOD_DARK, WOOD_LIGHT, STONE, STEEL, LINEN, TEAM, ROCKM, LEAFM, BARKM
 
 # ---- Materialien ----
@@ -27,11 +29,13 @@ GOLD_ORE = Mat("GoldOre", "#f5c42c", METAL)
 
 
 def _leaf(p, c, d, t, s, mat, f, w=.44, lift=.3):
-    """ein Blattbüschel: Raute, die an der Krone anliegt und mit der Spitze absteht. d = nach außen, t = Wuchsrichtung"""
-    b = d.cross(t).normalized(); q = [c - t * s * .5 + d * s * .04, c + b * s * w + d * s * .10, c + t * s * .72 + d * s * lift, c - b * s * w + d * s * .10]
-    n = (q[1] - q[0]).cross(q[3] - q[0])
-    if n.dot(d) < 0: q = [q[0], q[3], q[2], q[1]]
-    p.faces.append(([p._xf[-1] @ v for v in q], mat, f, False))
+    """ein Zweig aus drei spitzen Blättern, der an der Krone anliegt und mit den Spitzen absteht. d = nach außen, t = Wuchsrichtung"""
+    b = d.cross(t).normalized(); o = c - t * s * .42 + d * s * .03
+    for a, L, g in ((0, 1.12, 1.06), (.80, .92, .90), (-.80, .92, 1.0)):
+        u = (t * math.cos(a) + b * math.sin(a)); v = d.cross(u).normalized(); h = d * s * (lift if a == 0 else lift * .62)
+        q = [o, o + u * s * L * .48 + v * s * w * .46 + d * s * .12, o + u * s * L + h, o + u * s * L * .48 - v * s * w * .46 + d * s * .12]
+        if (q[1] - q[0]).cross(q[3] - q[0]).dot(d) < 0: q = [q[0], q[3], q[2], q[1]]
+        p.faces.append(([p._xf[-1] @ x for x in q], mat, f * g, False))
 
 
 def _foliage(p, base, balls, leaves=22, size=.62, core=.62):
@@ -118,27 +122,20 @@ def berries(name):
     m.finish()
 
 
-def _blades(name, blades, mats):
-    m = Model(name); p = m.part("base")
-    for mat, sel in mats:
-        V, F = [], []
-        for x, y, h, lean, w in [b for i, b in enumerate(blades) if i in sel]:
-            i = len(V); V += [(x - w, y, 0), (x + w, y, 0), (x + lean, y, h)]; F.append((i, i + 1, i + 2))
-        p.mesh(V, F, mat)
+def _blades(name, count, spread, low, high, seed):
+    """Horst aus schmalen, gebogenen Halmen: viele dünne statt weniger breiter Dreiecke"""
+    m = Model(name); p = m.part("base"); g = random.Random(seed); mats = [HALM.tint(t) for t in (.86, 1.0, 1.18)]
+    for k in range(count):
+        a, r = g.uniform(0, 6.283), spread * math.sqrt(g.random()); x, y = math.cos(a) * r, math.sin(a) * r; h = g.uniform(low, high) * (1.1 - .45 * r / spread); t = g.uniform(0, 6.283); bow = h * g.uniform(.25, .7); w = g.uniform(.010, .017)
+        dx, dy = math.cos(t), math.sin(t); sx, sy = -dy * w, dx * w; mx, my = x + dx * bow * .32, y + dy * bow * .32
+        p.mesh([(x - sx, y - sy, 0), (x + sx, y + sy, 0), (mx + sx * .8, my + sy * .8, h * .6), (mx - sx * .8, my - sy * .8, h * .6), (x + dx * bow, y + dy * bow, h)], [(0, 1, 2, 3), (3, 2, 4)], mats[k % 3])
     m.finish()
 
 
-def grass_a(name):
-    _blades(name, [(-.2, 0, .34, .03, .035), (-.1, .04, .42, -.03, .035), (0, -.02, .38, .04, .035),
-                   (.1, .03, .44, -.02, .035), (.22, -.03, .32, .03, .035)],
-            [(HALM.tint(1.05), {0, 1, 2, 3, 4})])
+def grass_a(name): _blades(name, 15, .30, .12, .23, 5)
 
 
-def grass_b(name):
-    _blades(name, [(-.24, 0, .3, .04, .035), (-.15, .03, .44, -.05, .035), (-.05, -.04, .36, .02, .035),
-                   (.05, .02, .46, -.05, .035), (.15, -.02, .34, .05, .035), (.25, .04, .4, -.03, .035),
-                   (0, .08, .28, .03, .035)],
-            [(HALM.tint(.95), {0, 2, 4, 6}), (HALM.tint(1.15), {1, 3, 5})])
+def grass_b(name): _blades(name, 20, .38, .09, .28, 9)
 
 
 def flower_a(name):
@@ -171,10 +168,16 @@ def bush(name):
 
 
 def fern(name):
-    m = Model(name); p = m.part("base"); rng = m.rng
-    for i in range(8):
-        a = i * .785 + rng.uniform(-.2, .2); L = rng.uniform(.24, .36); d = Vector((math.cos(a), math.sin(a), 0)); b = Vector((-d.y, d.x, 0)); up = Vector((0, 0, 1)); f = rng.uniform(.8, 1.25)
-        q = [d * .02, d * L * .5 + b * L * .17 + up * L * .55, d * L + up * L * .30, d * L * .5 - b * L * .17 + up * L * .55]; p.faces.append((q, FERN, f, False))
+    """Wedel: gebogene Mittelrippe mit paarigen, spitz zulaufenden Fiedern"""
+    m = Model(name); p = m.part("base"); rng = m.rng; up = Vector((0, 0, 1))
+    for i in range(9):
+        a = i * .698 + rng.uniform(-.2, .2); L = rng.uniform(.27, .40); d = Vector((math.cos(a), math.sin(a), 0)); b = Vector((-d.y, d.x, 0)); f = rng.uniform(.85, 1.25); h = rng.uniform(.5, .75)
+        at = lambda t: d * (L * t) + up * (L * h * 4 * t * (1 - t * .86) * .62 + .01)
+        for k in range(5):
+            t0 = .10 + k * .17; t1 = t0 + .15; w = L * .30 * math.sin(math.pi * (.22 + k * .15)); g = f * (.8 + .09 * k)
+            for s in (-1, 1):
+                tip = at(min(1, t1 + .04)) + b * (s * w) - up * (w * .28); q = [at(t0), tip, at(t1)] if s < 0 else [at(t0), at(t1), tip]; p.faces.append((q, FERN, g, False))
+        q = at(.93); p.faces.append(([q - b * .012, q + d * L * .1 - up * .02, q + b * .012], FERN, f * 1.2, False))
     m.finish()
 
 
@@ -191,6 +194,29 @@ def pebbles(name):
     m = Model(name); p = m.part("base"); rng = m.rng
     for i in range(6):
         a = rng.uniform(0, 6.28); r = .36 * math.sqrt(rng.random()); s = rng.uniform(.03, .08); p.rock(s, (r * math.cos(a), r * math.sin(a), s * .3), ROCKM.tint(rng.uniform(.85, 1.2)), squash=(1.2, 1, .6), rough=.4, sub=1)
+    m.finish()
+
+
+HEATHER = [Mat("Heather", "#a05a9a", PLAIN), Mat("HeatherLight", "#c07fb4", PLAIN)]; HEATH_G = Mat("HeathStem", "#5f6b3a", LEAF)
+
+
+def heather(name):
+    """Heidekraut: niedriges Polster mit rispigen Blüten"""
+    m = Model(name); p = m.part("base"); rng = m.rng
+    for i in range(16):
+        a = rng.uniform(0, 6.28); r = .30 * math.sqrt(rng.random()); d = Vector((math.cos(a), math.sin(a), 0)); b = Vector((-d.y, d.x, 0)); o = d * r; h = rng.uniform(.15, .27) * (1.2 - r); tip = o + d * (.05 + r * .3) + Vector((0, 0, h)); mid = o.lerp(tip, .42)
+        p.faces.append(([o - b * .03, o + b * .03, mid + b * .028, mid - b * .028], HEATH_G, rng.uniform(.8, 1.15), False)); f = rng.uniform(.85, 1.15); c = HEATHER[i % 2]
+        for u in (b, b * .5 + d * .8): p.faces.append(([mid - u * .034, mid + u * .034, tip], c, f, False)); p.faces.append(([mid + u * .034, mid - u * .034, tip], c, f * .9, False))
+    m.finish()
+
+
+def marsh(name):
+    """Seggenbüschel: hohe, überhängende Halme mit einigen Wollgrasköpfen"""
+    m = Model(name); p = m.part("base"); rng = m.rng; wool = Mat("CottonGrass", "#ece7d6", PLAIN)
+    for i in range(20):
+        a = rng.uniform(0, 6.28); d = Vector((math.cos(a), math.sin(a), 0)); b = Vector((-d.y, d.x, 0)); o = d * rng.uniform(0, .13); h = rng.uniform(.28, .52); mid = o + d * h * .22 + Vector((0, 0, h * .7)); tip = o + d * h * .62 + Vector((0, 0, h * (.72 + .3 * (i % 3 == 0)))); f = rng.uniform(.75, 1.2)
+        for s in (1, -1): p.faces.append(([o - b * .014 * s, o + b * .014 * s, mid + b * .011 * s, mid - b * .011 * s], REED, f, False)); p.faces.append(([mid - b * .011 * s, mid + b * .011 * s, tip], REED, f * 1.15, False))
+        if i % 7 == 0: p.ball(.028, tip, wool, seg=5, rings=3)
     m.finish()
 
 
@@ -246,13 +272,26 @@ def rock_b(name):
     ])
 
 
-def _mountain(name, tall):
-    m = Model(name); p = m.part("base")
-    p.rock(.8, (0, 0, .64), ROCKM.tint(.85), squash=(1, .9, .8), rough=.3, sub=2)
-    p.rock(.55, (-.45, .15, .45), ROCKM.tint(.98), squash=(.95, .9, .8), rough=.3, sub=2)
-    p.rock(.5, (.5, -.2, .4), ROCKM.tint(1.08), squash=(.95, .9, .8), rough=.3, sub=2)
-    h, r = (1.8, .6) if tall else (1.3, .5)   # hellere Spitze
-    p.rock(r, (.05, 0, h), SNOW, squash=(.9, .85, .9), rough=.25, sub=2)
+def _mountain(name, steep):
+    """Felszacke: Mantel aus Ringen mit Graten und Rinnen, in Gesteinsbänke gestuft. Oben hell verwittert, in den Rinnen dunkel"""
+    m = Model(name); p = m.part("base"); rng = m.rng; H = 2.35 if steep else 1.65; R = .98 if steep else 1.18; seg = 18; ph = rng.uniform(0, 6.28); ridges = 5 if steep else 6
+    levels = [0, .14, .20, .40, .47, .66, .73, .88, 1.0] ; width = [1.0, .90, .74, .64, .48, .40, .28, .19, .09]      # Wand, Absatz, Wand, Absatz …
+    lean = Vector((rng.uniform(-.16, .16), rng.uniform(-.16, .16), 0)); rings = []
+    for i, (z, w) in enumerate(zip(levels, width)):
+        ring = []
+        for k in range(seg):
+            a = k / seg * 6.2832; g = abs(math.sin(a * ridges / 2 + ph + z * .7)); f = 1 + (.34 * (g - .55) + .20 * noise.noise(Vector((math.cos(a) * 1.6 + ph, math.sin(a) * 1.6, z * 2.2)))) * (1 - z * .4)
+            ring.append(Vector((math.cos(a) * R * w * f, math.sin(a) * R * w * f, H * z * (1 + .10 * (g - .5) * (z > 0)) + (rng.uniform(-.05, .05) if 0 < z < 1 else 0))) + lean * z * H * .5)
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        for k in range(seg):
+            q = [rings[i][k], rings[i][(k + 1) % seg], rings[i + 1][(k + 1) % seg], rings[i + 1][k]]
+            for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
+                n = (t[1] - t[0]).cross(t[2] - t[0]); n = n.normalized() if n.length > 1e-9 else Vector((0, 0, 1)); z = (t[0].z + t[1].z + t[2].z) / 3 / H; flat = max(0, n.z)
+                p.faces.append((list(t), ROCKM, (.66 + .22 * z + .15 * max(0, flat - .45) / .55) * rng.uniform(.93, 1.07), False))
+    p.faces.append((list(rings[-1]), ROCKM, 1.1, False))
+    for k in range(5):                                   # abgestürzte Blöcke am Fuß
+        a = rng.uniform(0, 6.28); d = R * rng.uniform(.95, 1.15); r = rng.uniform(.10, .20); p.rock(r, (math.cos(a) * d, math.sin(a) * d, .30 + r * .2), ROCKM.tint(rng.uniform(.8, 1.0)), rough=.6, sub=1)
     m.finish()
 
 
@@ -391,6 +430,8 @@ JOBS = {
     "flower_b": flower_b,
     "bush": bush,
     "fern": fern,
+    "heather": heather,
+    "marsh": marsh,
     "log": log,
     "pebbles": pebbles,
     "mountain_a": mountain_a,

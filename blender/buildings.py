@@ -495,6 +495,16 @@ def bridge(name):
         for x in (-.75, .75):
             for s in (-1, 1): p.cyl(.09, .09, 1.7, (x, s * .82, -.45), R, seg=8); p.ball(.09, (x, s * .82, .42), BRONZE if f == "japan" else WOOD_LIGHT, seg=8, rings=5, squash=(1, 1, 1.2))
         for s in (-1, 1): p.box((2, .06, .06), (0, s * .82, .3), R); p.box((2, .04, .04), (0, s * .82, .16), R)
+    for s, n in ((1, "rampa"), (-1, "rampb")):   # Auffahrt am Ufer, nur am Ende der Brücke gezeichnet
+        q = m.part(n)
+        with q.at((s * 1.0, 0, 0), rot(y=s * 17)):
+            if f == "roman":
+                q.box((1.3, 1.62, .2), (s * .6, 0, -.1), STONE, cuts=1)
+                for e in (-1, 1): q.box((1.2, .2, .3), (s * .56, e * .87, .0), STONE)
+            else:
+                for i in range(5): q.box((.235, 1.8, .09), (s * (.12 + i * .25), 0, -.045), W.tint(.9 + .06 * (i % 3)))
+                for e in (-1, 1): q.box((1.25, .13, .16), (s * .6, e * .8, -.02), WOOD_DARK)
+        for e in (-1, 1): q.box((.22, .22, .62), (s * 1.02, e * .9, .16), STONE if f == "roman" else R, bevel=.03)
     for s in (-1, 1): p.box((.3, .02, .14), (0, s * (.96 if f == "roman" else .86), .1 if f == "roman" else .22), TEAM)
     return m.finish(ground=False)
 
@@ -563,25 +573,63 @@ def bridgefort(name):
 
 
 # ------------------------------------------------------------------ Feld 3×3 (begehbar)
-def farm(name):
-    f = name.split("_")[0]; m = Model(name); p = m.part("base"); C = CROP[f]
-    p.box((2.86, 2.86, .04), (0, 0, .02), SOILM)
-    if f == "japan": p.box((2.66, 2.66, .02), (0, 0, .045), WATER)
-    n = 9
-    for i in range(n):
-        y = -1.22 + 2.44 * i / (n - 1)
-        if f != "japan": p.box((2.6, .15, .05), (0, y, .055), SOILM.tint(1.15), taper=(1, .4))
-        for k in range(15):
-            x = -1.22 + 2.44 * k / 14 + m.rng.uniform(-.04, .04); h = m.rng.uniform(.12, .19); t = m.rng.uniform(.88, 1.12)
-            y1 = y + m.rng.uniform(-.02, .02)
-            if not hi(): p.cyl(.045, .012, h, (x, y1, .06 + h / 2), C.tint(t), seg=3, caps=False, smooth=False); continue
-            with p.sub() as g:             # Büschel aus Halmen mit Ähren
+KALE = Mat("Kale", "#4f8a63", PLAIN); SPROUT = Mat("Sprout", "#7fc04a", PLAIN); LEEK = Mat("Leek", "#8fb87a", PLAIN); ROOT = Mat("Root", "#b4567e", PLAIN); STUBBLE = Mat("Stubble", "#b89a55", PLAIN)
+# Höhe, Farbe und Dichte je Volk: Wein und Oliven sind niedriger als Mais, Reis steht im Wasser
+RIPE = {"roman": 1.0, "viking": 1.05, "japan": .9, "mongol": .85, "aztec": 1.5}
+
+
+def tufts(p, f, rows, mat, height, ear=None, per=15, x0=-1.22, x1=1.22):
+    """Reihen aus Halmbüscheln, mit Ähren, wenn ear gesetzt ist"""
+    for y in rows:
+        for k in range(per):
+            x = x0 + (x1 - x0) * k / max(1, per - 1) + p.model.rng.uniform(-.04, .04); h = height * p.model.rng.uniform(.8, 1.25); y1 = y + p.model.rng.uniform(-.02, .02)
+            if not hi(): p.cyl(.045, .012, h, (x, y1, .06 + h / 2), mat.tint(p.model.rng.uniform(.88, 1.12)), seg=3, caps=False, smooth=False); continue
+            with p.sub() as g:
                 for q in range(5):
                     a = g.uniform(0, 6.28); o = D.V(math.cos(a), math.sin(a), 0); b0 = D.V(x, y1, .045) + o * .022; e = b0 + o * g.uniform(.012, .04) + D.V(0, 0, h * g.uniform(.8, 1.25)); w_ = D.V(-o.y, o.x, 0) * .009
-                    p.raw([(b0 - w_, b0 + w_, e)], C.tint(.72 if f != "japan" else .9), g.uniform(.85, 1.15), False, o + D.V(0, 0, .4)); d_ = (e - b0).normalized(); p.raw([(e - w_ * 1.5 - d_ * .02, e - d_ * .045, e + w_ * 1.5 - d_ * .02, e + d_ * .035)], C if f != "japan" else D.Mat("RiceEar", "#c9c35a", PLAIN), g.uniform(.95, 1.25), False, o + D.V(0, 0, .5))
+                    p.raw([(b0 - w_, b0 + w_, e)], mat.tint(.9), g.uniform(.85, 1.15), False, o + D.V(0, 0, .4))
+                    if ear: d_ = (e - b0).normalized(); p.raw([(e - w_ * 1.5 - d_ * .02, e - d_ * .045, e + w_ * 1.5 - d_ * .02, e + d_ * .035)], ear, g.uniform(.95, 1.25), False, o + D.V(0, 0, .5))
+
+
+def sheaf(p, x, y, mat):
+    """Garbe: in der Mitte gebunden, oben aufgefächert"""
+    p.cyl(.115, .042, .25, (x, y, .17), mat.tint(.86), seg=9, caps=False, smooth=False); p.cyl(.05, .05, .025, (x, y, .27), WOOD, seg=8)
+    for k in range(7 if hi() else 3): a = k * 6.283 / 7; p.cyl(.016, .004, .11, (x + math.cos(a) * .035, y + math.sin(a) * .035, .335), mat.tint(.9 + .06 * (k % 4)), seg=4, r=rot(x=-math.sin(a) * 24, y=math.cos(a) * 24))
+
+
+def cabbage(p, x, y, mat, r=.085):
+    p.ball(r * .62, (x, y, .10), mat.tint(1.25), seg=7, rings=4, squash=(1, 1, .9))
+    n = 6 if hi() else 4
+    for k in range(n): a = 6.283 * k / n; p.ball(r * .55, (x + math.cos(a) * r * .62, y + math.sin(a) * r * .62, .085), mat.tint(.8 + .1 * (k % 3)), seg=5, rings=3, squash=(1, 1, .5))
+
+
+def farm(name):
+    """Feld mit vier Pflanzenständen: Saat, voller Wuchs, Ernte mit Garben, Wintergemüse"""
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); C = CROP[f]; wetland = f == "japan"
+    p.box((2.86, 2.86, .04), (0, 0, .02), SOILM)
+    n = 9; rows = [-1.22 + 2.44 * i / (n - 1) for i in range(n)]
+    if not wetland:
+        for y in rows: p.box((2.6, .15, .05), (0, y, .055), SOILM.tint(1.15), taper=(1, .4))
+    a = m.part("spring")
+    if wetland: a.box((2.66, 2.66, .02), (0, 0, .045), WATER)
+    tufts(a, f, rows, SPROUT, .07, per=12)
+    a = m.part("summer")
+    if wetland: a.box((2.66, 2.66, .02), (0, 0, .045), WATER)
+    green = {"roman": "#a9b548", "viking": "#93a848", "japan": "#8fbf4a", "mongol": "#a8ad4a", "aztec": "#6f9f40"}[f]
+    tufts(a, f, rows, Mat("Green" + f, green, PLAIN), .155 * RIPE[f], ear=C if not wetland else D.Mat("RiceEar", "#c9c35a", PLAIN))
+    a = m.part("autumn"); gold = {"japan": Mat("RiceGold", "#cdb04a", PLAIN), "aztec": Mat("MaizeDry", "#c79a45", PLAIN)}.get(f, C)
+    tufts(a, f, rows[:5], gold, .165 * RIPE[f], ear=gold.tint(1.15)); tufts(a, f, rows[5:], STUBBLE, .045, per=13)
+    for k in range(5): sheaf(a, -1.0 + k * .5, rows[6] + (k % 2) * .32, gold)
+    a = m.part("winter")
+    for i, y in enumerate(rows):
+        if f == "japan" or i % 3 == 2:       # Lauch, Rettich und junges Wintergetreide in schmalen Reihen
+            tufts(a, f, [y], LEEK if i % 2 else SPROUT.tint(.85), .10 if i % 2 else .06, per=11)
+            if f in ("japan", "viking") and i % 2: [a.ball(.032, (-1.1 + k * .37, y, .07), LINEN if f == "japan" else ROOT, seg=6, rings=4) for k in range(7)]
+        else: [cabbage(a, -1.15 + k * .33 + (i % 2) * .1, y, KALE.tint(m.rng.uniform(.85, 1.15))) for k in range(8 if hi() else 6)]
+    for x, y in ((-1.15, 1.18), (1.05, 1.12)): a.box((.5, .22, .05), (x * .9, y, .085), STRAW, bevel=.01)     # Strohmulch gegen den Frost
     mat = {"roman": STONE, "viking": WOOD, "japan": SOILM.tint(1.25), "mongol": SOILM.tint(1.3), "aztec": STONE}[f]
     if f == "viking":
-        for a, b in (((-1.42, -1.42), (-.4, -1.42)), ((.4, -1.42), (1.42, -1.42)), ((-1.42, 1.42), (1.42, 1.42)), ((-1.42, -1.42), (-1.42, 1.42)), ((1.42, -1.42), (1.42, 1.42))): fence(p, *a, *b, .2)
+        for q, b in (((-1.42, -1.42), (-.4, -1.42)), ((.4, -1.42), (1.42, -1.42)), ((-1.42, 1.42), (1.42, 1.42)), ((-1.42, -1.42), (-1.42, 1.42)), ((1.42, -1.42), (1.42, 1.42))): fence(p, *q, *b, .2)
     else:
         for s in (-1, 1): p.box((2.95, .1, .1), (0, s * 1.42, .05), mat); p.box((.1, 2.75, .1), (s * 1.42, 0, .05), mat)
     p.box((.04, .04, .2), (1.3, -1.3, .1), WOOD_DARK); p.box((.18, .02, .12), (1.3, -1.3, .17), TEAM); return m.finish()
@@ -938,3 +986,5 @@ import steppe
 import valley
 JOBS.update(steppe.JOBS)
 JOBS.update(valley.JOBS)
+import workshops
+JOBS.update(workshops.JOBS)

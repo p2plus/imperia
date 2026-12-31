@@ -1,5 +1,6 @@
 #pragma once
 // IMPERIA – Simulation. Deterministisch, ohne Grafik. Eingaben ausschließlich über World::issue(Command).
+#include <map>
 #include "defs.h"
 #include <array>
 #include <functional>
@@ -15,7 +16,7 @@ struct Rng { uint64_t s = 1;
   int range(int a, int b) { return a + int(next() % uint32_t(b - a + 1)); }        // einschließlich
   double unit() { return next() / 4294967296.0; } };
 
-enum Terrain : uint8_t { GRASS, SAND, WATER, MOUNTAIN, DIRT, FORD };   // FORD: flaches Wasser, begehbar, bremst
+enum Terrain : uint8_t { GRASS, SAND, WATER, MOUNTAIN, DIRT, FORD, MARSH, HEATH, LOAM, SCREE, NTERRAIN };   // FORD: flaches Wasser, begehbar, bremst. MARSH: Sumpf, bremst, kein Baugrund. HEATH: karge Heide. LOAM: Schwarzerde. SCREE: Geröll, bremst Reiter und Wagen
 enum class NodeType : uint8_t { Tree, Gold, Stone, Berries, Deer, COUNT };
 
 struct Node {
@@ -51,6 +52,7 @@ struct Ent {
   int chase = 0;  // so lange läuft die Einheit schon einem Fliehenden nach, ohne ihn zu erreichen
   int16_t squad = 0; V2 slot;   // marschiert im Verband (Nummer + 1); Platz darin: x nach rechts, y nach vorn
   int pace = 0;   // Marschtempo in Formation, 0 = eigenes
+  int sink = 0;   // Sekunden, die sie schon im Sumpf festsitzt
   int burn = 0; int8_t burnBy = -1;              // brennt noch so viele Schritte
   int panicUntil = 0, readyAt = 0; int16_t aura = 0;   // Panik bis; Heilruf wieder bereit ab; Held, der ausstrahlt (Definition + 1)
   uint8_t spotted = 0;  // Bit je Spieler: hat den Getarnten entdeckt
@@ -81,7 +83,7 @@ struct CheatInfo { const char *code, *name, *desc; uint32_t bit; }; extern const
 struct Player {
   bool active = false, ai = false, defeated = false; int faction = 0, team = 0, difficulty = 1; std::string name;
   int res[NRES] = {0, 0, 0, 0};       // in Tausendstel
-  int age = 1, pop = 0, popCap = 0, gatherBonus = 1000, plunder = 0, favor = 0, blessing = -1, blessedUntil = 0; std::vector<uint8_t> techs, techQueued;
+  int age = 1, pop = 0, popCap = 0, gatherBonus = 1000, plunder = 0, favor = 0, blessing = -1, blessedUntil = 0, heroAt = 0 /* nach dem Tod eines Helden: ab wann der nächste antreten darf */; std::vector<uint8_t> techs, techQueued;
   std::vector<Stats> stats; V2 start; PlayerStats st; int defeatedAt = 0;
   std::vector<uint8_t> explored; std::vector<uint8_t> visible; std::vector<Ghost> ghosts;
   std::string brain;                 // Gedächtnis der KI (JSON)
@@ -96,13 +98,13 @@ enum class CmdType : uint8_t { Move, AttackMove, Attack, Gather, Build, Place, D
      // Trade: def = Rohstoff (+4 = kaufen), immer 100 Stück gegen Gold
 struct Command { CmdType type = CmdType::Stop; int8_t player = 0; bool queue = false, rotated = false; std::vector<Id> units; Id target = 0; V2 pos; int16_t def = -1; };
 
-enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted, Ambush, Alarm, Blessed };
+enum class EvType : uint8_t { Hit, Shoot, Death, BuildingDestroyed, Placed, Completed, Trained, Researched, AgeUp, UnderAttack, Work, Deposit, Impact, Defeated, Victory, Refused, NodeGone, PopLimit, Regrow, Weather, Message, GoalDone, Cheat, Bolt, Panic, Heal, Found, Promoted, Ambush, Alarm, Blessed, Season };
 struct Event { EvType type; int8_t player = -1; V2 pos; Id id = 0; int16_t def = -1; int a = 0; std::string text; };
 
 constexpr int NLEVELS = 5;            // sehr leicht, leicht, mittel, schwer, legendär
 struct PlayerCfg { std::string faction = "roman"; bool ai = false; int team = -1; int difficulty = 2; std::string name; int peace = 0; };
 struct Config { uint64_t seed = 1; int size = 96; int climate = 0; bool weather = true; int mission = -1;   // Klima: 0 gemäßigt, 1 nordisch, 2 südlich
-  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland, 6 Stromland (ohne Furt), 7 Schatzinsel, 8 Seenplatte, 9 Großer See, 10 Inselreich, 11 Zwillingsstrom
+  std::vector<PlayerCfg> players; int popLimit = 120; bool reveal = false; int map = 0; int season = 1; };   // map: 0 Mischland, 1 Seenland, 2 Hochland, 3 Waldland, 4 Steppe, 5 Flussland, 6 Stromland (ohne Furt), 7 Schatzinsel, 8 Seenplatte, 9 Großer See, 10 Inselreich, 11 Zwillingsstrom
 constexpr int NMAPS = 12;
 
 struct SimTest;   // Zugriff der Komponententests
@@ -112,6 +114,7 @@ struct World {
   const Defs* defs = nullptr; Brain* brain = nullptr;
   Rng rng; int tick = 0; int W = 0, H = 0; int popLimit = 120; bool reveal = false; uint64_t seed = 0;
   bool over = false; int winner = -1;          // winner = Team
+  int season = 0, seasonUntil = 0;   // laufende Jahreszeit (Nummer in defs->seasons) und wann sie endet
   int climate = 0, weather = 0, weatherUntil = 0; bool weatherOn = true; V2 windDir{ONE, 0}; int wind = 100, boltAt = 0; struct Vein { uint8_t type; int at; }; std::vector<Vein> veins;   // Windrichtung (wohin), Stärke in Promille; veins: neue Vorkommen, die noch entdeckt werden wollen
   int mission = -1; std::vector<uint8_t> goalDone, fired; int price[NRES] = {1000, 1000, 1000, 1300};   // Marktpreise: Gold je 100 Stück, in Zehnteln
   std::vector<uint8_t> terrain, height;        // height: Hügel bremsen bergauf und geben Kampfvorteil
@@ -121,6 +124,7 @@ struct World {
   std::vector<Node> nodes; std::vector<Ent> ents; std::vector<uint32_t> freeSlots;
   std::vector<Proj> projs; std::array<Player, MAXP> players; int nPlayers = 0;
   std::vector<Command> pending; std::vector<uint32_t> pathQueue; uint32_t mapVersion = 1;
+  std::map<int, int>* tally = nullptr;   // nur Messung: Volk des Opfers << 20 | (Def des Täters + 1) << 10 | Def des Opfers -> Zahl
   int statStuck = 0, statPaths = 0; int maxIdleMove = 0;   // Messwerte
   // nicht Teil des Zustands:
   std::vector<Event> events; std::vector<Command>* recorder = nullptr;
@@ -148,6 +152,9 @@ struct World {
   bool cloaked(int p, const Ent& e) const { return defs->defs[e.def].stealth && players[p].team != players[e.owner].team && !(e.spotted >> p & 1) && tick - e.swingAt > 4 * TPS && tick - e.attackedAt > 4 * TPS; }
   bool mayBuild(const Ent& e, int def) const { return stats(e).build > 0 && (stats(e).carry > 0 || (defs->defs[e.def].builds & defs->defs[def].tags)); }
   void tickCloak();
+  int soil(int tx, int ty, int w, int h) const;   // Güte des Ackerbodens in Tausendsteln
+  void craft(Ent& b);                            // Werkstatt: erzeugt Rohstoffe oder pflanzt Bäume
+  int craftYield(const Ent& b, const char** why = nullptr) const;   // Ertrag des nächsten Arbeitsgangs, 0 = ruht
   bool visibleEnt(int p, const Ent& e) const;     // Gebäude: irgendeine Kachel
   bool explored(int p, int x, int y) const { return inMap(x, y) && (reveal || players[p].explored[idx(x, y)]); }
   void guardGate(Ent& e);                         // Tor verriegeln, solange der Feind davorsteht
@@ -155,6 +162,10 @@ struct World {
   void bless(Ent& temple, int nr);
   bool thicket(int x, int y) const { int k = 0; for (int v = y - 1; v <= y + 1; v++) for (int u = x - 1; u <= x + 1; u++) if (inMap(u, v)) if (int n = nodeAt[size_t(idx(u, v))]; n && nodes[size_t(n - 1)].type == NodeType::Tree) k++; return k >= 2; }   // zwischen Bäumen
   bool passable(int x, int y, int player) const { if (!inMap(x, y)) return false; int i = idx(x, y); uint8_t b = block[i]; if (!b) return true; if (b != 4 || player < 0) return false; const Ent* g = get(occ[i]); return g && players[g->owner].team == players[player].team; }
+  // Offener Sumpf ohne Brücke darüber: Fußvolk und Geschütze versinken, Reiter kommen nur im Galopp hindurch
+  bool mire(int x, int y) const { return inMap(x, y) && terrain[size_t(idx(x, y))] == MARSH && !occ[size_t(idx(x, y))]; }
+  bool rides(const Ent& e) const { return (defs->defs[size_t(e.def)].tags & defs->tagBit("cavalry")) != 0; }
+  bool walkable(const Ent& e, int x, int y) const { return passable(x, y, e.owner) && (!mire(x, y) || rides(e) || mire(e.cx(), e.cy())); }   // wer schon drinsteckt, darf hinaus
   int distTo(const Ent& u, Id target) const;      // Abstand Einheit -> Rand des Ziels, 1/1024 Kachel; INT32_MAX wenn weg
   V2 targetPos(Id target) const;
   Cost costOf(int p, int def) const { return defs->costFor(players[p].faction, def); }   // Preis für dieses Volk
@@ -176,7 +187,10 @@ struct World {
   static bool canHurt(const Def& src, const Def& v) { return !(v.immune >> src.dmg & 1); }
   struct WallPlan { std::vector<V2> walls; struct Gate { V2 pos; bool rot; }; std::vector<Gate> gates; };
   // Brückenstelle: gerade Querung vom eigenen Ufer aus. gain = gesparter Weg in Kacheln, 9999 = Ziel ist sonst nicht erreichbar
-  struct Crossing { V2 at; bool vert = false; int len = 0, gain = 0; };
+  // Brücke von Ufer zu Ufer: erstes Teil (kleinste Koordinate), Anzahl der Teile, Wasserbreite
+  struct Crossing { V2 at; bool vert = false; int len = 0, gain = 0, parts = 0; V2 piece(int i) const { return {at.x + (vert ? 0 : i * 2), at.y + (vert ? i * 2 : 0)}; } };
+  bool spanFrom(int p, int x, int y, int dir, Crossing& out) const;   // von der Landkachel (x, y) in Richtung 0 +x, 1 -x, 2 +y, 3 -y bis aufs feste Land gegenüber
+  bool spanNear(int p, int x, int y, int dir, Crossing& out) const;   // kürzeste vollständige Brücke bei dieser Kachel, dir -1 = jede Richtung
   bool planBridge(int p, V2 target, Crossing& out);         // Ziel als Kachel
   // Hinterhalt: -2 dieses Tor kann keinen, -1 ihm fehlt der Wald auf beiden Seiten, 0 bereit, >0 Sekunden bis dahin, -3 im Einsatz
   // Türme mit Plattform: ein Geschütz (Gewicht 3) oder drei Bogenschützen (je 1). Beide sehen und schießen von oben weiter.
@@ -210,6 +224,7 @@ struct World {
   uint32_t component(int p, int x, int y);        // Zusammenhangsgebiet für Spieler p (0 = blockiert)
 
   static Config missionConfig(const Defs& d, int mission);
+  const SeasonDef* seasonDef() const { return size_t(season) < defs->seasons.size() ? &defs->seasons[size_t(season)] : nullptr; } int seasonLeft() const { return std::max(0, seasonUntil - tick); }
   const WeatherDef& sky() const { static const WeatherDef clear; return size_t(weather) < defs->weathers.size() ? defs->weathers[weather] : clear; }
   int heightAt(V2 p) const { int x = p.x / ONE, y = p.y / ONE; return inMap(x, y) ? height[idx(x, y)] : 100; }
   static constexpr int HILL = 7;                  // ab diesem Höhenunterschied zählt die Lage
@@ -250,5 +265,5 @@ private:
   friend struct Archive; template <class A> void serialize(A& a);
 };
 const char* resName(int r);
-bool clearLine(const World& w, V2 a, V2 b, int player);   // freie Bahn für eine Einheit
+bool clearLine(const World& w, V2 a, V2 b, int player, bool dry = true);   // freie Bahn für eine Einheit
 }

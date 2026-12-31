@@ -25,7 +25,7 @@ shot build/tmp/s/c1.png
 wait 3
 ground 0 1 0
 wait 10
-sim 900
+sim 2800
 wait 30
 expect count bridgefort = 1
 spawn spearman 1 5 -9 0

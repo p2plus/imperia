@@ -1,0 +1,26 @@
+material {
+  name : laub, shadingModel : subsurface, instanced : true, culling : none, vertexDomain : object, blending : masked, maskThreshold : 0.42, doubleSided : true,
+  postLightingBlending : multiply, requires : [ tangents, color, custom0, custom1 ],
+  parameters : [ { type : sampler2d, name : inst, format : float, precision : high }, { type : int, name : base }, { type : sampler2d, name : blatt }, { type : sampler2d, name : nebel } ],
+  variables : [ lage ]
+}
+vertex {
+#include "instanz.glsl"
+  void materialVertex(inout MaterialVertexInputs material) {
+    float t, mark, sway, deck; mat4 M = instanz(t, mark, sway, deck); vec4 g3 = global(3); vec3 p = getPosition().xyz, nrm = getCustom0().xyz; float T = g3.w, g = max(p.y - .3, 0.) * (1. + g3.x * 2.5);
+    p.x += (sin(T * 1.3 + M[3].x * .7) + .5 * sin(T * 4.1 + p.y * 9. + p.z * 7.)) * .015 * g; p.z += sin(T * 1.1 + p.x * 6.) * .010 * g;
+    material.lage = vec4(getCustom1().xy, deck, fract(dot(M[3].xz, vec2(.137, .291)))); material.worldPosition = getWorldFromModelMatrix() * (M * vec4(p, 1.)); material.worldNormal = normalize(mat3(M) * nrm);
+  }
+}
+fragment {
+#include "licht.glsl"
+  void material(inout MaterialInputs material) {
+    prepareMaterial(material); vec3 P = getUserWorldPosition(); vec2 uv = variable_lage.xy; vec4 t = texture(materialParams_blatt, uv), g0 = global(0), g2 = global(2); vec3 roh = getColor().rgb, c = pow(roh, vec3(2.2)); float s = variable_lage.w, v = sicht(P.xz); bool kern = uv.x < .02 && uv.y < .02, laub = roh.b < roh.r; float voll = 1.;
+    if (roh.r > roh.g) { c = mix(c * vec3(.13, .42, .10), c, g2.w); } else c = mix(c, vec3(.10, .17, .035), .35);
+    if (laub) { vec3 lf = mix(g0.rgb, g0.rgb * vec3(1.45, .55, .6), smoothstep(.35, .9, fract(s * 7.3))); c = mix(c, lf * (.35 + 2.6 * dot(c, vec3(.3, .59, .11))), g0.a); if (g2.z > .01) voll = kern ? step(g2.z, .15) : step(g2.z, streu(floor(P * 5.) + .5)); }
+    c *= mix(vec3(.72, .84, .80), vec3(1.12, 1.0, .72), s) * t.rgb * 1.9 * (kern ? .30 : 1.); float a = kern ? 1. : clamp((t.a - .42) / max(fwidth(t.a), .0001) + .5, 0., 1.);
+    if (variable_lage.z < .99) { float b = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); voll *= b > variable_lage.z ? 0. : 1.; }
+    float weiss = min(g2.x * 1.6, .85) * smoothstep(-.1, .6, getWorldGeometricNormalVector().y) * (kern ? .3 : 1.); c = mix(c, vec3(.70, .72, .75), weiss); c = grau(c, v); a *= voll;
+    material.baseColor = vec4(c * a, a); material.roughness = .62; material.reflectance = .35; material.ambientOcclusion = getColor().a * (kern ? .4 : 1.); material.thickness = kern ? 1. : .35; material.subsurfacePower = 6.; material.subsurfaceColor = c * vec3(1.0, 1.15, .35); material.postLightingColor = schleier(v);
+  }
+}

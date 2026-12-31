@@ -1,0 +1,24 @@
+# zwanzig Sekunden Schlacht für die Filament-Vorschau
+wait 5
+skirmish 1 2 1 0 0 11
+wait 5
+give 9000 9000 9000 9000
+ai
+sim 7000
+age 3
+key a11
+wait 60
+spawn legionary 0 60 -14 8
+spawn archer 0 48 -14 13
+spawn cavalry 0 24 -14 18
+spawn berserker 1 60 8 8
+spawn archer 1 48 8 13
+spawn cavalry 1 24 8 18
+near -1 11
+zoom 45
+wait 60
+charge 0 12 -4 12
+bench film build/tmp/s/live.bin
+wait 1230
+shot build/tmp/s/live_spiel.png
+wait 3

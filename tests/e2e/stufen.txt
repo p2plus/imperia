@@ -13,7 +13,7 @@ ui Stufe Gegner 2
 wait 3
 hover Stufe Gegner 1
 wait 30
-shot build/tmp/s/l1.png
+shot build/tmp/s/stufen1.png
 wait 3
 ui Spiel starten
 wait 30

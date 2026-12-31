@@ -309,7 +309,21 @@ class Model:
     # -- fertigstellen --
     far = {}
 
+    def _proportions(self, k=.80):
+        """Menschen: Kopf samt Helm und Haar auf erwachsene Größe verkleinern. Gemessen wird ab dem Hals, damit nichts abreißt."""
+        by = {p.name: p for p in self.parts}
+        if "arm_l" not in by or "body" not in by: return
+        y0, neck = by["arm_l"].pivot.y, by["arm_l"].pivot.z + .062; b = by["body"]
+        def near(v): return v.z > neck and abs(v.y - y0) < .24 and (abs(v.x) < .2 or v.z > neck + .07)
+        out = []
+        for f in b.faces:
+            vs = [Vector(v) for v in f[0]]; c = sum(vs, Vector()) / len(vs)
+            if near(c): vs = [Vector((v.x * k, y0 + (v.y - y0) * k, neck + (v.z - neck) * k)) if v.z > neck else v for v in vs]
+            out.append((vs,) + tuple(f[1:]))
+        b.faces[:] = out
+
     def finish(self, ground=True, ao=True, ao_dist=.7, exclude_ao=()):
+        self._proportions()
         baked = self._bake(ground, ao, ao_dist, exclude_ao)
         if LOD: Model.far[self.name] = baked; return self
         far = Model.far.pop(self.name, {}); parts = [p for p in self.parts if p.faces]

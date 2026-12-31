@@ -1,0 +1,52 @@
+# Werkstätten: Untermenü, Bau, Betrieb, Bild je Hütte
+wait 5
+skirmish 1 2 1 0 1 21
+wait 5
+karte
+age 2
+give 3000 3000 3000 3000
+weather clear
+ai_build mill
+ai_build mine
+ai_build fishery
+ai_build bakery
+ai_build smelter
+ai_build forester
+sim 5
+expect count fishery = 1
+expect count bakery = 1
+expect count smelter = 1
+expect count forester = 1
+unit villager
+wait 5
+ui Bauen: Wirtschaft
+wait 5
+ui Werkstätten
+wait 5
+ui Schmelzhütte
+wait 5
+shot build/tmp/s/werk0.png
+wait 3
+expect place = 1
+key esc
+wait 5
+sim 3000
+unit smelter
+center smelter 0
+zoom 13
+wait 90
+expect selected smelter = 1
+shot build/tmp/s/werk1.png
+wait 3
+center bakery 0
+wait 60
+shot build/tmp/s/werk2.png
+wait 3
+center fishery 0
+wait 60
+shot build/tmp/s/werk3.png
+wait 3
+center forester 0
+wait 60
+shot build/tmp/s/werk4.png
+wait 3

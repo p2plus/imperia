@@ -4,7 +4,7 @@ Echtzeit-Strategie für macOS: Römer, Wikinger, Japaner, Mongolen und Azteken, 
 
 ## Bauen
 
-Voraussetzungen: macOS 13 oder neuer, Xcode-Befehlszeilenwerkzeuge (`xcode-select --install`), CMake ab 3.24. Der erste Bau lädt raylib 5.5 und quickjs-ng 0.10.1. Blender wird nur zum Neuerzeugen der Modelle gebraucht.
+Voraussetzungen: macOS 13 oder neuer, Xcode-Befehlszeilenwerkzeuge (`xcode-select --install`), CMake ab 3.24. Der erste Bau lädt Filament 1.82, raylib 5.5 und quickjs-ng 0.10.1. Blender wird nur zum Neuerzeugen der Modelle gebraucht.
 
 ```
 ./build.sh                # bauen, Komponententests, dist/Imperia.app
@@ -89,10 +89,21 @@ Im *Schnellen Spiel* zeigt die Vorschau genau die Karte, die gespielt wird, mit 
 | Inselreich | Jedes Reich hat seine eigene Insel, ohne Brücken trifft sich niemand |
 | Zwillingsstrom | Zwei tiefe Ströme, dazwischen ein Goldstreifen, der niemandem gehört |
 
-- **Bauen:** Dorfbewohner auswählen, *Bauen: Wirtschaft → Brücke*, dann vom Ufer aus über das Wasser ziehen. Das erste Stück muss Land berühren.
+- **Bauen:** Dorfbewohner auswählen, *Bauen: Wirtschaft → Brücke*, dann ans Ufer klicken. Gebaut wird immer die ganze Brücke von Ufer zu Ufer, auch über Furt und Sumpf. Ziehen bestimmt die Richtung. Eine zerstörte Lücke schließt du genauso. Ein Stück dauert mit einem Arbeiter 30 Sekunden, mit mehreren geht es schneller.
 - **Nutzen:** Auf eigenen und verbündeten Brücken geht es ein Viertel schneller. In einer Furt sind alle langsamer.
 - **Gefahr:** Auch Feinde dürfen hinüber. Ein Turm am Brückenkopf lohnt sich, und eine Brücke lässt sich abreißen oder zerstören.
 - **Minikarte:** Brücken sind hell eingezeichnet. *Rohstoffe* hebt Gold, Stein und Nahrung hervor, *Truppen* blendet Einheiten ein und aus.
+
+### Bodenarten
+
+| Boden | Wirkung |
+|---|---|
+| Schwarzerde | Felder bringen 25 % mehr. Jedes Reich hat einen Flecken in der Nähe |
+| Heide | Felder bringen 20 % weniger |
+| Sumpf | trägt keine Gebäude. Fußvolk und Geschütze versinken darin und gehen außen herum. Reiter kommen nur im Galopp hindurch: Bleiben sie stehen, versinken auch sie. Eine Brücke führt sicher hinüber |
+| Geröll | bremst Reiter und Belagerung um ein Viertel, Fußvolk nicht |
+
+Beim Platzieren eines Feldes steht der Bodenertrag oben im Bild. Auf der Minikarte haben alle Bodenarten eigene Farben.
 
 ## Einstellungen
 
@@ -166,7 +177,7 @@ Jedes Volk erforscht im dritten Zeitalter in der Kaserne eine eigene Formation: 
 
 ### Helden
 
-Ab dem zweiten Zeitalter bildet das Dorfzentrum einen Helden aus. Du wählst einen von vieren, nur einer dient zur selben Zeit. Fällt er, wählst du neu. Der *Heilruf* heilt Truppen im Umkreis und braucht danach eine Pause.
+Ab dem zweiten Zeitalter bildet das Dorfzentrum einen Helden aus. Du wählst einen von vieren, nur einer dient zur selben Zeit. Fällt er, darf erst nach 300 Sekunden ein neuer antreten (für Mods: `respawn` im Feld `hero`). Der *Heilruf* heilt Truppen im Umkreis und braucht danach eine Pause.
 
 | Volk | Helden |
 |---|---|
@@ -207,6 +218,17 @@ Nur Azteken: Jeder besiegte Krieger bringt Gunst, je wertvoller, desto mehr. Der
 | Sonne | 40 | Krieger schlagen 40 Sekunden lang 20 % härter zu |
 | Regen | 30 | Dorfbewohner sammeln 60 Sekunden lang 25 % schneller |
 | Federschlange | 50 | Krieger laufen 40 Sekunden lang 15 % schneller, alle Einheiten heilen 1,5 Leben je Sekunde |
+
+**Werkstätten** stehen im Baumenü Wirtschaft unter *Werkstätten*. Sie arbeiten von selbst, ohne Dorfbewohner:
+
+| Werkstatt | Ab | Braucht | Bringt |
+|---|---|---|---|
+| Fischerhütte | 1. Zeitalter | Ufer, höchstens zwei Kacheln entfernt | 6 Nahrung alle 10 s, auch im Winter |
+| Försterei | 2. Zeitalter | freie Wiese | alle 14 s ein neuer Baum im Umkreis von 6 Kacheln, bis dort 34 stehen |
+| Backhaus | 2. Zeitalter | Mühle und bestellte Felder im Umkreis von 9 Kacheln, 4 Holz je Gang | 2 Nahrung je Feld alle 10 s, höchstens für 6 Felder |
+| Schmelzhütte | 2. Zeitalter | Bergwerk im Umkreis von 9 Kacheln, 8 Holz je Gang | 6 Gold alle 10 s |
+
+Fischer- und Schmelzhütten im Umkreis von 9 Kacheln teilen sich Fang und Erz, viele nebeneinander lohnen also nicht. Öfen rühren die letzten 60 Holz nicht an. Ruht eine Werkstatt, steht der Grund im Infofeld.
 
 **Chinampa** (Azteken): Feld am Ufer, höchstens drei Kacheln vom Wasser. Es liefert 30 % mehr als ein gewöhnliches Feld, hält länger und braucht keinen Bauernhof.
 
@@ -250,6 +272,7 @@ Verfügbar sind `unit`, `building`, `tech`, `faction`, `weather`, `patch` und `a
 | Volk | `favor`, `favorMax`, `blessings` | Gunst in Prozent vom Wert Besiegter, Obergrenze, Liste der Segen (`cost`, `time`, `attack`, `speed`, `gather`, `mend`) |
 | Gebäude | `shore`, `yield` | größter Abstand zum Wasser, Ertrag als Faktor |
 | Volk | `wagon`, `thicket` | Einheit, die abgebaute Lager trägt; Reiter sind im Wald um so viel Prozent langsamer |
+| Gebäude | `craft` | Werkstatt: `{ out, amount, every, fuel, fields, range, max }`, alle `every` Sekunden `amount` von `out` für `fuel` Holz; `fields` zählt bestellte Felder im Umkreis `range`, höchstens `max`; `plants` pflanzt stattdessen Bäume bis `max` |
 | Gebäude | `packs`, `relay` | lässt sich auf einen Wagen laden; Reiter in diesem Umkreis bekommen frische Pferde |
 | Einheit | `gallop` | schießt in voller Bewegung |
 

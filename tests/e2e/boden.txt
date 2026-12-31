@@ -1,0 +1,24 @@
+# Bodenarten: Sumpf, Heide, Schwarzerde, Geröll
+wait 5
+skirmish 1 2 1 0 0 21
+wait 5
+karte
+weather clear
+zoom 20
+soil 6
+wait 40
+shot build/tmp/s/boden6.png
+wait 3
+soil 7
+wait 40
+shot build/tmp/s/boden7.png
+wait 3
+soil 8
+wait 40
+shot build/tmp/s/boden8.png
+wait 3
+soil 9
+wait 40
+shot build/tmp/s/boden9.png
+wait 3
+expect count towncenter = 1

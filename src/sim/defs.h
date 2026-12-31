@@ -1,5 +1,6 @@
 #pragma once
 // Spieldaten (kommen aus JavaScript) und Ganzzahl-Mathematik der Simulation.
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -36,7 +37,7 @@ struct Stats {
 struct Bonus { uint32_t tag; int dmg; };
 
 // Fähigkeit und Ausstrahlung eines Helden
-struct Hero { bool on = false; int heal = 0, healRange = 0, cooldown = 0; int auraRange = 0, attack = 100, speed = 100, armor = 0; bool steadfast = false; std::string title, pro, con; };   // heal in LP; attack/speed in Prozent; steadfast: Truppen im Umkreis geraten nicht in Panik   // chance je Klima
+struct Hero { bool on = false; int heal = 0, healRange = 0, cooldown = 0, respawn = 0; int auraRange = 0, attack = 100, speed = 100, armor = 0; bool steadfast = false; std::string title, pro, con; };   // heal in LP; attack/speed in Prozent; steadfast: Truppen im Umkreis geraten nicht in Panik   // chance je Klima
 struct Def {                        // Einheit oder Gebäude
   std::string id, name, desc, icon, model;            // model: abweichender Modellname (Mods)
   bool isBuilding = false;
@@ -55,6 +56,8 @@ struct Def {                        // Einheit oder Gebäude
   // Gebäude
   int w = 1, h = 1; uint8_t drop = 0; int food = 0;
   int shore = 0; double yield = 1;   // shore: so viele Uferkacheln muss der Rand berühren; yield: Ertrag eines Feldes
+  // Werkstatt: alle `every` Schritte `amount` von `out`, kostet `fuel` Holz. per: zählt bewirtschaftete Felder im Umkreis (höchstens max). plants: pflanzt stattdessen Bäume
+  struct Craft { int out = -1, amount = 0, every = 0, fuel = 0, range = 7, max = 1; bool fields = false, plants = false; } craft;
   bool gallop = false;       // schießt auch in Bewegung
   bool packs = false;        // Gebäude: lässt sich von einem Wandervolk auf Wagen laden
   bool stealth = false; std::string buildsSel; uint32_t builds = 0;   // stealth: unsichtbar, bis er zuschlägt oder entdeckt wird; builds: Soldaten dürfen Gebäude mit diesen Merkmalen errichten
@@ -82,7 +85,7 @@ struct Tech {
 struct Blessing { std::string id, name, desc, icon; int cost = 50, time = 40 * TPS, attack = 100, speed = 100, gather = 100, mend = 0; };   // Segen gegen Gunst: Werte in Prozent, mend in Hundertstel LP je Sekunde
 struct Faction {
   std::string id, name, adjective, motto, desc, uniqueId, uniqueTechId; int music = 0, order = 99;
-  std::vector<std::string> leaders; std::vector<Effect> effects;
+  std::vector<std::string> crops, leaders; std::vector<Effect> effects;
   std::vector<std::string> lacksId, strong, weak;     // was dieses Volk nicht kennt; Stärken und Schwächen für die Anzeige
   std::vector<uint8_t> noDef, noTech; std::vector<std::pair<std::string, double>> costMul; int loot = 0, wallPosts = 0, torch = 0, thicket = 0; std::string wagonId; int wagon = -1;   // Wandervolk: diese Einheit trägt abgebaute Gebäude
   int favor = 0, favorMax = 100, greenwood = 0; std::vector<Blessing> blessings;   // favor: Gunst in Prozent des Werts besiegter Krieger; greenwood: Fußvolk ist zwischen Bäumen um so viel Prozent schneller
@@ -92,6 +95,7 @@ struct Faction {
 };
 
 struct WeatherDef { std::string id, name, desc, look; int speed = 1000, farm = 1000; double range = 0; int los = 0; int minTime = 40 * TPS, maxTime = 90 * TPS; int chance[3] = {0, 0, 0}; bool fire = true; int windMin = 0, windMax = 250, bolts = 0; };   // fire: Brandpfeile möglich; wind: Stärke in Promille; bolts: mittlerer Abstand der Blitzeinschläge in Schritten, 0 = keine
+struct SeasonDef { std::string id, name, desc; int length = 1200 * TPS; int farm[3] = {1000, 1000, 1000}; std::vector<std::array<int, 3>> chance; };   // farm: Feldertrag je Klima in Promille; chance: Wetterhäufigkeit, schon mit den Vorgaben aus dem Wetter verrechnet
 enum class Goal : uint8_t { Conquer, Build, Have, Age, Tech, Gather, Kill, Raze, Survive };
 struct Objective { Goal type = Goal::Conquer; std::string text, what; int ref = -1, count = 1; };
 struct Trigger { int at = 0; std::string text; int owner = -1; std::vector<std::pair<std::string, int>> units; int res[NRES] = {0, 0, 0, 0}; bool attack = false; };
@@ -99,7 +103,7 @@ struct MissionPlayer { std::string faction, name; int difficulty = 0, team = -1,
 struct Mission { std::string id, campaign, title, briefing, victory; uint64_t seed = 1; int size = 96, climate = 0, timeLimit = 0; std::string weather; std::vector<MissionPlayer> players; std::vector<Objective> goals; std::vector<Trigger> triggers; };
 
 struct Defs {
-  std::vector<WeatherDef> weathers; std::vector<Mission> missions;
+  std::vector<WeatherDef> weathers; std::vector<SeasonDef> seasons; std::vector<Mission> missions;
   std::vector<Def> defs; std::vector<Tech> techs; std::vector<Faction> factions; std::vector<std::string> tags;
   int find(const std::string& id) const; int findTech(const std::string& id) const; int findFaction(const std::string& id) const; int findWeather(const std::string& id) const; int findMission(const std::string& id) const;
   uint32_t tag(const std::string& t);                 // legt an

@@ -17,4 +17,4 @@ zoom 34
 wait 60
 shot build/tmp/s/b2.png
 wait 3
-expect count bridge > 0
+expect total bridge > 0

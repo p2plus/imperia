@@ -25,13 +25,13 @@ const STYLE = {
   // Die Steppe kommt zu Pferd: zermürben, weglocken, umfassen. Katapulte räumen am Ende die Mauern weg
   mongol: { plans: { decoy: 4, pincer: 3, storm: 1, siege: 1 }, spearman: 0.6, horsearcher: 3.4, keshig: 1.8, cavalry: 0.8, towers: 1, fort: 0.25, gap: 0.8, size: 1.05, siege: { ram: 2, catapult: 4 },
     build: ["barracks", "archery", "stable", "smithy", "siegeworks", "archery:2", "market", "stable:2"],
-    techs: ["loom", "doubleaxe", "plow", "goldmining", "blades1", "armor1", "wheelbarrow", "horseshoe", "keshig2", "hornbow", "cavalry2", "blades2", "armor2"] },
+    techs: ["loom", "doubleaxe", "plow", "goldmining", "blades1", "armor1", "wheelbarrow", "horseshoe", "nerge", "keshig2", "hornbow", "cavalry2", "blades2", "armor2"] },
   // Der Dreibund kommt zu Fuß und in Massen: Adler überfallen, Jaguare brechen die Reihen, der Tempel gibt den Segen dazu
   aztec: { plans: { storm: 2.5, pincer: 2.5, decoy: 1.5, siege: 0.8 }, spearman: 0.8, jaguar: 3, eagle: 1.2, atlatl: 2.1, towers: 2, fort: 0.35, gap: 0.8, size: 1.15, siege: { ram: 5 },
     build: ["barracks", "archery", "smithy", "barracks:2", "temple", "siegeworks", "market", "barracks:3"],
-    techs: ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "conscription", "jaguar2", "obsidian", "ram2", "arrows1", "bowsaw", "blades2"] },
+    techs: ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "conscription", "calmecac", "jaguar2", "obsidian", "ram2", "arrows1", "bowsaw", "blades2"] },
 };
-const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "conscription", "plunder", "fortification", "spearman2", "coinage", "bowsaw", "croprotation", "arrows1", "legionary2", "berserker2", "samurai2", "keshig2", "hornbow", "jaguar2", "obsidian", "testudo", "shieldwall", "cranewing", "bushido", "swordsman2", "archer2", "cavalry2", "medicine", "blades2", "armor2", "arrows2", "leather1", "horseshoe", "masonry", "ballistics", "ram2", "stonemining"];
+const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "conscription", "plunder", "fortification", "spearman2", "coinage", "bowsaw", "croprotation", "arrows1", "legionary2", "berserker2", "samurai2", "keshig2", "hornbow", "jaguar2", "obsidian", "viae", "nerge", "calmecac", "testudo", "shieldwall", "cranewing", "bushido", "swordsman2", "archer2", "cavalry2", "medicine", "blades2", "armor2", "arrows2", "leather1", "horseshoe", "masonry", "ballistics", "ram2", "stonemining"];
 for (const f in STYLE) STYLE[f].techs = STYLE[f].techs.concat(TECHS.filter(t => !STYLE[f].techs.includes(t)));   // zuerst das Eigene, dann der Rest
 const POWER = { militia: 0.6, spearman: 1, swordsman: 1.5, archer: 1.3, cavalry: 2, legionary: 2.1, berserker: 2.1, samurai: 2, ram: 0.4, catapult: 1.8, axethrower: 1.35, yabusame: 2, shinobi: 1, scorpio: 1.9, horsearcher: 1.7, keshig: 2.4, jaguar: 1.9, eagle: 1.5, atlatl: 1.35 };
 const AT = { spearman: "barracks", swordsman: "barracks", archer: "archery", axethrower: "archery", cavalry: "stable", yabusame: "stable", shinobi: "barracks", horsearcher: "archery", keshig: "stable", eagle: "barracks", atlatl: "archery" }, LINE = Object.keys(AT), SIEGE = ["ram", "catapult", "scorpio"];   // grober Kampfwert je Mann
@@ -101,9 +101,9 @@ ai((me, cmd) => {
   if (upWish) { if (cmd.can(ageTech)) { if (cmd.research(ageTech)) cmd.log("Aufstieg", ageTech); else keep = { ...ageCost }; } }
   // Forschung: die nächste wichtige Technologie auswählen und dafür ansparen, sonst frisst die Ausbildung alles auf
   const ECO = ["loom", "doubleaxe", "plow", "goldmining", "wheelbarrow", "bowsaw", "croprotation", "coinage"];
-  let goal = null; if (L.techs && !upWish && !threat.length && now > (m.techAt || 0)) { goal = S.techs.find(t => !me.techs[t] && (ECO.includes(t) ? vill.length > 12 : mil.length > 7) && cmd.can(t)); if (goal) { const c = cmd.cost(goal); for (const r in c) keep[r] += c[r]; } }
+  let goal = null; if (L.techs && !upWish && !threat.length && now > (m.techAt || 0)) { goal = S.techs.concat(plan.techs).find(t => !me.techs[t] && (ECO.includes(t) ? vill.length > 12 : mil.length > 7) && cmd.can(t)); if (goal) { const c = cmd.cost(goal); for (const r in c) keep[r] += c[r]; } }
   // Held: ab dem zweiten Zeitalter wird für ihn gespart, sobald ein kleines Heer steht
-  const heroGone = !me.heroIn && L.every < 5 && me.age >= 2 && !me.units.some(u => u.hero) && !me.buildings.some(b => b.items.some(i => i.startsWith("hero_"))), heroWish = heroGone && mil.length >= 5 && !threat.length && !(upWish && mil.length < 16) && now > (m.heroT || 0) + 60;
+  const heroGone = !me.heroIn && L.every < 5 && me.age >= 2 && me.units.filter(u => u.hero).length < me.maxHeroes && !me.buildings.some(b => b.items.some(i => i.startsWith("hero_"))), heroWish = heroGone && mil.length >= 5 && !threat.length && !(upWish && mil.length < 16) && now > (m.heroT || 0) + 60;
   if (heroWish) { goal = null; const c = cmd.cost("hero_" + me.faction + "_1"); keep = { food: 0, wood: 0, gold: 0, stone: 0, ...c }; }
   const spend = { ...res };
   // Solange der Ring offen ist, gehört ein Teil des Holzes dem Wall, sonst schnappen es ihm Häuser und Truppen weg
@@ -173,7 +173,7 @@ ai((me, cmd) => {
     const mill = done("mill")[0], pit = done("mine")[0], camp0 = done("lumbercamp")[0], fields = done("farm").length + done("chinampa").length;
     (B("fishery").length < 2 && vill.length > 12 && shop("fishery", home, 26, 60)) || (mill && fields > 4 && !B("bakery").length && shop("bakery", mill, 8, 60)) || (pit && !B("smelter").length && vill.length > 20 && shop("smelter", pit, 8, 160)) || (camp0 && !B("forester").length && vill.length > 24 && now > 900 && shop("forester", camp0, 7, 120)); }
   const toward = front0 ? { x: front0.ix, y: front0.iy } : { x: home.x + (me.W / 2 - home.x) * 0.25, y: home.y + (me.H / 2 - home.y) * 0.25 };
-  const military = (type, n) => { if (B(type).length < n && !sites.some(s => s.type === type)) return ["market", "temple"].includes(type) && put(type, back, 0, 13, 2, 3) || put(type, toward, 0, 18, 2, 3) || put(type, home, 4, 22, 1, 3); };
+  const military = (type, n) => { if (B(type).length < n && !sites.some(s => s.type === type)) return ["market", "temple", "wonder"].includes(type) && put(type, back, 0, 13, 2, 3) || put(type, toward, 0, 18, 2, 3) || put(type, home, 4, 22, 1, 3); };
   // Türme dorthin, wo sie zählen: hinter die Tore, an die Anmarschwege, dann auf die Feindseite bedrohter Lager. Nie zwei auf einem Fleck.
   const guardTower = () => { if (!m.guard) return false; const own = B("tower").concat(B("castle")), c = []; const add = (x, y, w) => { if (!own.some(t => dist(t, { x, y }) < 7)) c.push({ x, y, w }); };
     if (m.fort && m.fort.gates) for (const g of m.fort.gates) { const x = g.x + (g.v ? 0.5 : 1.5), y = g.y + (g.v ? 1.5 : 0.5), l = dist(home, { x, y }) || 1; add(x + (home.x - x) / l * 3, y + (home.y - y) / l * 3, 4 - (front0 ? dist(front0, { x, y }) * 0.08 : 0)); }
@@ -238,6 +238,7 @@ ai((me, cmd) => {
       if (t === "tower") { if (res.stone >= 150) guardTower(); } else if (!military(t, n) && mil.length > 4 && !threat.length && !upWish) spend.wood -= Math.min(spend.wood, cmd.cost(t).wood || 0); break; }
     if (res.wood > 450 && L.trainers > 1) { military("barracks", L.trainers); if ((S.archer || S.axethrower || S.atlatl * 1.2) > 2) military("archery", 2); }
     if (vill.length > 24 * L.vill && res.wood > 260) military("market", 1);
+    if (me.age === 3 && cmd.can("wonder") && mil.length > 16 && !threat.length) military("wonder", 1);   // nur mit Mods, die ein Weltwunder kennen
     if (me.age === 3 && L.trainers > 1) { if (mil.length > 8) military("temple", 1); if (res.stone > 420) military("castle", S.towers > 1 ? 2 : 1); }
     if (done("market").length && m.n % 4 === 0) {        // Überschuss verkaufen, Mangel decken
       for (const r of ["wood", "food", "stone"]) if (res[r] > (r === "stone" && !B("castle").length ? 900 : 700) + (keep[r] || 0) && me.prices[r].sell > 35) { cmd.trade("sell", r); break; }
@@ -353,7 +354,7 @@ ai((me, cmd) => {
   // ---- Truppen: Zusammensetzung nach Vorliebe und Gegner ----
   const n = {}; for (const u of mil) n[u.type] = (n[u.type] || 0) + 1; for (const b of me.buildings) for (const i of b.items) n[i] = (n[i] || 0) + 1;
   const see = t => m.seen[t] || 0, inf = see("spearman") + see("swordsman") + see("legionary") + see("berserker") + see("samurai") + see("jaguar") + see("eagle"), far = see("archer") + see("axethrower") + see("atlatl");
-  const want = {}; for (const t of LINE.concat(me.unique)) if (S[t]) want[t] = S[t];
+  const want = {}; for (const t of LINE.concat(me.unique)) if (S[t]) want[t] = S[t]; for (const t in plan.units) want[t] = plan.units[t].want || 1;   // Truppen aus Mods
   const more = (t, v) => { if (want[t]) want[t] += v; };
   more("spearman", (see("cavalry") + see("yabusame") + see("horsearcher") + see("keshig")) * 0.9); more("archer", inf * 0.16); more("axethrower", inf * 0.12); more("yabusame", (see("catapult") + see("scorpio")) * 0.5); more("horsearcher", inf * 0.12 + (see("catapult") + see("scorpio")) * 0.4 - (see("archer") + see("yabusame")) * 0.25); more("eagle", far * 0.3 + see("yabusame") * 0.3 + (see("catapult") + see("scorpio")) * 0.6); more("atlatl", (see("legionary") + see("samurai") + see("keshig") + see("cavalry") + see("yabusame")) * 0.35 + see("horsearcher") * 0.5); more("keshig", (far + see("yabusame") + see("horsearcher")) * 0.7); more("cavalry", far * 0.35 + (see("catapult") + see("ram") + see("scorpio")) * 0.6); more("swordsman", see("spearman") * 0.2); more(me.unique, see("swordsman") * 0.15);
   if (me.age >= 2) want.spearman *= 0.7;
@@ -364,7 +365,7 @@ ai((me, cmd) => {
     const types = Object.keys(want).filter(t => cmd.can(t)).sort((a, b) => (n[a] || 0) / want[a] - (n[b] || 0) / want[b]); let free = me.buildings.reduce((k, b) => k + (b.done && b.items.length < 2 && ["barracks", "archery", "stable"].includes(b.type) ? 1 : 0), 0);
     // Fehlt das Gold für die gewünschte Truppe, wird gespart statt mit Speeren aufgefüllt; bei Gefahr oder vollen Lagern zählt jeder Mann
     const share = t => (n[t] || 0) / want[t], plenty = threat.length > 3 || (res.food > 550 && res.wood > 350);
-    for (let i = 0; i < 4 && free > 0; i++) for (const t of types) { const c = cmd.cost(t); if (!ok(c, pressing)) continue; if (!plenty && !pressing && share(t) > share(types[0]) * 1.3 + 2) continue; const at = AT[t] || "barracks", b = done(at).filter(x => x.items.length < 2)[0]; if (!b) continue; if (cmd.train(t, [b.id])) { b.items.push(t); take(c); n[t] = (n[t] || 0) + 1; free--; break; } }
+    for (let i = 0; i < 4 && free > 0; i++) for (const t of types) { const c = cmd.cost(t); if (!ok(c, pressing)) continue; if (!plenty && !pressing && share(t) > share(types[0]) * 1.3 + 2) continue; const at = AT[t] || (plan.units[t] && plan.units[t].at) || "barracks", b = done(at).filter(x => x.items.length < 2)[0]; if (!b) continue; if (cmd.train(t, [b.id])) { b.items.push(t); take(c); n[t] = (n[t] || 0) + 1; free--; break; } }
   }
   if (m.n % 15 === 1) { const G = m.fort && m.fort.gates && (front0 ? nearest(m.fort.gates, front0) : m.fort.gates[0]), r = !G && front0 ? { x: home.x + (front0.x - home.x) * 0.7, y: home.y + (front0.y - home.y) * 0.7 } : G ? { x: home.x + (G.x - home.x) * 0.65, y: home.y + (G.y - home.y) * 0.65 } : { x: home.x + (me.W / 2 - home.x) * 0.32, y: home.y + (me.H / 2 - home.y) * 0.32 }, p = cmd.placeNear("house", r.x, r.y, 0, 8, 1) || r; if (!m.rally || dist(m.rally, home) > 30 || dist(p, m.rally) > 7 && now - (m.rallyAt || -999) > 240 && m.state !== "attack") { m.rally = { x: p.x + 1, y: p.y + 1 }; m.rallyAt = now; } const pb = me.buildings.filter(b => b.done && ["barracks", "archery", "stable", "siegeworks"].includes(b.type)); if (pb.length) cmd.rally(ids(pb), m.rally.x, m.rally.y); }
   const rally = m.rally || toward;
@@ -494,7 +495,7 @@ ai((me, cmd) => {
     if (go && known.length && L.micro) { const t = w && w.t || nearest(known, home); if (t.id && !cmd.reach(rally.x, rally.y, t.id) && !me.enemies.some(e => BARRIER.includes(e.type))) go = false; }
     if (go && !known.length && now < L.firstAttack + 600 + me.W * 2) go = false;      // ohne Kunde vom Feind kein Feldzug; erst nach langer Zeit sucht das Heer selbst
     if (go) { m.state = "attack"; m.grit = cmd.random() < 0.35 ? 99 : 1.6 + cmd.random() * 0.9; m.host = ids(army);   // Mut dieser Welle: ein Drittel ficht den Angriff bis zum Ende aus
-      m.relief = null; m.reg = { x: rally.x, y: rally.y, end: now + 50 }; m.regAt = 0; m.launched = pop; m.wave++; m.lastAttack = now; m.foe = w ? w.id : undefined; m.flank = null; m.odds = 0; m.plan = null; m.choose = L.micro && pop >= 9; cmd.log("Angriff", m.wave, "mit", pop);
+      m.relief = null; m.reg = { x: rally.x, y: rally.y, end: now + 50 }; m.regAt = 0; m.launched = pop; m.wave++; m.lastAttack = now; const wd = me.enemies.find(e => e.type === "wonder"); m.foe = wd ? wd.owner : w ? w.id : undefined; m.flank = null; m.odds = 0; m.plan = null; m.choose = L.micro && pop >= 9; cmd.log("Angriff", m.wave, "mit", pop);
       // Bereitstellung: das Heer sammelt sich erst außer Sicht des Ziels, dann geht es gemeinsam los
       m.mark = null; const t = aim(), chase = m.chase; m.chase = false; m.muster = null; if (chase) { m.reg = null; m.choose = false; if (t) goAll(army, t); } else if (t && dist(t, rally) > 34) { const l = dist(t, rally); let p = null, bq = -1e9; m.sides = m.sides || [];
       // Welche Seite? Feindliche Türme und die zuletzt genommene Richtung zählen dagegen, ein langer Umweg auch.

@@ -93,3 +93,9 @@ tech("hornbow", { name: "Hornbogen", desc: "Reflexbögen aus Horn und Sehne: Rei
   effects: [{ stat: "attack", sel: "horsearcher", add: 1 }, { stat: "range", sel: "horsearcher", add: 0.75 }] });
 tech("obsidian", { name: "Obsidianklingen", desc: "Frisch geschlagener Vulkanstein, schärfer als Stahl: Infanterie +2 Angriff, Atlatl-Werfer +1 Angriff und +0,5 Reichweite.", at: "barracks", age: 3, faction: "aztec", icon: "icon_sword2", cost: { food: 280, gold: 200 }, time: 45,
   effects: [{ stat: "attack", sel: "infantry", add: 2 }, { stat: "attack", sel: "atlatl", add: 1 }, { stat: "range", sel: "atlatl", add: 0.5 }] });
+tech("viae", { name: "Straßenbau", desc: "Gepflasterte Wege für die Legionen: Infanterie und Belagerungsgerät 6 % schneller, Dorfbewohner tragen 10 % mehr.", at: "market", age: 2, faction: "roman", icon: "icon_wheelbarrow", cost: { food: 180, stone: 120 }, time: 40,
+  effects: [{ stat: "speed", sel: "infantry", mul: 1.06 }, { stat: "speed", sel: "siege", mul: 1.06 }, { stat: "carry", sel: "villager", mul: 1.1 }] });
+tech("nerge", { name: "Große Treibjagd", desc: "Nerge: Das ganze Heer übt im Ring der Jagd. Wild bringt 40 % schneller Nahrung, Reiter sehen eine Kachel weiter und werden 12 % schneller ausgebildet.", at: "stable", age: 2, faction: "mongol", icon: "unit:horsearcher", cost: { food: 140, wood: 100 }, time: 35,
+  effects: [{ stat: "gather.hunt", sel: "villager", mul: 1.4 }, { stat: "los", sel: "cavalry", add: 1 }, { stat: "trainTime", sel: "stable", mul: 0.88 }] });
+tech("calmecac", { name: "Calmecac", desc: "Die Schule der Krieger und Priester: Infanterie +10 Leben, die Kaserne bildet 12 % schneller aus.", at: "temple", age: 2, faction: "aztec", icon: "icon_conscription", cost: { food: 180, gold: 80 }, time: 38,
+  effects: [{ stat: "hp", sel: "infantry", add: 10 }, { stat: "trainTime", sel: "barracks", mul: 0.88 }] });

@@ -118,6 +118,14 @@ Beim Platzieren eines Feldes steht der Bodenertrag oben im Bild. Auf der Minikar
 
 *Freund und Feind* zeigt dich blau, Verbündete in kühlen und Gegner in warmen Farben. Die letzte Aufstellung im Schnellen Spiel bleibt gespeichert.
 
+## Sprache
+
+Deutsch und Englisch, umschaltbar oben rechts im Hauptmenü oder unter Einstellungen → Anzeige. Beim ersten Start gilt die Systemsprache. Eine weitere Sprache ist eine Datei in `data/lang/`, zum Beispiel `fr.txt`: erste Zeile `@name Français`, danach je Zeile `Deutscher Text => Übersetzung`. `SPRACHE=en tests/e2e.sh` spielt alle Abläufe in der Sprache durch und schreibt fehlende Texte nach `build/tmp/e2e/*.fehlt`.
+
+## Technologiebaum
+
+Hauptmenü → Technologiebaum, in der Partie mit O. Zeilen sind Zeitalter, Spalten sind Entwicklungslinien unter ihrem Gebäude. Lila gehört nur diesem Volk, dunkel mit rotem Kreuz fehlt ihm, grün umrandet hast du schon. Ziehen, Mausrad, zwei Finger oder Pfeiltasten verschieben den Baum. Eingeschaltete Mods erscheinen auch hier.
+
 ## Computergegner
 
 Im *Schnellen Spiel* wählst du für jeden Gegner Volk und Stufe einzeln, in der Kampagne „Leichter", „Normal" oder „Schwerer".
@@ -255,7 +263,29 @@ Kampferprobte Truppen steigen auf: Nach 3 besiegten Gegnern werden sie Veteranen
 
 ## Eigene Mods
 
-Lege `.js`-Dateien nach `~/Library/Application Support/Imperia/mods/` und starte das Spiel neu. Sie laden nach den Grunddaten in alphabetischer Reihenfolge. Das Hauptmenü nennt geladene Mods. Ein vollständiges Beispiel steht in `mods/beispiel_kurier.js`:
+Hauptmenü → **Mods**. Ein Klick schaltet einen Mod ein oder aus, das wirkt sofort und ohne Neustart. Mehrere Mods lassen sich mischen; sie laden in der Reihenfolge, in der die Liste sie zeigt, der letzte hat recht. Macht ein Mod einen Fehler, schaltet das Spiel nur ihn ab und zeigt den Grund in Rot.
+
+| Mitgeliefert | Spielt sich wie |
+|---|---|
+| Goldene Zeit | klassisches Zeitalter-RTS: eine Ausbaustufe mehr, Elitetruppen, längere Partien |
+| Heldenzeit | bis zu drei Helden zugleich, kleine, zähe Heere |
+| Schlachtfeld | Basisbau: viel Gold, schnelle Gebäude, frühe Belagerung |
+| Schwarm | Masse und Tempo: billige, leichte Truppen |
+| Weltwunder | Aufbau: langsame Forschung, Sieg durch ein Weltwunder, das zehn Minuten steht |
+| Handwerk | Siedeln: ergiebige Werkstätten, teure Soldaten |
+| Kurier | kleine Vorlage zum Nachbauen |
+
+Mod-Dateien anderer Spiele kann IMPERIA nicht laden: Die Formate passen nicht, und die Inhalte gehören deren Rechteinhabern.
+
+**Eigene Mods hinzufügen:** Ordner, `.js` oder `.zip` aufs Fenster ziehen oder über „Mod-Ordner öffnen“ hineinlegen und „Neu einlesen“ klicken. Ein Mod ist ein Ordner:
+
+```
+mein-mod/
+  mod.txt           name, stil, version, von, text – je Zeile „name: Mein Mod“
+  regeln.js         eine oder mehrere .js-Dateien
+  lang/en.txt       Übersetzung, freiwillig: „Deutsch => English“
+  models/*.impm     eigene Modelle, freiwillig, z. B. roman_kurier.impm; neue Modelle erscheinen nach einem Neustart
+```
 
 ```js
 unit("kurier", { name: "Kurier", model: "cavalry", trainAt: "towncenter", age: 1, cost: { food: 80 }, time: 16,
@@ -263,7 +293,17 @@ unit("kurier", { name: "Kurier", model: "cavalry", trainAt: "towncenter", age: 1
 patch("house", { cost: { wood: 40 } });   // vorhandene Werte ändern
 ```
 
-Verfügbar sind `unit`, `building`, `tech`, `faction`, `weather`, `patch` und `ai`. Einige Felder für eigene Völker:
+Verfügbar sind `unit`, `building`, `tech`, `faction`, `weather`, `season`, `mission`, `patch` und `ai`. Für ganze Regelsätze:
+
+| Befehl | Wirkung |
+|---|---|
+| `rules({ start: { food: 400 }, age: 2, villagers: 8, heroes: 3, units: { swordsman: 2 } })` | Startvorräte, Startzeitalter, Dorfbewohner, Helden zugleich, zusätzliche Truppen. Missionen haben eigene Vorräte und Truppen |
+| `each("units", u => ({ hp: u.hp * 2 }))` | geht alle Einträge durch (`units`, `buildings`, `techs`, `factions` …) und ändert sie; ohne Rückgabe bleibt der Eintrag |
+| `scale(kosten, 0.5)` | rechnet Kosten um, gerundet auf 5 |
+| `building("…", { wonder: 600 })` | Weltwunder: Steht es so viele Sekunden, gewinnt das Reich |
+| `aiHint({ techs: ["…"], units: { kurier: { at: "stable", want: 1 } } })` | sagt Computergegnern, was sie erforschen und ausbilden sollen |
+
+ Einige Felder für eigene Völker:
 
 | Wo | Feld | Bedeutung |
 |---|---|---|
@@ -278,7 +318,7 @@ Verfügbar sind `unit`, `building`, `tech`, `faction`, `weather`, `patch` und `a
 
 Computergegner rufen dazu `cmd.bless(tempel, nummer)`, `cmd.pack` und `cmd.settle` auf und lesen `me.favor`, `me.blessed` und `me.blessings`.
 
-Die Dateien in `data/` zeigen alle Felder im Einsatz, `data/ai/ai.js` ist der komplette Computergegner. Entfernungen stehen in Kacheln, Zeiten in Sekunden. Spielstände passen nur zu den Daten, mit denen sie entstanden sind.
+Die Dateien in `data/` zeigen alle Felder im Einsatz, `data/ai/ai.js` ist der komplette Computergegner. Entfernungen stehen in Kacheln, Zeiten in Sekunden. Spielstände passen nur zu den Daten, mit denen sie entstanden sind; fehlt ein Mod, nennt ihn das Spiel beim Laden. Auch KI-Partien ohne Bild gehen mit Mods: `build/release/imperia_headless --cross --mods heldenzeit,schwarm`.
 
 ## Modelle neu erzeugen
 

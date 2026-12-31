@@ -1,0 +1,4 @@
+Schwarm => Swarm
+Masse und Tempo => mass and speed
+Erhöht die Bevölkerungsgrenze um 15. => Raises the population limit by 15.
+Alles geht schneller: billige, leichte Truppen in Massen, kurze Ausbildung, große Häuser. Wer zögert, wird überrannt. => Everything is faster: cheap, light troops in masses, short training, big houses. Hesitate and you get overrun.

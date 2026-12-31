@@ -1,0 +1,3 @@
+Schlachtfeld => Battlefield
+Basisbau und Belagerung => base building and siege
+Goldadern sind alles: Abbau und Schmelzhütten bringen das Doppelte. Gebäude stehen in der halben Zeit, Rammen und Katapulte rollen früh und schnell. => Gold is everything: mining and smelters yield double. Buildings go up in half the time, rams and catapults roll early and fast.

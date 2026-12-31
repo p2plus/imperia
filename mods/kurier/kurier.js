@@ -1,5 +1,5 @@
 // Beispiel-Mod: ein schneller Kurier ab dem ersten Zeitalter und billigere Häuser.
-// Zum Ausprobieren nach ~/Library/Application Support/Imperia/mods/ kopieren und das Spiel neu starten.
+// Einschalten im Hauptmenü unter Mods. Als Vorlage kopieren: „Mod-Ordner öffnen“, Datei hineinlegen, „Neu einlesen“.
 unit("kurier", {
   name: "Kurier", desc: "Schneller Reiter für die Aufklärung. Kaum Kampfkraft.",
   model: "cavalry",                      // vorhandenes Modell wiederverwenden

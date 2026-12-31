@@ -1,0 +1,12 @@
+// Mehr Ausbaustufen, wie man sie aus klassischen Zeitalter-Spielen kennt
+rules({ start: { food: 250, wood: 250, gold: 100, stone: 200 } });
+for (const id of ["age2", "age3"]) patch(id, o => ({ cost: scale(o.cost, 1.25), time: o.time * 1.3 }));
+const both = ["infantry", "cavalry"];
+tech("blades3", { name: "Damaszener Stahl", desc: "Infanterie und Reiter: +2 Angriff.", at: "smithy", age: 3, requires: ["blades2"], icon: "icon_sword2", cost: { food: 380, gold: 260 }, time: 55, effects: both.map(s => ({ stat: "attack", sel: s, add: 2 })) });
+tech("armor3", { name: "Plattenharnisch", desc: "Infanterie und Reiter: +1/+2 Rüstung.", at: "smithy", age: 3, requires: ["armor2"], icon: "icon_armor2", cost: { food: 380, gold: 260 }, time: 58, effects: both.flatMap(s => [{ stat: "armorMelee", sel: s, add: 1 }, { stat: "armorPierce", sel: s, add: 2 }]) });
+tech("arrows3", { name: "Armschienen", desc: "Bogenschützen und Türme: +2 Angriff, +0,5 Reichweite.", at: "smithy", age: 3, requires: ["arrows2"], icon: "icon_arrow2", cost: { food: 320, gold: 260 }, time: 55, effects: ["archer", "tower"].flatMap(s => [{ stat: "attack", sel: s, add: 2 }, { stat: "range", sel: s, add: 0.5 }]) });
+tech("pitsaw", { name: "Zugsäge", desc: "Holz wird weitere 15 % schneller geschlagen.", at: "lumbercamp", age: 3, requires: ["bowsaw"], icon: "icon_saw", cost: { food: 260, wood: 200 }, time: 45, effects: [{ stat: "gather.wood", sel: "villager", mul: 1.15 }] });
+tech("threefield", { name: "Dreifelderwirtschaft", desc: "Felder liefern weitere 15 % schneller.", at: "farmstead", age: 3, requires: ["croprotation"], icon: "icon_crops", cost: { food: 220, wood: 260 }, time: 45, effects: [{ stat: "gather.farm", sel: "villager", mul: 1.15 }] });
+tech("swordsman3", { name: "Champions", desc: "Langschwertkämpfer werden zu Champions: +25 Leben, +3 Angriff.", at: "castle", age: 3, requires: ["swordsman2"], upgrade: { swordsman: "Champion" }, icon: "unit:swordsman", cost: { food: 400, gold: 220 }, time: 60, effects: [{ stat: "hp", sel: "swordsman", add: 25 }, { stat: "attack", sel: "swordsman", add: 3 }] });
+tech("cavalry3", { name: "Paladine", desc: "Schwere Reiter werden zu Paladinen: +40 Leben, +3 Angriff.", at: "castle", age: 3, requires: ["cavalry2"], upgrade: { cavalry: "Paladin" }, icon: "unit:cavalry", cost: { food: 480, gold: 300 }, time: 70, effects: [{ stat: "hp", sel: "cavalry", add: 40 }, { stat: "attack", sel: "cavalry", add: 3 }] });
+aiHint({ techs: ["blades3", "armor3", "arrows3", "threefield", "pitsaw", "swordsman3", "cavalry3"] });

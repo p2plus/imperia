@@ -1,0 +1,4 @@
+name: Goldene Zeit
+stil: klassisches Zeitalter-RTS
+version: 1.0
+text: Eine Ausbaustufe mehr für Klingen, Rüstung, Bögen, Säge und Pflug, dazu Elitetruppen in der Festung. Aufstiege kosten mehr, die Partie dauert länger.

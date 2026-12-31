@@ -1,5 +1,7 @@
 # imperia
 
+[english](README.en.md)
+
 rts für macos. römer, wikinger, japaner, mongolen, azteken. holz hacken, mauern bauen, nachbarn ärgern. so wie früher, nur auf apple silicon.
 
 **work in progress.** läuft, macht spaß, ist nicht fertig.
@@ -12,7 +14,10 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 
 ## was drin ist
 
-- fünf völker, drei zeitalter, technologiebaum, zwanzig helden
+- fünf völker, drei zeitalter, zwanzig helden
+- technologiebaum für jedes volk, zum schieben: was hängt woran, was hat nur dieses volk, was fehlt ihm
+- **mods zum anklicken.** sechs fertige regelsätze liegen bei: lange zeitalter, helden mit kleinen heeren, basisbau, masse und tempo, weltwunder, siedeln. eigene ordner, .js oder .zip aufs fenster ziehen, fertig. kein neustart
+- deutsch und englisch, umschaltbar im menü
 - kampagne (9 missionen), freies spiel mit bis zu 8 reichen, zuschauermodus
 - computergegner in fünf stufen. schummeln nicht, nur die höchste sammelt 25 % schneller
 - grafik läuft jetzt über filament (metal): blätter statt pappkronen, gras, echte schatten, hügel, die man sieht. wer oben steht, haut fester zu
@@ -28,7 +33,7 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 - zwölf kartentypen, viele mit fluss oder see. mal watest du durch, mal gehst du außen rum, und auf vieren geht ohne brücke nichts: der gegner sitzt drüben oder das gold liegt auf der insel
 - kartenvorschau vor dem start. was du siehst, wird gespielt
 - einstellungen für farben (auch bei rot-grün-schwäche), minikarte, tempo, helligkeit, speichern, tasten
-- regeln, einheiten und gegner stehen in javascript. datei ändern, spiel neu starten, fertig
+- regeln, einheiten und gegner stehen in javascript. datei ändern, fertig
 - alle modelle kommen aus blender-skripten. engine ist c++20, dazu raylib, quickjs-ng und filament (apache 2.0) für die grafik
 
 | | |
@@ -42,6 +47,7 @@ nostalgie. die alten rts-klassiker haben ganze nächte gefressen, und genau so e
 | ![leuchtfeuer](docs/bilder/leuchtfeuer.jpg) leuchtfeuer. gleich wird's laut | ![türme](docs/bilder/geschuetzturm.jpg) skorpion auf dem turm |
 | ![tor](docs/bilder/tor.jpg) tor mit bogenschützen | ![gewitter](docs/bilder/gewitter.jpg) gewitter. metall ist keine gute idee |
 | ![herbst](docs/bilder/herbst.jpg) herbst | ![winter](docs/bilder/winter.jpg) winter. hoffentlich ist die scheune voll |
+| ![technologiebaum](docs/bilder/baum.jpg) der technologiebaum | ![mods](docs/bilder/mods.jpg) mods, an und aus |
 | ![hügel](docs/bilder/huegel.jpg) hügel. oben ist besser | ![formation](docs/bilder/formation.jpg) formation |
 
 ## bauen
@@ -59,7 +65,7 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 ## was passt
 
 - partien laufen durch, von der ersten hütte bis zum letzten turm
-- simulation ist deterministisch, gleicher seed gleiches spiel. 83 tests grün, dazu 52 abläufe durch die oberfläche
+- simulation ist deterministisch, gleicher seed gleiches spiel. 85 tests grün, dazu 54 abläufe durch die oberfläche
 - spielstände, kampagne, mods, tastenbelegung
 - helden, wetter, belagerung mit rammen und katapulten
 - formationen, die auch unterwegs halten
@@ -71,17 +77,18 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 
 ## was noch nicht passt
 
-- **balance.** zu zweit geht's: über alle paarungen gewinnt jedes volk zwischen 40 % (azteken) und 57 % (rom). die azteken brauchen hilfe. seitdem hat sich beim sumpf und bei den heeren viel getan, das muss neu gemessen werden
-- **lange partien.** manche sind nach einer stunde noch offen
+- **balance.** wird besser: über alle paarungen gewinnt jedes volk zwischen 44 % (rom) und 53 % (wikinger), gemessen an 160 partien. einzelne paarungen sind noch schief
+- **lange partien.** etwa eine von 27 ist nach 75 minuten noch offen
 - **rückzug.** etwa die hälfte der fliehenden kommt nicht heim
 - **mauern der computergegner** sind nur in rund 60 % der stichproben dicht
 - **zange, lockvogel, belagerung** können die computergegner jetzt, machen es aber noch zu selten
 - **abbau am anderen ufer** klappt, kommt aber oft spät
 - **bildrate.** im schnitt gut, aber einzelne bilder brauchen über 30 ms. dann ruckelt es kurz
-- **grafik.** ufer und bäume spiegeln sich noch nicht im wasser, schnee ist etwas eintönig. einmal ist das spiel in vielen testläufen im grafiktreiber abgestürzt. falls dir das passiert: `--alt` nimmt die alte grafik, und bitte ein issue aufmachen
+- **grafik.** ufer und bäume spiegeln sich noch nicht im wasser, schnee ist etwas eintönig. falls die grafik mal zickt: `--alt` nimmt die alte, und bitte ein issue aufmachen
 - **gedränge.** große haufen am sammelpunkt stehen sich noch im weg
 - **einheitenmodelle** sind noch schlicht, die gebäude sind weiter
-- nur deutsch, nur macos, kein mehrspieler
+- **mods.** computergegner spielen mit, sind darauf aber nicht fein abgestimmt. mods anderer spiele laufen hier nicht, die formate passen nicht und die inhalte gehören anderen
+- nur macos, kein mehrspieler
 
 ## was kommt
 
@@ -94,7 +101,9 @@ steuerung, völker, cheats, mods: [docs/ANLEITUNG.md](docs/ANLEITUNG.md)
 - [x] neue grafik, sichtbare hügel, jahreszeiten
 - [ ] schönere einheiten und gebäude
 - [ ] glatte 60 fps in großen schlachten
-- [ ] sprachen: erst englisch, dann mal sehen. texte müssen dafür noch aus dem code raus
+- [x] englisch
+- [x] technologiebaum für alle völker, mods per klick
+- [ ] weitere sprachen: eine textdatei in `data/lang/`, mehr braucht es nicht
 - [ ] mehr karten, mehr missionen
 - [ ] irgendwann: linux, windows, mehrspieler
 
@@ -108,4 +117,4 @@ kannst du kein c++? macht nichts, das meiste liegt in `data/` und ist javascript
 
 nutzen, umbauen, weitergeben: ja. **kommerziell: nein.** genaues in [LICENSE.md](LICENSE.md) (polyform noncommercial 1.0.0). die schriften cinzel und alegreya sans haben ihre eigene lizenz (ofl), liegt in `assets/fonts/`.
 
-*english: a work-in-progress rts for macos. german only for now, translations welcome. no commercial use.*
+*english readme: [README.en.md](README.en.md)*

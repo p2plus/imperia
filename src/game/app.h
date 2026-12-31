@@ -5,20 +5,23 @@
 #undef GOLD   // raylib-Farbe, stößt sich mit dem Rohstoff
 #include "scene.h"
 #include "script/script.h"
+#include "lang.h"
 #include <deque>
 #include <map>
 #include <set>
 struct Input { Vector2 m{0, 0}, dm{0, 0}; bool down[3] = {}, pressed[3] = {}, released[3] = {}; std::set<int> hit, held; bool shift = false, ctrl = false, cmd = false; std::string text; float wheel = 0, panX = 0, panY = 0, zoom = 0, rot = 0; bool focus = true; };
 enum KeyAct { K_UP, K_LEFT, K_DOWN, K_RIGHT, K_ROTL, K_ROTR, K_PAUSE, K_SLOWER, K_FASTER, K_IDLE, K_IDLEMIL, K_CENTER, K_ARMY, K_EVENT, K_TURN, K_TREE, K_GOALS, K_SAVE, K_LOAD, K_DELETE, K_GRID, K_COUNT = K_GRID + 15 };
 struct KeyInfo { const char* name; int def; }; extern const KeyInfo KEYS[K_COUNT];
-struct Settings { int graphics = 2; float scale = 0; bool fullscreen = false, vsync = true, fps = false, edge = true, bars = false, shake = true, tips = true, blur = true, invert = false, away = true, flash = true, units = true; int scroll = 0, colors = 0, pace = 1, save_ = 2, miniSize = 1, scheme = 0; float ui = 1, sfx = .8f, music = .5f, camSpeed = 1, bright = 1; int key[K_COUNT]; std::set<std::string> done; std::string last; Settings(); void load(const std::string& f); void save(const std::string& f) const; };
+struct Mod { std::string id, name, desc, style, author, version, path, err; bool on = false, own = false; };
+struct Settings { std::string lang, mods; int graphics = 2; float scale = 0; bool fullscreen = false, vsync = true, fps = false, edge = true, bars = false, shake = true, tips = true, blur = true, invert = false, away = true, flash = true, units = true; int scroll = 0, colors = 0, pace = 1, save_ = 2, miniSize = 1, scheme = 0; float ui = 1, sfx = .8f, music = .5f, camSpeed = 1, bright = 1; int key[K_COUNT]; std::set<std::string> done; std::string last; Settings(); void load(const std::string& f); void save(const std::string& f) const; };
 constexpr int ANYFOE = 99;   // Gegner „Zufall“: eigener Wert, damit neue Völker ihn nicht verschieben
 struct Setup { std::string pack() const; void unpack(const std::string& s); int faction = 0, enemies = 1, foe[7] = {ANYFOE, ANYFOE, ANYFOE, ANYFOE, ANYFOE, ANYFOE, ANYFOE}, level[7] = {2, 2, 2, 2, 2, 2, 2}, mission = 1, size = 0, map = 0, climate = 0, teams = 0, pop = 1, season = 0; bool weather = true, reveal = false; uint32_t seed = 0; };
 struct Font2 { Font s[3]; int px[3] = {0, 0, 0}; };
 struct App {
   // ---- Grundlagen ----
   sim::Defs defs; script::Script js; gfx::Renderer ren; gfx::Scene scene; Settings set; Setup setup; Input in; std::string res, home; float dt = 0, time = 0, S = 1; int W = 0, H = 0; float dpi = 1; bool quit = false, hidden = false;
-  enum class Scr { Main, Skirmish, Campaign, Briefing, Load, Settings, Help, Tree, Game } scr = Scr::Main, back = Scr::Main; int tab = 0, brief = -1, rebinding = -1; float scrollY = 0; std::string notice; float noticeT = 0;
+  enum class Scr { Main, Skirmish, Campaign, Briefing, Load, Settings, Help, Tree, Game, Mods } scr = Scr::Main, back = Scr::Main; int tab = 0, brief = -1, rebinding = -1; float scrollY = 0; std::string notice; float noticeT = 0;
+  std::vector<Mod> mods; int modsWait = 0; void scanMods(); void useLang(const std::string& id); bool loadData(); void applyMods(); void dropMods(); void drop(const std::vector<std::string>& files); std::string installMod(const std::string& file); void modsMenu();
   // ---- Oberfläche ----
   Font2 title, text, bold; struct Hot { std::string label; Rectangle r; }; std::vector<Hot> hots, hotsPrev; std::string tip; std::vector<std::string> tipLines; bool overUI = false; std::map<std::string, Texture2D> icons; const void* slide = nullptr; uint32_t accent[4] = {0xB3392FFF, 0x3F6E8CFF, 0x8E2B45FF, 0};
   Color c(uint32_t rgba) const { return GetColor(rgba); } float tw(const Font2& f, const std::string& s, float px) const; void put(const Font2& f, const std::string& s, float x, float y, float px, Color k, int align = 0); float wrap(const std::string& s, Rectangle r, float px, Color k, bool draw = true);

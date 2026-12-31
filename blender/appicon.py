@@ -1,4 +1,4 @@
-"""Rendert das Programmsymbol: die drei Völkerwappen auf dunklem Grund. Aufruf: Blender -b --factory-startup -P blender/appicon.py -- ausgabe.png"""
+"""Rendert das Programmsymbol: drei Völkerwappen auf dunklem Grund. Aufruf: Blender -b --factory-startup -P blender/appicon.py -- ausgabe.png"""
 import sys, os, struct, bpy, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 out = sys.argv[sys.argv.index('--') + 1]; root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'models')

@@ -471,6 +471,16 @@ def emblem_japan(name):
     m.finish(ground=False)
 
 
+def emblem_mongol(name):
+    """Rossschweif-Standarte vor Himmelsblau"""
+    m = Model(name); p = m.part("base"); disc(p, 0, 0, .46, GOLD_I, -1); disc(p, 0, 0, .4, Mat("Sky", "#2c5d94", PLAIN), 0)
+    p.box((.035, .05, .62), (0, Y - .02, .02), WOOD_I); hair = Mat("Tail", "#17130f", PLAIN)
+    for k in range(7): x = (k - 3) * .05; poly2(p, [(x * .8 - .03, .12), (x * .8 + .03, .12), (x * 1.5 + .022, -.12), (x * 1.35, -.26 + abs(x) * .5), (x * 1.5 - .022, -.12)], hair, 2)
+    p.box((.3, .07, .05), (0, Y - .03, .13), GOLD_L)
+    for x, h in ((-.1, .12), (0, .17), (.1, .12)): poly2(p, [(x - .025, .16), (x + .025, .16), (x, .16 + h)], GOLD_L, 3)
+    m.finish(ground=False)
+
+
 def d_fortify(p):     # Mauer mit Zinnen und Palisadenpfahl
     for x in (-.24, 0, .24): p.box((.16, .16, .16), (x, Y, .12), STONE_I)
     p.box((.66, .16, .3), (0, Y, -.1), STONE_I); p.box((.18, .18, .2), (0, Y, -.16), IRON_I)
@@ -554,4 +564,5 @@ JOBS = {
     "emblem_roman": emblem_roman,
     "emblem_viking": emblem_viking,
     "emblem_japan": emblem_japan,
+    "emblem_mongol": emblem_mongol,
 }

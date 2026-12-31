@@ -1,0 +1,45 @@
+wait 5
+skirmish 3 1 1 2 0 20
+wait 5
+karte
+age 3
+give 5000 5000 5000 5000
+ai_build stable
+ai_build relaystation
+sim 200
+weather clear
+center stable 0
+zoom 20
+wait 40
+unit stable
+wait 10
+ui Lager abbauen
+wait 10
+sim 5
+expect count stable = 0
+expect count campwagon = 1
+wait 20
+unit campwagon
+wait 10
+shot build/tmp/s/umzug1.png
+wait 3
+ui Stall aufschlagen
+wait 5
+expect place = 1
+near 4 9
+wait 30
+wait 5
+wait 3
+ground 0 9 0
+wait 10
+expect place = 0
+sim 60
+wait 10
+expect order settle = 1
+sim 300
+expect count campwagon = 0
+wait 20
+shot build/tmp/s/umzug2.png
+wait 3
+sim 300
+expect count stable = 1

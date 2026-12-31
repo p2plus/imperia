@@ -8,7 +8,7 @@ BEAM, BEAM_D, BEAM_L = Mat("Beam", "#805a34", GRAIN), Mat("BeamDark", "#4f361f",
 LOGM = Mat("LogGrain", "#7b5431", GRAIN); ENDM = Mat("LogEndG", "#c39a63", PLAIN)
 MARB = Mat("MarbleA", "#ddd6c6", ASHLAR); LIME_S = Mat("Limestone", "#bdb19a", ASHLAR); GREY_S = Mat("Greystone", "#8f8b83", ASHLAR); DARK_S = Mat("Darkstone", "#6f6c67", ASHLAR)
 BRICK = Mat("Brick", "#a85f3f", CLAY); LACQ = Mat("Lacq", "#a33226", GRAIN); PAPER = Mat("Paper", "#efe6cd", PLAIN); GLIM = Mat("Glim", "#2a211a", PLAIN)
-SHUT = {"roman": Mat("Shutter", "#5d7a6a", GRAIN), "viking": BEAM, "japan": BEAM_D}
+SHUT = {"roman": Mat("Shutter", "#5d7a6a", GRAIN), "viking": BEAM, "japan": BEAM_D, "mongol": BEAM}
 GRASS_T = Mat("Tuft", "#6f8b3c", PLAIN)
 
 

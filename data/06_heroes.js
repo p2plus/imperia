@@ -57,3 +57,21 @@ held("hero_japan_4", "japan", { name: "Genzō Takemori", desc: "Schießt aus vol
   hp: 160, attack: 12, range: 5.5, reload: 1.4, armor: { melee: 0, pierce: 2 }, speed: 1.95, los: 11, tags: ["archer", "cavalry"], projectile: "arrow", type: "pierce", radius: 0.34,
   hero: { title: "Reitender Schütze", heal: 18, cooldown: 210, auraRange: 0,
     pro: "Schneller Fernkämpfer", con: "Speere und Reiter holen ihn ein" } });
+
+// ---- Mongolen ----
+held("hero_mongol_1", "mongol", { name: "Sarnai Khulan", desc: "Wo ihr Rossschweif weht, reitet das ganze Heer wie ein einziger Wind.",
+  hp: 190, attack: 10, armor: { melee: 2, pierce: 3 }, speed: 1.95, los: 10, tags: ["cavalry"], radius: 0.34,
+  hero: { title: "Khatun", heal: 30, cooldown: 190, speed: 1.1, attack: 1.08,
+    pro: "Truppen +10 % Tempo und +8 % Angriff", con: "Anfällig gegen Speere" } });
+held("hero_mongol_2", "mongol", { name: "Chuluun Bars", desc: "Ein Fels von einem Reiter. Sein Streitkolben kennt keine Rüstung.",
+  hp: 300, attack: 18, reload: 1.7, armor: { melee: 4, pierce: 4 }, bonus: { elite: 4, hero: 4 }, speed: 1.75, tags: ["cavalry"], radius: 0.35,
+  hero: { title: "Hauptmann der Keshig", heal: 14, cooldown: 250, auraRange: 0,
+    pro: "Schwer gepanzert, harte Schläge", con: "Keine Ausstrahlung, schwacher Heilruf" } });
+held("hero_mongol_3", "mongol", { name: "Oyuun Udgan", desc: "Ihre Trommel ruft den ewigen Himmel an, und die Müden sitzen wieder auf.",
+  hp: 145, attack: 6, armor: { melee: 0, pierce: 2 }, speed: 1.25,
+  hero: { title: "Schamanin", heal: 52, healRange: 8, cooldown: 135, auraRange: 6, steadfast: true,
+    pro: "Starker Heilruf, Truppen ohne Panik im Gewitter", con: "Zu Fuß und kaum bewaffnet" } });
+held("hero_mongol_4", "mongol", { name: "Naran Mergen", desc: "Trifft über die Schulter, was sie verfolgt.", gallop: true,
+  hp: 155, attack: 12, range: 5.5, reload: 1.5, armor: { melee: 0, pierce: 2 }, speed: 2.0, los: 11, tags: ["archer", "cavalry"], projectile: "arrow", type: "pierce", radius: 0.34,
+  hero: { title: "Meisterschützin", heal: 18, cooldown: 210, auraRange: 0,
+    pro: "Schießt in voller Bewegung", con: "Im Nahkampf verloren" } });

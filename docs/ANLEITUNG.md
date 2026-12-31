@@ -1,6 +1,6 @@
 # IMPERIA – Anleitung
 
-Echtzeit-Strategie für macOS: Römer, Wikinger und Japaner, drei Zeitalter, Kampagne und freie Gefechte. Eigene Engine in C++20, Spielregeln und KI in JavaScript, alle Modelle aus Blender-Skripten.
+Echtzeit-Strategie für macOS: Römer, Wikinger, Japaner und Mongolen, drei Zeitalter, Kampagne und freie Gefechte. Eigene Engine in C++20, Spielregeln und KI in JavaScript, alle Modelle aus Blender-Skripten.
 
 ## Bauen
 
@@ -151,18 +151,18 @@ Eingabetaste drücken, Code tippen, Eingabetaste. `hilfe` zeigt die Liste im Spi
 
 Jedes Volk spielt sich anders: eigene Truppen, eigene Preise, eigene Lücken.
 
-| | Römer | Wikinger | Japaner |
-|---|---|---|---|
-| Spielweise | Einbauen, dann geschlossen vorrücken | Viele, schnell, ständig auf Raubzug | Wenige Meister, jeder zählt |
-| Nur hier | *Legionär*, *Skorpion* (Pfeilgeschütz), Bogenschützen auf allen Mauern | *Berserker*, *Axtwerfer* (ohne Gold) | *Samurai*, *Yabusame* (reitender Schütze) |
-| Stärken | schwere Rüstung, starke und billige Mauern, Gebäude bessern sich selbst aus, Dorfbewohner bauen 30 % schneller | billige Infanterie, kurze Ausbildung, Gold für jeden besiegten Gegner, Holz 20 % schneller | stärkste Einzelkämpfer, größte Bogenreichweite, ertragreiche Felder |
-| Schwächen | langsames Fußvolk, schwache Reiter und Schützen | schwache Gebäude und Türme | teure Truppen, dünne Gebäude, teure Belagerung |
-| Eigene Bauten | Brückenkastell | Spähturm, Hinterhalt am Waldtor | Leuchtfeuer |
-| Fehlt | Verbesserungen für Schützen und Reiter | Bogenschützen, Steinmauern, Katapulte, schwere Reiter | Schwertkämpfer, Reiter der übrigen Völker, schwere Rammen, Ballistik |
+| | Römer | Wikinger | Japaner | Mongolen |
+|---|---|---|---|---|
+| Spielweise | Einbauen, dann geschlossen vorrücken | Viele, schnell, ständig auf Raubzug | Wenige Meister, jeder zählt | Schießen, ausweichen, weiterziehen |
+| Nur hier | *Legionär*, *Skorpion* (Pfeilgeschütz), Bogenschützen auf allen Mauern | *Berserker*, *Axtwerfer* (ohne Gold) | *Samurai*, *Yabusame* (reitender Schütze) | *Reiterschütze* (schießt in voller Bewegung), *Keshig* (gepanzerte Leibgarde), Lager auf Wagen |
+| Stärken | schwere Rüstung, starke und billige Mauern, Gebäude bessern sich selbst aus, Dorfbewohner bauen 30 % schneller | billige Infanterie, kurze Ausbildung, Gold für jeden besiegten Gegner, Holz 20 % schneller | stärkste Einzelkämpfer, größte Bogenreichweite, ertragreiche Felder | schnelle, billige Reiter, Gold für jeden besiegten Gegner, beste Jäger, starke Katapulte im dritten Zeitalter |
+| Schwächen | langsames Fußvolk, schwache Reiter und Schützen | schwache Gebäude und Türme | teure Truppen, dünne Gebäude, teure Belagerung | schwache Gebäude, wenig Fußvolk, Reiter sind zwischen Bäumen ein Viertel langsamer und anfällig für Speere |
+| Eigene Bauten | Brückenkastell | Spähturm, Hinterhalt am Waldtor | Leuchtfeuer | Örtöö (Poststation) |
+| Fehlt | Verbesserungen für Schützen und Reiter | Bogenschützen, Steinmauern, Katapulte, schwere Reiter | Schwertkämpfer, Reiter der übrigen Völker, schwere Rammen, Ballistik | Schwertkämpfer, Bogenschützen zu Fuß, Steinmauern, schwere Rammen, Ballistik |
 
 Fährst du im Menü mit der Maus über ein Volk, stehen Stärken und Schwächen auch dort.
 
-Jedes Volk erforscht im dritten Zeitalter in der Kaserne eine eigene Formation: *Testudo* (Römer, kaum Pfeilschaden), *Schildwall* (Wikinger, ein Drittel weniger Schaden) und *Kranichflügel*, Kakuyoku no jin (Japaner, die Flügel umfassen den Feind, 20 % mehr Angriff). Sie wirken ab fünf Mann. Linie, Kolonne und Keil gibt es ab dem zweiten Zeitalter.
+Jedes Volk erforscht im dritten Zeitalter in der Kaserne eine eigene Formation: *Testudo* (Römer, kaum Pfeilschaden), *Schildwall* (Wikinger, ein Drittel weniger Schaden) und *Kranichflügel*, Kakuyoku no jin (Japaner, die Flügel umfassen den Feind, 20 % mehr Angriff). Die Mongolen kämpfen stattdessen mit ihren Reitern im *Pfeilring* (schießt schneller, steht lockerer) und im *Reitersturm* (Keil im Galopp, schneller und härter, aber offen für Pfeile). Sie wirken ab fünf Mann. Linie, Kolonne und Keil gibt es ab dem zweiten Zeitalter.
 
 ### Helden
 
@@ -173,6 +173,7 @@ Ab dem zweiten Zeitalter bildet das Dorfzentrum einen Helden aus. Du wählst ein
 | Römer | Aurelia Corvina (Truppen +15 % Angriff), Decimus Ferrox (Zweikampf), Lucius Vulso (zäh, keine Panik), Flavia Sagitta (Bogen) |
 | Wikinger | Ingrid Sturmtochter (Tempo, keine Panik), Bjarke Bärenhaut (Lebenskraft), Runa Heilhand (stärkster Heilruf), Ulfar Schnellaxt (Reiter) |
 | Japaner | Masako Kurogane (Truppen +12 % Angriff), Raizō Kage (schnelle Hiebe), Chiyo Shirayuki (Heilung, keine Panik), Genzō Takemori (reitender Schütze) |
+| Mongolen | Sarnai Khulan (Tempo und Angriff), Chuluun Bars (schwerer Reiter), Oyuun Udgan (Heilung, keine Panik), Naran Mergen (schießt im Galopp) |
 
 ### Befestigung
 
@@ -189,6 +190,12 @@ Steinmauern und Steintore brechen nur Rammen und Katapulte. Palisaden reißt jed
 **Spähturm** (Wikinger): unbewaffnet, sieht 17 Kacheln weit, entdeckt Getarnte und gibt ein Hornsignal, wenn drei oder mehr Krieger nahen.
 
 **Leuchtfeuer** (Japaner, ab dem zweiten Zeitalter): Entdeckt der Wächter Feinde, springt das Signal von Feuer zu Feuer, bis zu 48 Kacheln weit. 30 Sekunden lang laufen alle Truppen 20 % schneller. Bei Regen, Schnee und Sturm brennt es nicht.
+
+**Örtöö** (Mongolen, ab dem zweiten Zeitalter): Reiter, die im Umkreis von fünf Kacheln vorbeikommen, wechseln das Pferd und sind 20 Sekunden lang ein Fünftel schneller. Der Wirt meldet anrückende Krieger.
+
+### Das Lager zieht um
+
+Nur Mongolen: Wähle ein fertiges Gebäude und klicke *Lager abbauen*. Es kommt auf einen Ochsenwagen, was gerade in Arbeit war, wird erstattet. Wähle den Wagen, klicke auf das Gebäude im Befehlsfeld und dann auf den neuen Platz: Zehn Sekunden nach der Ankunft steht es wieder, so heil oder beschädigt wie zuvor. Das kostet nichts. Türme, Palisaden, Felder, Brücken und die Festung bleiben stehen. Unter Beschuss und im Feuer lässt sich nichts verladen, erst nach acht ruhigen Sekunden. Auch die Computergegner verlegen so ihre Holzfäller und Bergwerke, sobald ein Vorkommen erschöpft ist.
 
 ### Wetter
 

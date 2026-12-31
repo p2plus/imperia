@@ -1,5 +1,5 @@
 faction("japan", { order: 0, name: "Japaner", adjective: "Shōgunat", motto: "Wenige, aber die Besten",
-  desc: "Teure Meister statt großer Masse. Ihre Bögen reichen am weitesten, ihre Reiter schießen aus dem Galopp. Jeder Verlust schmerzt.",
+  desc: "Teure Meister statt großer Masse. Ihre Bögen reichen am weitesten, auch ihre Reiter führen den Bogen. Jeder Verlust schmerzt.",
   strong: ["Leuchtfeuer rufen die Truppen herbei", "Stärkste Einzelkämpfer", "Größte Bogenreichweite", "Reitende Bogenschützen (Yabusame)", "Shinobi: unsichtbar bis zum ersten Hieb", "Ertragreiche Felder"],
   weak: ["Teure Truppen, kleines Heer", "Dünne Gebäude, schwache Belagerung"],
   unique: "samurai", uniqueTech: "bushido", music: 3,

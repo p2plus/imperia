@@ -500,6 +500,9 @@ def sashimono(p, o, y=.09, top=1.04, w=.15, h=.26):
 
 # ------------------------------------------------------------------ Fußvolk
 def looks(f):
+    if f == "mongol":
+        import riders
+        return riders.look()
     if f == "roman":
         return Look(SKIN_A, TEAM, SKIN_A, SKIN_A, LEATHER, TEAM, SKIN_A, legstyle="sandal", belt=RED_LEATHER)
     if f == "viking":
@@ -530,6 +533,9 @@ def villager(name):
         dome(b, HC + V(0, .006, .032), .092, .096, .074, WOOL)
         loft(b, [(HC + V(0, .006, .022), .098, .102), (HC + V(0, .006, .05), .096, .1)], FUR, seg=8, cap0=False, cap1=False, smooth=False)
         fur_collar(b, V(0, 0, -.004), rx=.11, ry=.072)
+    elif f == "mongol":
+        import riders
+        riders.villager_body(b, L)
     else:
         head(b, L, hair=BLACK_HAIR, hairstyle="topknot")
         loft(b, [(HC + V(0, .01, .032), .086, .09), (HC + V(0, .01, .058), .08, .084)], TEAM_PLAIN, seg=8, cap0=False, cap1=False)
@@ -889,6 +895,7 @@ HORSES = {
     "roman": dict(coat="#8a4a27", dark="#5a2e18", mane="#2b1a12", sock="#d9cfc0", muzzle="#3a2a22", hoof="#2c241f", sc=1.0, mane_k=1.0, leg=1.0),
     "viking": dict(coat="#b59a72", dark="#8a7050", mane="#e6dcc4", sock="#8a7050", muzzle="#5b4a3a", hoof="#3a3029", sc=1.04, mane_k=1.55, leg=1.2),
     "japan": dict(coat="#3b3435", dark="#241f22", mane="#151214", sock="#e9e4da", muzzle="#181416", hoof="#4a3f36", sc=.97, mane_k=1.15, leg=1.05),
+    "mongol": dict(coat="#a9814f", dark="#4a3524", mane="#2a1d14", sock="#4a3524", muzzle="#3a2a20", hoof="#2c241f", sc=1.02, mane_k=1.4, leg=1.15),   # kleines, stämmiges Steppenpferd
 }
 
 
@@ -967,8 +974,8 @@ def band(b, pts, rad, mat):
 
 
 def tack(b, f, k):
-    leather = {"roman": RED_LEATHER, "viking": LEATHER, "japan": LACQUER_RED}[f]
-    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD}[f]
+    leather = {"roman": RED_LEATHER, "viking": LEATHER, "japan": LACQUER_RED, "mongol": RED_LEATHER}[f]
+    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD, "mongol": BRONZE}[f]
     # Kopfgeschirr
     for y, z, rx, rz in ((-.405, .66, .05, .056), (-.335, .72, .062, .072)):
         d = V(0, -.66, -.55).normalized()
@@ -1022,7 +1029,7 @@ def rider_legs(b, f, o):
         thigh = L.thigh
         b.tube([hip, hip.lerp(knee, .5) + V(.022 * s, 0, .012), knee], [.052, .048, .033], thigh, seg=6)
         joint(b, knee, .036, thigh if f != "roman" else SKIN_A, seg=6, rings=4)
-        shin = {"roman": SKIN_A, "viking": WOOL_DARK, "japan": LACQUER}[f]
+        shin = {"roman": SKIN_A, "viking": WOOL_DARK, "japan": LACQUER, "mongol": LEATHER}[f]
         b.tube([knee, foot], [.033, .025], shin, seg=5)
         loft(b, [(foot + V(0, .035, -.012), .025, .026), (foot + V(0, -.015, -.012), .031, .028), (foot + V(0, -.065, -.022), .024, .018)],
              L.foot if f != "japan" else LEATHER, seg=4)
@@ -1155,9 +1162,9 @@ def catapult(name):
     f = name.split("_")[0]
     m = Model(name)
     b = m.part("body")
-    frame = {"roman": WOOD, "viking": WOOD_DARK, "japan": LACQUER_RED}[f]
-    cross = {"roman": WOOD_DARK, "viking": WOOD, "japan": LACQUER}[f]
-    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD}[f]
+    frame = {"roman": WOOD, "viking": WOOD_DARK, "japan": LACQUER_RED, "mongol": WOOD_LIGHT}[f]
+    cross = {"roman": WOOD_DARK, "viking": WOOD, "japan": LACQUER, "mongol": WOOD_DARK}[f]
+    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD, "mongol": BRONZE}[f]
     seg = 7 if f == "viking" else 4
     for s in (1, -1):
         x = .165 * s
@@ -1242,9 +1249,9 @@ def ram_unit(name):
     f = name.split("_")[0]
     m = Model(name)
     b = m.part("body")
-    frame = {"roman": WOOD, "viking": WOOD_DARK, "japan": LACQUER_RED}[f]
-    cross = {"roman": WOOD_DARK, "viking": WOOD, "japan": LACQUER}[f]
-    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD}[f]
+    frame = {"roman": WOOD, "viking": WOOD_DARK, "japan": LACQUER_RED, "mongol": WOOD_LIGHT}[f]
+    cross = {"roman": WOOD_DARK, "viking": WOOD, "japan": LACQUER, "mongol": WOOD_DARK}[f]
+    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD, "mongol": BRONZE}[f]
     seg = 7 if f == "viking" else 4
     for s in (1, -1):
         x = .205 * s
@@ -1285,6 +1292,12 @@ def ram_unit(name):
         for y in (-.25, .27):
             for s in (1, -1):
                 b.tube([(.278 * s, y, .64), (.012 * s, y, .932)], .034, TEAM, seg=4, smooth=False)
+    elif f == "mongol":        # gespannte Rohhäute statt eines Dachs
+        for i in range(5):
+            y0 = -.45 + i * .184
+            for k in (1, -1): b.mesh([V(0, y0, .87), V(0, y0 + .19, .87), V(.3 * k, y0 + .19, .6), V(.3 * k, y0, .6), V(0, y0, .85), V(0, y0 + .19, .85), V(.3 * k, y0 + .19, .58), V(.3 * k, y0, .58)], [(0, 1, 2, 3), (7, 6, 5, 4), (3, 2, 6, 7), (0, 3, 7, 4), (2, 1, 5, 6)], TEAM if i in (1, 3) else HIDE.tint(.85 + .1 * (i % 3)))
+        b.tube([(0, -.5, .875), (0, .5, .875)], .022, WOOD_DARK, seg=6)
+        for y in (-.5, .5): b.cyl(.05, .07, .16, (0, y, .8), Mat("Tail", "#1d1815", PLAIN), seg=7, smooth=False); b.ball(.03, (0, y, .9), GOLD, seg=7, rings=5)
     else:
         roofm = Mat("RamRoof", "#39424c", TILES)
         b.roof(.50, .9, .23, (0, .01, .62), roofm, over=.07, thick=.038, axis='y', curve=.32, rows=5, ridge=LACQUER)
@@ -1576,3 +1589,5 @@ JOBS = {f"{f}_{role}": fn for f in FACTIONS for role, fn in ROLES.items()}
 JOBS.update({"roman_legionary": legionary, "viking_berserker": berserker, "japan_samurai": samurai, "viking_axethrower": axethrower, "japan_yabusame": yabusame, "japan_shinobi": shinobi, "roman_scorpio": scorpio})
 JOBS.update({k: dressed(fn, extra) for k, (fn, extra) in HEROES.items()})
 assert len(JOBS) == 46
+import riders
+JOBS.update(riders.JOBS)

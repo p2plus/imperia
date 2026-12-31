@@ -1,0 +1,25 @@
+wait 5
+skirmish 4 1 1 2 0 20
+wait 5
+karte
+age 3
+give 5000 5000 5000 5000
+favor 95
+ai_build temple
+sim 5
+weather clear
+center temple 0
+zoom 16
+wait 40
+unit temple
+wait 10
+expect selected temple = 1
+expect favor = 95
+ui Segen der Sonne
+wait 5
+sim 2
+wait 10
+expect blessed = 1
+expect favor = 55
+shot build/tmp/s/segen.png
+wait 3

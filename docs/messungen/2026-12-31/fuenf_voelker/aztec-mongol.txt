@@ -1,0 +1,60 @@
+seed 601  29.8 min  Sieger mongol  fest 0 stau 1 | mongol Z3 4:36/15:13 max110 ges 24637 t132 v40 g45 | aztec  Z3 4:47/15:09 max 79 ges 19651 t40 v132 g4
+seed 602  25.4 min  Sieger aztec   fest 0 stau 2 | aztec  Z3 4:43/14:52 max100 ges 19531 t96 v21 g47 | mongol Z3 4:22/13:47 max 46 ges 13305 t21 v96 g0
+seed 603  40.2 min  Sieger mongol  fest 0 stau 6 | mongol Z3 5:35/15:51 max120 ges 36960 t220 v122 g47 | aztec  Z3 5:29/16:14 max113 ges 31345 t122 v220 g0
+seed 604  39.1 min  Sieger mongol  fest 0 stau 21 | aztec  Z3 4:53/15:25 max 74 ges 24990 t74 v154 g2 | mongol Z3 4:33/16:23 max120 ges 36142 t154 v74 g50
+seed 605  35.7 min  Sieger mongol  fest 0 stau 7 | mongol Z3 4:20/13:58 max120 ges 31933 t161 v81 g51 | aztec  Z3 4:43/13:52 max 78 ges 24541 t81 v161 g3
+seed 606  33.0 min  Sieger aztec   fest 0 stau 1 | aztec  Z3 4:44/14:53 max120 ges 31363 t131 v107 g50 | mongol Z3 4:33/14:50 max 69 ges 21328 t107 v131 g1
+seed 607  34.0 min  Sieger aztec   fest 0 stau 1 | mongol Z3 5:01/14:36 max 63 ges 19948 t90 v123 g0 | aztec  Z3 6:10/16:14 max120 ges 29108 t123 v90 g45
+seed 608  23.6 min  Sieger aztec   fest 0 stau 10 | aztec  Z3 4:37/14:28 max106 ges 17686 t55 v8 g39 | mongol Z3 4:51/15:46 max 42 ges  9838 t8 v55 g0
+
+8 Partien, 0 ohne Ende, Ø 32.6 min Spielzeit, 91× Echtzeit je Kern, eingefroren 0, Kreisläufer 7, Staus 49, KI-Fehler 0, Siege je Startplatz 6/2/0/0
+  Wirbel 3.17 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 83 %, im Weglaufen gefallen 5 % von 1452
+  Fluchten unter Beschuss 191, davon binnen 40 s gefallen 54 %
+  aztec-mongol   4 : 4
+  aztec   4/8 = 50 %
+  mongol  4/8 = 50 %
+seed 701  25.6 min  Sieger aztec   fest 0 stau 3 | mongol Z3 4:50/16:04 max 51 ges 13187 t32 v67 g0 | aztec  Z3 5:04/15:13 max 98 ges 19392 t67 v32 g43
+seed 702  28.3 min  Sieger aztec   fest 0 stau 3 | aztec  Z3 4:40/15:05 max100 ges 24035 t89 v64 g46 | mongol Z3 4:45/15:01 max 63 ges 15595 t64 v89 g0
+seed 703  29.4 min  Sieger aztec   fest 0 stau 3 | mongol Z3 4:22/15:21 max 71 ges 19614 t49 v112 g0 | aztec  Z3 5:05/13:55 max120 ges 24651 t112 v49 g53
+seed 704  34.4 min  Sieger mongol  fest 0 stau 1 | aztec  Z3 5:04/13:54 max 88 ges 26759 t56 v222 g3 | mongol Z3 4:26/15:12 max120 ges 29419 t222 v56 g50
+seed 705  29.5 min  Sieger mongol  fest 0 stau 8 | mongol Z3 4:58/15:29 max120 ges 26388 t119 v41 g45 | aztec  Z3 4:31/15:11 max 77 ges 18945 t41 v119 g3
+seed 706  26.2 min  Sieger aztec   fest 0 stau 3 | aztec  Z3 5:36/16:35 max104 ges 19153 t80 v34 g47 | mongol Z3 5:14/18:58 max 52 ges 14140 t34 v80 g0
+seed 707  35.9 min  Sieger mongol  fest 0 stau 2 | mongol Z3 4:52/16:04 max120 ges 32976 t205 v99 g48 | aztec  Z3 4:40/15:40 max 94 ges 26898 t99 v205 g2
+seed 708  44.5 min  Sieger mongol  fest 0 stau 3 | aztec  Z3 4:36/15:13 max 87 ges 33872 t181 v275 g4 | mongol Z3 4:42/15:45 max116 ges 39366 t275 v181 g55
+
+8 Partien, 0 ohne Ende, Ø 31.7 min Spielzeit, 90× Echtzeit je Kern, eingefroren 0, Kreisläufer 7, Staus 26, KI-Fehler 0, Siege je Startplatz 4/4/0/0
+  Wirbel 2.49 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 83 %, im Weglaufen gefallen 5 % von 1584
+  Fluchten unter Beschuss 185, davon binnen 40 s gefallen 52 %
+  aztec-mongol   4 : 4
+  aztec   4/8 = 50 %
+  mongol  4/8 = 50 %
+seed 801  32.4 min  Sieger aztec   fest 0 stau 2 | mongol Z3 4:51/15:43 max 44 ges 17071 t62 v115 g0 | aztec  Z3 4:43/14:45 max120 ges 27595 t115 v62 g53
+seed 802  33.7 min  Sieger aztec   fest 0 stau 2 | aztec  Z3 5:02/15:04 max120 ges 30348 t113 v115 g44 | mongol Z3 4:52/18:17 max 54 ges 20423 t115 v113 g0
+seed 803  26.4 min  Sieger aztec   fest 0 stau 2 | mongol Z3 4:32/15:44 max 58 ges 16094 t45 v95 g0 | aztec  Z3 5:07/14:52 max 82 ges 18120 t95 v45 g47
+seed 804  40.0 min  Sieger mongol  fest 0 stau 8 | aztec  Z3 4:53/16:34 max110 ges 31680 t122 v249 g3 | mongol Z3 4:57/15:21 max120 ges 34108 t249 v122 g51
+seed 805  37.7 min  Sieger mongol  fest 0 stau 17 | mongol Z3 5:58/17:39 max120 ges 31649 t193 v82 g44 | aztec  Z3 5:48/16:55 max 85 ges 27871 t82 v193 g5
+seed 806  23.3 min  Sieger aztec   fest 0 stau 1 | aztec  Z3 4:46/13:47 max 71 ges 16046 t76 v22 g42 | mongol Z3 4:48/16:13 max 43 ges 12523 t22 v76 g0
+seed 807  29.0 min  Sieger aztec   fest 0 stau 1 | mongol Z3 4:16/18:48 max 65 ges 19211 t52 v113 g0 | aztec  Z3 5:10/16:27 max106 ges 23588 t113 v52 g47
+seed 808  28.7 min  Sieger aztec   fest 0 stau 2 | aztec  Z3 4:46/15:27 max112 ges 22589 t83 v43 g49 | mongol Z3 4:52/13:21 max 65 ges 16598 t43 v83 g2
+
+8 Partien, 0 ohne Ende, Ø 31.4 min Spielzeit, 91× Echtzeit je Kern, eingefroren 0, Kreisläufer 5, Staus 35, KI-Fehler 0, Siege je Startplatz 4/4/0/0
+  Wirbel 2.41 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 80 %, im Weglaufen gefallen 6 % von 1365
+  Fluchten unter Beschuss 167, davon binnen 40 s gefallen 50 %
+  aztec-mongol   6 : 2
+  aztec   6/8 = 75 %
+  mongol  2/8 = 25 %
+seed 901  43.0 min  Sieger aztec   fest 0 stau 1 | mongol Z3 4:24/18:38 max 62 ges 20926 t253 v124 g0 | aztec  Z3 4:54/14:54 max109 ges 42080 t124 v253 g54
+seed 902  30.7 min  Sieger mongol  fest 0 stau 6 | aztec  Z3 4:55/14:40 max 66 ges 18568 t47 v105 g0 | mongol Z3 4:15/14:55 max110 ges 27022 t105 v47 g42
+seed 903  21.4 min  Sieger aztec   fest 0 stau 5 | mongol Z3 4:40/14:55 max 54 ges 11712 t18 v65 g0 | aztec  Z3 4:50/14:55 max 66 ges 14696 t65 v18 g41
+seed 904  46.2 min  Sieger aztec   fest 0 stau 0 | aztec  Z3 5:31/17:46 max120 ges 43975 t275 v270 g55 | mongol Z3 5:11/16:48 max120 ges 36574 t270 v275 g0
+seed 905  39.7 min  Sieger mongol  fest 0 stau 5 | mongol Z3 4:25/14:48 max120 ges 39022 t284 v124 g54 | aztec  Z3 5:03/14:20 max 80 ges 33393 t124 v284 g0
+seed 906  34.3 min  Sieger mongol  fest 0 stau 1 | aztec  Z3 9:26/19:58 max 61 ges 20105 t67 v138 g2 | mongol Z3 5:39/16:01 max112 ges 28792 t138 v67 g46
+seed 907  38.9 min  Sieger mongol  fest 0 stau 10 | mongol Z3 4:47/15:48 max120 ges 36533 t227 v107 g53 | aztec  Z3 4:22/14:08 max 91 ges 31114 t107 v227 g5
+seed 908  32.0 min  Sieger mongol  fest 0 stau 2 | aztec  Z3 5:42/16:25 max 84 ges 21124 t59 v149 g4 | mongol Z3 5:54/15:45 max114 ges 27603 t149 v59 g51
+
+8 Partien, 0 ohne Ende, Ø 35.8 min Spielzeit, 94× Echtzeit je Kern, eingefroren 0, Kreisläufer 4, Staus 30, KI-Fehler 0, Siege je Startplatz 3/5/0/0
+  Wirbel 2.88 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 86 %, im Weglaufen gefallen 4 % von 2184
+  Fluchten unter Beschuss 259, davon binnen 40 s gefallen 55 %
+  aztec-mongol   3 : 5
+  aztec   3/8 = 38 %
+  mongol  5/8 = 62 %

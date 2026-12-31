@@ -2,7 +2,7 @@
 wait 5
 watch 4801 7 1 0
 wait 5
-expect peoples > 3
+expect peoples = 5
 watch 5101 2 1 0
 wait 5
 expect peoples = 3

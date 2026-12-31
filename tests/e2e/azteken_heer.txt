@@ -1,0 +1,24 @@
+wait 5
+skirmish 4 1 1 2 0 20
+wait 5
+karte
+age 3
+give 3000 3000 3000 3000
+spawn jaguar 0 7 -5 7
+spawn eagle 0 6 -4.6 8.4
+spawn hero_aztec_1 0 1 -5 10
+spawn hero_aztec_2 0 1 -3.6 10
+spawn hero_aztec_3 0 1 -2.4 10
+spawn hero_aztec_4 0 1 -1.2 10
+spawn atlatl 0 5 -7.4 9.6
+spawn spearman 0 4 -8 7
+sim 10
+weather clear
+near -3 9
+zoom 12
+yaw 0.25
+wait 60
+key esc
+wait 20
+shot build/tmp/s/azteken_heer.png
+wait 3

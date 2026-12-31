@@ -54,6 +54,7 @@ struct Def {                        // Einheit oder Gebäude
   bool preferBuildings = false; int fire = 0; Hero hero;   // fire: Zusatzschaden durch Brandpfeile, solange das Wetter sie zulässt
   // Gebäude
   int w = 1, h = 1; uint8_t drop = 0; int food = 0;
+  int shore = 0; double yield = 1;   // shore: so viele Uferkacheln muss der Rand berühren; yield: Ertrag eines Feldes
   bool gallop = false;       // schießt auch in Bewegung
   bool packs = false;        // Gebäude: lässt sich von einem Wandervolk auf Wagen laden
   bool stealth = false; std::string buildsSel; uint32_t builds = 0;   // stealth: unsichtbar, bis er zuschlägt oder entdeckt wird; builds: Soldaten dürfen Gebäude mit diesen Merkmalen errichten
@@ -78,11 +79,13 @@ struct Tech {
   std::vector<Effect> effects; std::vector<std::pair<std::string, std::string>> renames; std::vector<int> renameOf;   // Aufwertung: Einheit bekommt neuen Namen und Rang
 };
 
+struct Blessing { std::string id, name, desc, icon; int cost = 50, time = 40 * TPS, attack = 100, speed = 100, gather = 100, mend = 0; };   // Segen gegen Gunst: Werte in Prozent, mend in Hundertstel LP je Sekunde
 struct Faction {
   std::string id, name, adjective, motto, desc, uniqueId, uniqueTechId; int music = 0, order = 99;
   std::vector<std::string> leaders; std::vector<Effect> effects;
   std::vector<std::string> lacksId, strong, weak;     // was dieses Volk nicht kennt; Stärken und Schwächen für die Anzeige
   std::vector<uint8_t> noDef, noTech; std::vector<std::pair<std::string, double>> costMul; int loot = 0, wallPosts = 0, torch = 0, thicket = 0; std::string wagonId; int wagon = -1;   // Wandervolk: diese Einheit trägt abgebaute Gebäude
+  int favor = 0, favorMax = 100, greenwood = 0; std::vector<Blessing> blessings;   // favor: Gunst in Prozent des Werts besiegter Krieger; greenwood: Fußvolk ist zwischen Bäumen um so viel Prozent schneller
   std::string lairUnit; int lairCount = 0, lairLo = 0, lairHi = 0;   // Hinterhalt am Palisadentor: Einheit, Zahl je Seite, Pause in Schritten
     // torch: so viele Sekunden brennen Gebäude nach einem Hieb des Fußvolks
      // wallPosts: so viele Bogenschützen finden auf jedem Mauer- und Palisadenstück Platz; Preisfaktoren; loot: Beute in Prozent des Werts besiegter Einheiten

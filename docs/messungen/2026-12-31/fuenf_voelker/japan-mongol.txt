@@ -1,0 +1,46 @@
+seed 601  26.0 min  Sieger japan   fest 0 stau 0 | japan  Z3 4:12/14:58 max 89 ges 23716 t106 v49 g45 | mongol Z3 4:41/19:14 max 58 ges 16876 t49 v106 g1
+seed 602  38.0 min  Sieger japan   fest 0 stau 0 | mongol Z3 4:09/14:24 max 65 ges 24231 t148 v158 g1 | japan  Z3 4:41/14:14 max115 ges 34984 t158 v148 g53
+seed 603  35.8 min  Sieger mongol  fest 0 stau 0 | japan  Z3 5:34/18:07 max 81 ges 26331 t54 v204 g2 | mongol Z3 4:34/19:42 max120 ges 29226 t204 v54 g47
+seed 604  45.4 min  Sieger japan   fest 0 stau 7 | mongol Z3 4:57/16:07 max 62 ges 29385 t253 v181 g1 | japan  Z3 4:15/16:58 max113 ges 43790 t181 v253 g59
+seed 605  24.1 min  Sieger japan   fest 0 stau 0 | japan  Z3 4:17/15:23 max111 ges 18885 t113 v30 g41 | mongol Z2 4:42/0:00 max 41 ges 15429 t30 v113 g0
+seed 606  26.4 min  Sieger japan   fest 0 stau 2 | mongol Z3 4:44/14:54 max 42 ges 13744 t50 v95 g0 | japan  Z3 4:17/16:11 max 86 ges 20059 t95 v50 g45
+seed 607  33.7 min  Sieger mongol  fest 0 stau 5 | japan  Z3 5:41/15:47 max 67 ges 19674 t44 v159 g2 | mongol Z3 5:40/19:15 max120 ges 26261 t159 v44 g45
+seed 608  33.0 min  Sieger mongol  fest 0 stau 11 | mongol Z3 4:24/17:41 max120 ges 27876 t167 v47 g46 | japan  Z3 4:35/14:08 max 77 ges 22137 t47 v167 g0
+seed 609  35.0 min  Sieger mongol  fest 0 stau 2 | japan  Z3 4:38/15:20 max 71 ges 25055 t111 v178 g0 | mongol Z3 4:35/15:16 max120 ges 35809 t178 v111 g53
+seed 610  26.0 min  Sieger japan   fest 0 stau 0 | mongol Z2 4:39/0:00 max 42 ges 12400 t40 v87 g0 | japan  Z3 4:38/16:41 max 87 ges 17374 t87 v40 g46
+seed 611  32.0 min  Sieger japan   fest 0 stau 7 | japan  Z3 4:42/14:47 max101 ges 22843 t92 v45 g56 | mongol Z3 5:22/14:50 max 43 ges 13817 t45 v92 g0
+seed 612  33.4 min  Sieger mongol  fest 0 stau 6 | mongol Z3 5:01/18:37 max120 ges 29875 t175 v66 g58 | japan  Z3 4:05/18:05 max 85 ges 24960 t66 v175 g0
+seed 613  25.1 min  Sieger japan   fest 0 stau 0 | japan  Z3 4:32/16:02 max100 ges 18480 t98 v28 g44 | mongol Z2 4:48/0:00 max 39 ges 14071 t28 v98 g0
+seed 614  60.0 min  Sieger KEINER  fest 0 stau 1 | mongol Z3 4:15/15:31 max118 ges 53500 t442 v436 g5 | japan  Z3 4:52/15:31 max120 ges 58672 t436 v442 g9
+seed 615  25.8 min  Sieger japan   fest 0 stau 0 | japan  Z3 4:13/17:42 max 90 ges 16523 t92 v24 g37 | mongol Z2 4:44/0:00 max 40 ges 14187 t24 v92 g0
+seed 616  29.2 min  Sieger mongol  fest 0 stau 4 | mongol Z3 4:20/14:54 max118 ges 23446 t112 v29 g47 | japan  Z3 4:49/16:41 max 54 ges 15563 t29 v112 g0
+
+16 Partien, 1 ohne Ende, Ø 33.1 min Spielzeit, 100× Echtzeit je Kern, eingefroren 0, Kreisläufer 37, Staus 45, KI-Fehler 0, Siege je Startplatz 8/7/0/0
+  Wirbel 1.97 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 86 %, im Weglaufen gefallen 4 % von 3486
+  Fluchten unter Beschuss 339, davon binnen 40 s gefallen 52 %
+  japan-mongol   9 : 6 (offen 1)
+  japan   9/16 = 56 %
+  mongol  6/16 = 38 %
+seed 801  43.9 min  Sieger mongol  fest 0 stau 4 | japan  Z3 4:49/19:21 max 96 ges 28334 t117 v235 g5 | mongol Z3 4:41/18:09 max110 ges 38289 t235 v117 g53
+seed 802  26.5 min  Sieger japan   fest 0 stau 0 | mongol Z2 4:48/0:00 max 42 ges 13052 t51 v97 g0 | japan  Z3 4:42/15:16 max 90 ges 20572 t97 v51 g40
+seed 803  30.1 min  Sieger japan   fest 0 stau 1 | japan  Z3 4:19/17:23 max 85 ges 20767 t95 v61 g47 | mongol Z2 4:54/0:00 max 40 ges 13759 t61 v95 g0
+seed 804  27.0 min  Sieger japan   fest 0 stau 4 | mongol Z3 4:48/19:34 max 46 ges 15543 t46 v84 g0 | japan  Z3 4:16/14:13 max 98 ges 24401 t84 v46 g46
+seed 805  31.6 min  Sieger japan   fest 1 stau 5 | japan  Z3 6:48/23:30 max 79 ges 18630 t74 v39 g45 | mongol Z2 11:59/0:00 max 29 ges 12271 t39 v74 g0
+seed 806  38.2 min  Sieger mongol  fest 0 stau 0 | mongol Z3 4:34/14:55 max120 ges 33328 t183 v63 g61 | japan  Z3 4:34/16:57 max 84 ges 25214 t63 v183 g2
+seed 807  30.0 min  Sieger japan   fest 0 stau 0 | japan  Z3 4:11/13:37 max110 ges 28111 t115 v42 g51 | mongol Z3 5:09/14:25 max 57 ges 18667 t42 v115 g0
+seed 808  41.0 min  Sieger mongol  fest 0 stau 7 | mongol Z3 4:45/17:54 max120 ges 39939 t245 v89 g63 | japan  Z3 4:43/13:30 max 88 ges 30706 t89 v245 g4
+seed 809  27.1 min  Sieger japan   fest 0 stau 4 | japan  Z3 4:24/14:22 max102 ges 22950 t95 v48 g47 | mongol Z3 4:15/13:30 max 49 ges 15456 t48 v95 g1
+seed 810  28.9 min  Sieger japan   fest 0 stau 2 | mongol Z3 4:49/15:59 max 44 ges 15518 t64 v114 g0 | japan  Z3 4:31/16:48 max100 ges 23570 t114 v64 g44
+seed 811  55.4 min  Sieger japan   fest 0 stau 3 | japan  Z3 4:41/14:29 max120 ges 58125 t333 v296 g70 | mongol Z3 4:52/14:21 max105 ges 42198 t296 v333 g4
+seed 812  27.8 min  Sieger japan   fest 0 stau 19 | mongol Z3 4:42/16:20 max 43 ges 13714 t45 v99 g0 | japan  Z3 4:34/18:35 max 96 ges 18327 t99 v45 g48
+seed 813  32.1 min  Sieger mongol  fest 1 stau 5 | japan  Z3 4:59/18:43 max 72 ges 16682 t27 v134 g0 | mongol Z3 4:15/15:52 max120 ges 27862 t134 v27 g51
+seed 814  34.4 min  Sieger mongol  fest 0 stau 2 | mongol Z3 4:46/17:04 max120 ges 30969 t190 v78 g48 | japan  Z3 4:37/17:56 max 74 ges 22898 t78 v190 g0
+seed 815  34.2 min  Sieger japan   fest 0 stau 9 | japan  Z3 4:22/14:21 max120 ges 33382 t77 v26 g48 | mongol Z3 4:37/14:26 max 43 ges 12099 t26 v77 g0
+seed 816  30.4 min  Sieger mongol  fest 0 stau 3 | mongol Z3 4:27/14:51 max110 ges 27960 t133 v84 g46 | japan  Z3 4:51/15:48 max 82 ges 19534 t84 v133 g0
+
+16 Partien, 0 ohne Ende, Ø 33.7 min Spielzeit, 97× Echtzeit je Kern, eingefroren 2, Kreisläufer 10, Staus 68, KI-Fehler 0, Siege je Startplatz 10/6/0/0
+  Wirbel 2.56 je 1000 Einheitenminuten, Geschlossenheit des Feldheeres 86 %, im Weglaufen gefallen 5 % von 2996
+  Fluchten unter Beschuss 286, davon binnen 40 s gefallen 48 %
+  japan-mongol   10 : 6
+  japan   10/16 = 62 %
+  mongol  6/16 = 38 %

@@ -79,6 +79,22 @@ unit("keshig", { name: "Keshig", desc: "Leibgarde des Khans in Lamellenpanzer. B
   cost: { food: 85, gold: 60 }, time: 21, hp: 130, attack: 11, type: "melee", reload: 1.6, armor: { melee: 3, pierce: 5 }, bonus: { archer: 6, siege: 10, sword: 2 },
   speed: 1.85, los: 8, radius: 0.35, tags: ["cavalry", "metal", "military", "elite"] });
 
+// ---- Azteken: alles zu Fuß ----
+unit("jaguar", { name: "Jaguarkrieger", desc: "Aztekische Elite im gefleckten Fell. Sein Obsidianschwert zerlegt jedes Fußvolk. Gegen Reiter und Pfeile hilft es wenig.", trainAt: "barracks", age: 2, faction: "aztec", trainAlso: "castle",
+  cost: { food: 65, gold: 35 }, time: 16, hp: 82, attack: 11, type: "melee", reload: 1.6, armor: { melee: 1, pierce: 2 }, bonus: { infantry: 5, building: 3 },
+  speed: 1.24, los: 7, radius: 0.24, tags: ["infantry", "sword", "military", "elite"] });
+
+unit("eagle", { name: "Adlerkrieger", desc: "Läuft, wo andere reiten. Holt Schützen und Belagerungsgerät ein und überfällt Dörfer. Schwach gegen Schwerter.", trainAt: "barracks", age: 2, faction: "aztec",
+  cost: { food: 40, gold: 40 }, time: 16, hp: 68, attack: 8, type: "melee", reload: 1.6, armor: { melee: 0, pierce: 4 }, bonus: { archer: 5, siege: 12, villager: 3, cavalry: 3 },
+  speed: 1.62, los: 9, radius: 0.24, tags: ["infantry", "military"] });
+
+unit("atlatl", { name: "Atlatl-Werfer", desc: "Die Speerschleuder treibt Wurfspeere durch jede Rüstung. Stark gegen Reiter und alles, was Metall trägt, kurze Reichweite.", trainAt: "archery", age: 2, faction: "aztec",
+  cost: { food: 35, wood: 45 }, time: 15, hp: 44, attack: 6, type: "pierce", range: 4.25, reload: 1.9, projectile: "arrow", armor: { melee: 0, pierce: 1 }, bonus: { metal: 5, cavalry: 4 },
+  speed: 1.32, los: 8, radius: 0.22, tags: ["archer", "thrower", "military"] });
+
+unit("eaglescout", { name: "Adlerspäher", desc: "Läufer mit weitem Blick. Erkundet auf Befehl selbstständig die Karte. Für den Kampf zu schwach.", trainAt: "towncenter", age: 1, faction: "aztec",
+  cost: { food: 50 }, time: 13, hp: 50, attack: 3, type: "melee", reload: 1.8, armor: { melee: 0, pierce: 3 }, speed: 1.95, los: 11, radius: 0.22, tags: ["scout"] });
+
 // Trägt ein abgebautes Gebäude (packs: true). Entsteht nur beim Abbauen, nie in der Ausbildung.
 unit("campwagon", { name: "Lagerwagen", desc: "Trägt ein abgebautes Lager. Wo er hält, steht es zehn Sekunden später wieder, so heil oder beschädigt wie zuvor.", age: 1, faction: "mongol", pop: 0,
   time: 1, hp: 420, attack: 0, armor: { melee: 1, pierce: 6 }, speed: 1.05, los: 5, radius: 0.42, tags: ["wagon"] });

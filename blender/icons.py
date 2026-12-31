@@ -481,6 +481,35 @@ def emblem_mongol(name):
     m.finish(ground=False)
 
 
+def emblem_aztec(name):
+    """Sonnenscheibe mit Federkranz und gestufter Pyramide"""
+    m = Model(name); p = m.part("base"); disc(p, 0, 0, .46, GOLD_I, -1); disc(p, 0, 0, .4, Mat("Jadeite", "#145e55", PLAIN), 0); lime, red = Mat("LimeI", "#efe6d0", PLAIN), Mat("CinnabarI", "#c23d27", PLAIN)
+    for k in range(9): a = math.radians(-80 + 20 * k); p.poly([(-.03, .1), (.03, .1), (.045, .29), (0, .36), (-.045, .29)], .03, (0, Y - .05, -.02), GOLD_L if k % 2 else red, r=rot(y=-80 + 20 * k))
+    for i, w in enumerate((.56, .42, .28)): p.box((w, .06, .1), (0, Y - .08, -.24 + i * .1), lime); p.box((w - .02, .065, .025), (0, Y - .08, -.215 + i * .1), red)
+    p.box((.1, .075, .3), (0, Y - .085, -.14), GOLD_L); p.box((.16, .07, .12), (0, Y - .08, .07), lime); m.finish(ground=False)
+
+
+def d_sun(p):         # Sonnenscheibe mit Strahlen
+    for k in range(8): a = math.radians(45 * k); poly2(p, [(math.sin(a + .28) * .2, math.cos(a + .28) * .2), (math.sin(a - .28) * .2, math.cos(a - .28) * .2), (math.sin(a) * .36, math.cos(a) * .36)], GOLD_L, 0)
+    disc(p, 0, 0, .2, GOLD_L, 1); disc(p, 0, 0, .12, Mat("SunRed", "#c9402a", PLAIN), 2); disc(p, 0, 0, .05, GOLD_L, 3)
+
+
+def d_rain(p):        # Wolke und Tropfen
+    w, b = Mat("CloudI", "#dfe7ea", PLAIN), Mat("DropI", "#58b4d8", PLAIN)
+    for x, z, r in ((-.17, .13, .12), (0, .19, .15), (.18, .12, .12)): disc(p, x, z, r, w, 1)
+    p.box((.4, .1, .1), (0, Y - .01, .07), w)
+    for x, z in ((-.2, -.12), (0, -.2), (.2, -.12), (-.1, -.32), (.1, -.32)): poly2(p, [(x, z + .11), (x + .045, z), (x, z - .045), (x - .045, z)], b, 2)
+
+
+def d_serpent(p):     # Federschlange
+    g, r = Mat("SerpentI", "#35a56f", PLAIN), Mat("TongueI", "#d2432e", PLAIN); stroke(p, [(-.3, -.26), (-.08, -.32), (.1, -.2), (0, -.06), (-.18, .04), (-.12, .2), (.08, .2)], .055, g, 1); [disc(p, x, z, .055, g, 1) for x, z in ((-.3, -.26), (-.08, -.32), (.1, -.2), (0, -.06), (-.18, .04), (-.12, .2))]; disc(p, .13, .2, .1, g, 2); disc(p, .15, .24, .025, GOLD_L, 4); stroke(p, [(.2, .16), (.33, .12)], .015, r, 2)
+    for k in range(5): a = math.radians(-70 + 26 * k); poly2(p, [(.08 + math.sin(a - .16) * .1, .24 + math.cos(a - .16) * .08), (.08 + math.sin(a + .16) * .1, .24 + math.cos(a + .16) * .08), (.08 + math.sin(a) * .22, .24 + math.cos(a) * .16)], GOLD_L if k % 2 else r, 1)
+
+
+def d_favor(p):       # Räucherschale mit Flamme
+    poly2(p, [(-.26, -.02), (.26, -.02), (.15, -.2), (-.15, -.2)], GOLD_L, 1); p.box((.36, .1, .06), (0, Y, -.24), GOLD_L); poly2(p, [(-.15, .0), (.15, .0), (.17, .12), (.05, .22), (0, .37), (-.09, .2), (-.17, .12)], Mat("FlameI", "#f07a28", PLAIN), 2); poly2(p, [(-.07, .0), (.07, .0), (.07, .08), (0, .2), (-.07, .08)], Mat("FlameCoreI", "#ffd65a", PLAIN), 3)
+
+
 def d_fortify(p):     # Mauer mit Zinnen und Palisadenpfahl
     for x in (-.24, 0, .24): p.box((.16, .16, .16), (x, Y, .12), STONE_I)
     p.box((.66, .16, .3), (0, Y, -.1), STONE_I); p.box((.18, .18, .2), (0, Y, -.16), IRON_I)
@@ -564,5 +593,5 @@ JOBS = {
     "emblem_roman": emblem_roman,
     "emblem_viking": emblem_viking,
     "emblem_japan": emblem_japan,
-    "emblem_mongol": emblem_mongol,
+    "emblem_mongol": emblem_mongol, "emblem_aztec": emblem_aztec, "icon_favor": _plated(MIL, d_favor), "icon_sun": _plated(BLU, d_sun), "icon_rain": _plated(BLU, d_rain), "icon_serpent": _plated(MIL, d_serpent),
 }

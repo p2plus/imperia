@@ -503,6 +503,9 @@ def looks(f):
     if f == "mongol":
         import riders
         return riders.look()
+    if f == "aztec":
+        import warriors
+        return warriors.look()
     if f == "roman":
         return Look(SKIN_A, TEAM, SKIN_A, SKIN_A, LEATHER, TEAM, SKIN_A, legstyle="sandal", belt=RED_LEATHER)
     if f == "viking":
@@ -536,6 +539,9 @@ def villager(name):
     elif f == "mongol":
         import riders
         riders.villager_body(b, L)
+    elif f == "aztec":
+        import warriors
+        warriors.villager_body(b, L)
     else:
         head(b, L, hair=BLACK_HAIR, hairstyle="topknot")
         loft(b, [(HC + V(0, .01, .032), .086, .09), (HC + V(0, .01, .058), .08, .084)], TEAM_PLAIN, seg=8, cap0=False, cap1=False)
@@ -551,9 +557,10 @@ def villager(name):
     if name.endswith("_militia"):      # bewaffneter Dorfbewohner: Kampfbeil oder Speer, Holzschild, Lederwams
         loft(b, [((0, 0, .385), .098, .074), ((0, 0, .47), .108, .08), ((0, 0, .555), .112, .076)], LEATHER, seg=8, cap0=False, cap1=False)
         b.tube([(-.1, -.03, .56), (0, -.09, .47), (.09, -.07, .39)], .02, TEAM_PLAIN, seg=5)
-        dome(b, HC + V(0, .006, .036), .1, .104, .08, IRON if f != "japan" else LACQUER)
+        if f != "aztec": dome(b, HC + V(0, .006, .036), .1, .104, .08, IRON if f != "japan" else LACQUER)
         round_shield(al, V(-hand.x, hand.y, hand.z) + V(.042, -.056, .062), .14)
         if f == "japan": spear(ar, x - .012, y - .012, top=.98, head=.12, head_w=.03)
+        elif f == "aztec": warriors.macana(ar, hand, L=.24)
         else: axe(ar, hand, d=(-1, -.65), length=.24, head=.1, metal=STEEL)
         return m.finish()
 
@@ -975,7 +982,7 @@ def band(b, pts, rad, mat):
 
 def tack(b, f, k):
     leather = {"roman": RED_LEATHER, "viking": LEATHER, "japan": LACQUER_RED, "mongol": RED_LEATHER}[f]
-    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD, "mongol": BRONZE}[f]
+    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD, "mongol": BRONZE, "aztec": GOLD}[f]
     # Kopfgeschirr
     for y, z, rx, rz in ((-.405, .66, .05, .056), (-.335, .72, .062, .072)):
         d = V(0, -.66, -.55).normalized()
@@ -1162,9 +1169,9 @@ def catapult(name):
     f = name.split("_")[0]
     m = Model(name)
     b = m.part("body")
-    frame = {"roman": WOOD, "viking": WOOD_DARK, "japan": LACQUER_RED, "mongol": WOOD_LIGHT}[f]
-    cross = {"roman": WOOD_DARK, "viking": WOOD, "japan": LACQUER, "mongol": WOOD_DARK}[f]
-    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD, "mongol": BRONZE}[f]
+    frame = {"roman": WOOD, "viking": WOOD_DARK, "japan": LACQUER_RED, "mongol": WOOD_LIGHT, "aztec": WOOD_LIGHT}[f]
+    cross = {"roman": WOOD_DARK, "viking": WOOD, "japan": LACQUER, "mongol": WOOD_DARK, "aztec": WOOD_DARK}[f]
+    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD, "mongol": BRONZE, "aztec": GOLD}[f]
     seg = 7 if f == "viking" else 4
     for s in (1, -1):
         x = .165 * s
@@ -1249,9 +1256,9 @@ def ram_unit(name):
     f = name.split("_")[0]
     m = Model(name)
     b = m.part("body")
-    frame = {"roman": WOOD, "viking": WOOD_DARK, "japan": LACQUER_RED, "mongol": WOOD_LIGHT}[f]
-    cross = {"roman": WOOD_DARK, "viking": WOOD, "japan": LACQUER, "mongol": WOOD_DARK}[f]
-    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD, "mongol": BRONZE}[f]
+    frame = {"roman": WOOD, "viking": WOOD_DARK, "japan": LACQUER_RED, "mongol": WOOD_LIGHT, "aztec": WOOD_LIGHT}[f]
+    cross = {"roman": WOOD_DARK, "viking": WOOD, "japan": LACQUER, "mongol": WOOD_DARK, "aztec": WOOD_DARK}[f]
+    metal = {"roman": BRONZE, "viking": IRON, "japan": GOLD, "mongol": BRONZE, "aztec": GOLD}[f]
     seg = 7 if f == "viking" else 4
     for s in (1, -1):
         x = .205 * s
@@ -1292,6 +1299,9 @@ def ram_unit(name):
         for y in (-.25, .27):
             for s in (1, -1):
                 b.tube([(.278 * s, y, .64), (.012 * s, y, .932)], .034, TEAM, seg=4, smooth=False)
+    elif f == "aztec":         # Palmdach über Schilfmatten
+        b.roof(.49, .9, .34, (0, .01, .6), Mat("RamThatch", "#b0945a", STRAW.kind), over=.05, thick=.05, axis='y', rows=4, ridge=WOOD_DARK)
+        for s in (1, -1): b.box((.018, .84, .22), (.248 * s, .01, .46), TEAM)
     elif f == "mongol":        # gespannte Rohhäute statt eines Dachs
         for i in range(5):
             y0 = -.45 + i * .184
@@ -1591,3 +1601,5 @@ JOBS.update({k: dressed(fn, extra) for k, (fn, extra) in HEROES.items()})
 assert len(JOBS) == 46
 import riders
 JOBS.update(riders.JOBS)
+import warriors
+JOBS.update(warriors.JOBS)

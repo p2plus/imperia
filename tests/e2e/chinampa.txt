@@ -1,0 +1,19 @@
+wait 5
+skirmish 4 1 1 2 8 20
+wait 5
+karte
+give 3000 3000 3000 3000
+ai_build chinampa
+ai_build farmstead
+sim 5
+expect count chinampa = 1
+weather clear
+center chinampa 0
+zoom 17
+yaw 0.4
+wait 40
+unit chinampa
+wait 5
+expect selected chinampa = 1
+shot build/tmp/s/chinampa.png
+wait 3

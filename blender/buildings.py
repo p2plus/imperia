@@ -1,4 +1,4 @@
-"""IMPERIA – Gebäude der Römer, Wikinger und Japaner, Mongolen in steppe.py (Vertrag: blender/MODELLE.md, Abschnitt „Gebäude“).
+"""IMPERIA – Gebäude der Römer, Wikinger und Japaner, Mongolen in steppe.py, Azteken in valley.py (Vertrag: blender/MODELLE.md, Abschnitt „Gebäude“).
 
 Römer:    heller Putz, Marmorsäulen, flache rote Ziegeldächer, Bögen
 Wikinger: dunkle Bohlen, steile Stroh-/Grasdächer, gekreuzte Drachengiebel, Schilde
@@ -20,7 +20,7 @@ STONE_J = Mat("StoneJ", "#8b8983", STONEWORK)
 LOG = Mat("Log", "#6f4a2a", PLANKS)
 LOG_END = Mat("LogEnd", "#c39a63", PLAIN)
 HAY = Mat("Hay", "#d3b04c", STRAW.kind)
-CROP = {"roman": Mat("Wheat", "#d8b545", PLAIN), "viking": Mat("Rye", "#b7a048", PLAIN), "japan": Mat("Rice", "#8fbf4a", PLAIN), "mongol": Mat("Millet", "#c9a24a", PLAIN)}
+CROP = {"roman": Mat("Wheat", "#d8b545", PLAIN), "viking": Mat("Rye", "#b7a048", PLAIN), "japan": Mat("Rice", "#8fbf4a", PLAIN), "mongol": Mat("Millet", "#c9a24a", PLAIN), "aztec": Mat("Maize", "#a9b04a", PLAIN)}
 WATER = Mat("Paddy", "#5f8f9a", PLAIN)
 BUN = Mat("Target", "#e9ddc0", PLAIN)
 ORE = Mat("Ore", "#e8b93a", METAL)
@@ -30,6 +30,7 @@ STYLE = {
     "viking": dict(wall=LOG, base=STONE_D, roof=STRAW, trim=WOOD_LIGHT, post=WOOD_DARK, ridge=WOOD_DARK, pitch=.86, curve=0, hip=0, dark=WOOD_DARK, rows=5),
     "japan": dict(wall=PLASTER_J, base=STONE_J, roof=ROOF_SLATE, trim=WOOD_DARK, post=RED_LACQ, ridge=ROOF_SLATE.tint(.65), pitch=.5, curve=.42, hip=.55, dark=WOOD_DARK, rows=6),
     "mongol": dict(wall=WOOD_LIGHT, base=STONE_D, roof=STRAW, trim=WOOD_LIGHT, post=WOOD_DARK, ridge=WOOD_DARK, pitch=.4, curve=0, hip=0, dark=WOOD_DARK, rows=5),   # nur für Steinbruch, Feld, Brücke und Palisade; Jurten stehen in steppe.py
+    "aztec": dict(wall=PLASTER_W, base=STONE_D, roof=STRAW, trim=WOOD_LIGHT, post=WOOD_DARK, ridge=WOOD_DARK, pitch=.8, curve=0, hip=.5, dark=WOOD_DARK, rows=5),      # ebenso, alles andere in valley.py
 }
 
 
@@ -578,7 +579,7 @@ def farm(name):
                 for q in range(5):
                     a = g.uniform(0, 6.28); o = D.V(math.cos(a), math.sin(a), 0); b0 = D.V(x, y1, .045) + o * .022; e = b0 + o * g.uniform(.012, .04) + D.V(0, 0, h * g.uniform(.8, 1.25)); w_ = D.V(-o.y, o.x, 0) * .009
                     p.raw([(b0 - w_, b0 + w_, e)], C.tint(.72 if f != "japan" else .9), g.uniform(.85, 1.15), False, o + D.V(0, 0, .4)); d_ = (e - b0).normalized(); p.raw([(e - w_ * 1.5 - d_ * .02, e - d_ * .045, e + w_ * 1.5 - d_ * .02, e + d_ * .035)], C if f != "japan" else D.Mat("RiceEar", "#c9c35a", PLAIN), g.uniform(.95, 1.25), False, o + D.V(0, 0, .5))
-    mat = {"roman": STONE, "viking": WOOD, "japan": SOILM.tint(1.25), "mongol": SOILM.tint(1.3)}[f]
+    mat = {"roman": STONE, "viking": WOOD, "japan": SOILM.tint(1.25), "mongol": SOILM.tint(1.3), "aztec": STONE}[f]
     if f == "viking":
         for a, b in (((-1.42, -1.42), (-.4, -1.42)), ((.4, -1.42), (1.42, -1.42)), ((-1.42, 1.42), (1.42, 1.42)), ((-1.42, -1.42), (-1.42, 1.42)), ((1.42, -1.42), (1.42, 1.42))): fence(p, *a, *b, .2)
     else:
@@ -762,7 +763,7 @@ def wall(name):
 
 
 def palisade(name):
-    f = name.split("_")[0]; m = Model(name); p = m.part("base"); W = {"roman": WOOD_LIGHT, "viking": LOG, "japan": WOOD, "mongol": WOOD_LIGHT.tint(.85)}[f]
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); W = {"roman": WOOD_LIGHT, "viking": LOG, "japan": WOOD, "mongol": WOOD_LIGHT.tint(.85), "aztec": WOOD_LIGHT}[f]
     p.box((1, 1, .1), (0, 0, .05), SOILM.tint(1.1), taper=.9)
     for i in range(4):
         for k in range(2):      # Kreuz aus Pfählen: schließt in beide Richtungen
@@ -780,7 +781,7 @@ def palisade(name):
 
 
 def palisadegate(name):
-    f = name.split("_")[0]; m = Model(name); p = m.part("base"); W = {"roman": WOOD_LIGHT, "viking": LOG, "japan": WOOD, "mongol": WOOD_LIGHT.tint(.85)}[f]
+    f = name.split("_")[0]; m = Model(name); p = m.part("base"); W = {"roman": WOOD_LIGHT, "viking": LOG, "japan": WOOD, "mongol": WOOD_LIGHT.tint(.85), "aztec": WOOD_LIGHT}[f]
     for s in (-1, 1):
         for i in range(3): h = 1.0 + .06 * (i % 2); p.cyl(.11, .1, h, (s * (.95 + i * .22), 0, h / 2), W.as_(D.GRAIN).tint(.88 + .1 * (i % 2)), seg=7); p.cyl(.1, .01, .18, (s * (.95 + i * .22), 0, h + .08), LOG_END, seg=7)
         p.cyl(.11, .1, 1.7, (s * .8, 0, .85), WOOD_DARK, seg=8); p.box((.7, .1, .06), (s * 1.15, .1, .4), WOOD_DARK); p.tube([(s * .85, .1, 1.0), (s * 1.2, .42, 0)], .04, WOOD_DARK, seg=6)
@@ -932,5 +933,8 @@ JOBS = {f"{f}_{k}": fn for f in FACTIONS for k, fn in dict(towncenter=towncenter
         stable=stable, siegeworks=siegeworks, smithy=smithy, tower=tower, wall=wall, gate=gate, market=market, temple=temple, castle=castle, farmstead=farmstead, quarry=quarry, bridge=bridge, palisade=palisade, palisadegate=palisadegate).items()}
 JOBS.update(roman_bridgefort=bridgefort, viking_watchtower=watchtower, japan_beacon=beacon)
 JOBS.update({f"mongol_{k}": fn for k, fn in dict(farm=farm, quarry=quarry, bridge=bridge, palisade=palisade, palisadegate=palisadegate).items()})
+JOBS.update({f"aztec_{k}": fn for k, fn in dict(farm=farm, quarry=quarry, bridge=bridge, palisade=palisade, palisadegate=palisadegate).items()})
 import steppe
+import valley
 JOBS.update(steppe.JOBS)
+JOBS.update(valley.JOBS)

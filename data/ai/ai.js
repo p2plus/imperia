@@ -25,13 +25,13 @@ const STYLE = {
   // Die Steppe kommt zu Pferd: zermürben, weglocken, umfassen. Katapulte räumen am Ende die Mauern weg
   mongol: { plans: { decoy: 4, pincer: 3, storm: 1, siege: 1 }, spearman: 0.6, horsearcher: 3.4, keshig: 1.8, cavalry: 0.8, towers: 1, fort: 0.25, gap: 0.8, size: 1.05, siege: { ram: 2, catapult: 4 },
     build: ["barracks", "archery", "stable", "smithy", "siegeworks", "archery:2", "market", "stable:2"],
-    techs: ["loom", "doubleaxe", "plow", "goldmining", "blades1", "armor1", "wheelbarrow", "horseshoe", "keshig2", "hornbow", "cavalry2", "blades2", "armor2"] },
+    techs: ["loom", "doubleaxe", "plow", "goldmining", "blades1", "armor1", "wheelbarrow", "horseshoe", "nerge", "keshig2", "hornbow", "cavalry2", "blades2", "armor2"] },
   // Der Dreibund kommt zu Fuß und in Massen: Adler überfallen, Jaguare brechen die Reihen, der Tempel gibt den Segen dazu
   aztec: { plans: { storm: 2.5, pincer: 2.5, decoy: 1.5, siege: 0.8 }, spearman: 0.8, jaguar: 3, eagle: 1.2, atlatl: 2.1, towers: 2, fort: 0.35, gap: 0.8, size: 1.15, siege: { ram: 5 },
     build: ["barracks", "archery", "smithy", "barracks:2", "temple", "siegeworks", "market", "barracks:3"],
-    techs: ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "conscription", "jaguar2", "obsidian", "ram2", "arrows1", "bowsaw", "blades2"] },
+    techs: ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "conscription", "calmecac", "jaguar2", "obsidian", "ram2", "arrows1", "bowsaw", "blades2"] },
 };
-const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "conscription", "plunder", "fortification", "spearman2", "coinage", "bowsaw", "croprotation", "arrows1", "legionary2", "berserker2", "samurai2", "keshig2", "hornbow", "jaguar2", "obsidian", "testudo", "shieldwall", "cranewing", "bushido", "swordsman2", "archer2", "cavalry2", "medicine", "blades2", "armor2", "arrows2", "leather1", "horseshoe", "masonry", "ballistics", "ram2", "stonemining"];
+const TECHS = ["loom", "doubleaxe", "plow", "blades1", "goldmining", "armor1", "wheelbarrow", "conscription", "plunder", "fortification", "spearman2", "coinage", "bowsaw", "croprotation", "arrows1", "legionary2", "berserker2", "samurai2", "keshig2", "hornbow", "jaguar2", "obsidian", "viae", "nerge", "calmecac", "testudo", "shieldwall", "cranewing", "bushido", "swordsman2", "archer2", "cavalry2", "medicine", "blades2", "armor2", "arrows2", "leather1", "horseshoe", "masonry", "ballistics", "ram2", "stonemining"];
 for (const f in STYLE) STYLE[f].techs = STYLE[f].techs.concat(TECHS.filter(t => !STYLE[f].techs.includes(t)));   // zuerst das Eigene, dann der Rest
 const POWER = { militia: 0.6, spearman: 1, swordsman: 1.5, archer: 1.3, cavalry: 2, legionary: 2.1, berserker: 2.1, samurai: 2, ram: 0.4, catapult: 1.8, axethrower: 1.35, yabusame: 2, shinobi: 1, scorpio: 1.9, horsearcher: 1.7, keshig: 2.4, jaguar: 1.9, eagle: 1.5, atlatl: 1.35 };
 const AT = { spearman: "barracks", swordsman: "barracks", archer: "archery", axethrower: "archery", cavalry: "stable", yabusame: "stable", shinobi: "barracks", horsearcher: "archery", keshig: "stable", eagle: "barracks", atlatl: "archery" }, LINE = Object.keys(AT), SIEGE = ["ram", "catapult", "scorpio"];   // grober Kampfwert je Mann

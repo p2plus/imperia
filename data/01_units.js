@@ -72,11 +72,11 @@ unit("shinobi", { name: "Shinobi", desc: "Unsichtbar, bis er zuschlägt. Tötet 
 
 // ---- Mongolen: gallop = schießt auch auf dem Marsch, ohne anzuhalten (dann ein Viertel langsamer) ----
 unit("horsearcher", { name: "Reiterschütze", desc: "Schießt in voller Bewegung, auch auf dem Rückzug. Zermürbt alles, was langsamer ist. Schwach gegen Speere, Türme und Schützen in Deckung.", trainAt: "archery", trainAlso: "stable", age: 2, faction: "mongol", gallop: true,
-  cost: { food: 70, wood: 20, gold: 48 }, time: 20, hp: 66, attack: 6, type: "pierce", range: 4.5, reload: 2.1, projectile: "arrow", armor: { melee: 0, pierce: 1 }, bonus: { siege: 6, villager: 2 },
+  cost: { food: 65, wood: 20, gold: 43 }, time: 20, hp: 66, attack: 6, type: "pierce", range: 4.5, reload: 2.1, projectile: "arrow", armor: { melee: 0, pierce: 1 }, bonus: { siege: 6, villager: 2 },
   speed: 2.0, los: 9, radius: 0.34, tags: ["cavalry", "military"] });
 
 unit("keshig", { name: "Keshig", desc: "Leibgarde des Khans in Lamellenpanzer. Bricht in geschwächte Reihen ein und hält länger stand als jeder andere Reiter.", trainAt: "stable", age: 2, faction: "mongol", trainAlso: "castle",
-  cost: { food: 85, gold: 60 }, time: 21, hp: 122, attack: 11, type: "melee", reload: 1.6, armor: { melee: 3, pierce: 5 }, bonus: { archer: 6, siege: 10, sword: 2 },
+  cost: { food: 85, gold: 60 }, time: 21, hp: 132, attack: 11, type: "melee", reload: 1.6, armor: { melee: 3, pierce: 5 }, bonus: { archer: 6, siege: 10, sword: 2 },
   speed: 1.85, los: 8, radius: 0.35, tags: ["cavalry", "metal", "military", "elite"] });
 
 // ---- Azteken: alles zu Fuß ----

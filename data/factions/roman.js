@@ -9,7 +9,7 @@ faction("roman", { order: 1, name: "Römer", adjective: "Römisches Reich", mott
   crops: ["Ackerbohnen", "Weizen", "Wein und Oliven", "Dinkel und Grünkohl"],   // Frühling, Sommer, Herbst, Winter
   costs: { fort: 0.8, archer: 1.15, legionary: 0.82 },
   effects: [
-    { stat: "buildRate", sel: "villager", mul: 1.3 }, { stat: "gather.farm", sel: "villager", mul: 1.12 }, { stat: "gather.gold", sel: "villager", mul: 1.08 },
+    { stat: "buildRate", sel: "villager", mul: 1.3 }, { stat: "gather.farm", sel: "villager", mul: 1.08 }, { stat: "gather.gold", sel: "villager", mul: 1.05 },
     { stat: "hp", sel: "fort", mul: 1.3 }, { stat: "attack", sel: "tower", add: 2 }, { stat: "regen", sel: "building", add: 6 },
     { stat: "armorMelee", sel: "infantry", add: 1 }, { stat: "armorPierce", sel: "infantry", add: 1 }, { stat: "speed", sel: "infantry", mul: 0.97 },
     { stat: "hp", sel: "cavalry", mul: 0.85 },

@@ -283,7 +283,10 @@ ai((me, cmd) => {
   const W = me.age === 1 ? { food: 0.52, wood: 0.4, gold: vill.length > 9 ? 0.16 : 0, stone: 0 } : me.age === 2 ? { food: 0.42, wood: 0.27, gold: 0.29, stone: 0.05 } : { food: 0.4, wood: 0.22, gold: 0.34, stone: B("castle").length ? 0.05 : 0.1 };
   if (upWish) { if (res.food < ageCost.food) W.food += 0.15; if (res.gold < ageCost.gold) W.gold += 0.15; }
   if (me.age === 2 && res.wood < 80) W.wood += 0.08;                       // ohne Holz keine Felder und keine Gebäude
-  for (const r in W) W[r] *= Math.max(0.12, Math.min(1.35, 1.35 - (res[r] - (keep[r] || 0)) / (r === "stone" ? 450 : 520)));   // Überfluss bremst, Mangel zieht Arbeiter an
+  // Vor dem Winter füllt ein kluges Volk die Speicher, im Winter schickt es mehr Leute auf die mageren Felder
+  const z = me.season, lean = L.micro && z && z.farm < 0.9 && z.left > 90, store = L.micro && z && z.farm >= 0.9 && z.next < 0.9 && z.left < 480 ? 700 : 0;
+  if (store) { W.food += 0.08; if (m.stored !== me.season.id) cmd.log("Wintervorrat", res.food); } if (lean) W.food += 0.06; m.stored = store ? me.season.id : 0;
+  for (const r in W) W[r] *= Math.max(0.12, Math.min(1.35, 1.35 - (res[r] - (keep[r] || 0) - (r === "food" ? store : 0)) / (r === "stone" ? 450 : 520)));   // Überfluss bremst, Mangel zieht Arbeiter an
   if (m.none) for (const r in m.none) if (m.none[r] > now) W[r] = 0;
   const count = { food: 0, wood: 0, gold: 0, stone: 0 }; for (const v of vill) if (v.job === "gather" || v.job === "deposit") count[v.res || "food"]++;
   const sum = Object.values(W).reduce((a, b) => a + b, 0) || 1, lack = r => W[r] / sum * vill.length - count[r];
@@ -409,11 +412,14 @@ ai((me, cmd) => {
   const size = Math.round((me.age === 1 ? 7 : me.age === 2 ? 13 : 22) * L.wave * S.size) + Math.min(14, m.wave * 2), full = me.pop > me.popLimit - 8;
   const siege = army.filter(u => u.type === "ram" || u.type === "catapult").length;
   const free = (t, c) => !t.id || cmd.reach(c.x, c.y, t.id);
+  const open = () => guesses(me).filter(p => !cmd.explored(p.x, p.y) && !(m.dead || []).some(q => q[0] === p.x && q[1] === p.y));
   const aim = () => { // nächstes bekanntes Gebäude des gewählten Rivalen; hinter Mauern nur, wenn etwas dabei ist, das sie bricht
     if (known.length) { if (!known.some(e => e.owner === m.foe)) m.foe = nearest(known, home).owner; const c = army.length ? army[army.length >> 1] : home, k = known.filter(e => e.owner === m.foe).sort((a, b) => dist(a, c) - dist(b, c));
       const o = k.slice(0, 12).find(e => free(e, c)); if (o) return o; const stone = me.enemies.some(e => e.owner === m.foe && (e.type === "wall" || e.type === "gate")); if (!stone || siege) return k[0];
       m.walled = now + 240; return known.filter(e => e.owner !== m.foe).sort((a, b) => dist(a, c) - dist(b, c)).slice(0, 12).find(e => free(e, c)) || null; }
-    return nearest(guesses(me).filter(p => !cmd.explored(p.x, p.y)), home); };
+    // Suche ins Blaue: Wer nach angemessener Zeit nicht ankommt, steht vor Bergen oder Wasser und sucht anderswo weiter
+    const c = army.length ? army[army.length >> 1] : home, h = m.hunt; if (h && now > h.end && !cmd.explored(h.x, h.y)) { m.dead = (m.dead || []).concat([[h.x, h.y]]); m.hunt = null; cmd.log("Kein Weg dorthin", Math.round(h.x), Math.round(h.y)); }
+    const g = nearest(open(), home); if (g && (!m.hunt || m.hunt.x !== g.x || m.hunt.y !== g.y)) m.hunt = { x: g.x, y: g.y, end: now + 40 + dist(c, g) * 1.6 }; return g; };
   // Wen angreifen? Den, bei dem die eigene Kraft am weitesten reicht. Entfernung zählt mit.
   const weigh = () => { let best = null; for (const r of me.rivals) { const t = !r.defeated && site(r.id); if (!t) continue; let q = force(army) / (guard(r.id, t) + 2.5) / (1 + dist(t, home) / 250); if (!free(t, rally) && me.enemies.some(e => e.owner === r.id && e.type === "wall")) { m.walled = now + 240; if (siege < 2) q *= 0.25; } if (!best || q > best.q) best = { q, id: r.id, t }; } return best; };
   // Wer überfallen wurde oder klar schwächer ist, reißt die feindliche Brücke vor der eigenen Tür ein. Ein Stück genügt, dann klafft die Lücke
@@ -461,7 +467,7 @@ ai((me, cmd) => {
           while (goals.length < k) { const o = T.filter(e => !goals.includes(e) && !goals.some(g => dist(g, e) < 10)).sort((a, b) => dist(a, c) - dist(b, c))[0]; if (!o) break; goals.push(o); }
           const share = Math.ceil(men.length / goals.length); goals.forEach((g, i) => { left.sort((a, b) => dist(a, g) - dist(b, g)); const team = left.splice(0, share).filter(u => !u.fighting); if (team.length) cmd.attackMove(ids(team), g.x, g.y); if (!i) goAll(army.filter(u => SIEGE.includes(u.type)), g); }); if (m.mop !== goals.length) { m.mop = goals.length; cmd.log("Aufräumen", goals.length, "Trupps"); } } return; } }
     // nichts mehr bekannt: ausschwärmen und die Karte absuchen. Steht vor dem Zusammenbleiben, sonst ruft das Aufschließen die Sucher gleich wieder zurück
-    if (!known.length && !guesses(me).some(p => !cmd.explored(p.x, p.y))) { m.reg = m.muster = null; for (const u of army) if (u.job === "idle" && !u.fighting) { let p = null; for (let i = 0; i < 20; i++) { p = { x: 3 + cmd.random() * (me.W - 6), y: 3 + cmd.random() * (me.H - 6) }; if (!cmd.visible(p.x, p.y) && cmd.linked(p.x, p.y)) break; p = null; } if (p) cmd.attackMove(u.id, p.x, p.y); } return; }
+    if (!known.length && !open().length) { m.reg = m.muster = null; for (const u of army) if (u.job === "idle" && !u.fighting) { let p = null; for (let i = 0; i < 20; i++) { p = { x: 3 + cmd.random() * (me.W - 6), y: 3 + cmd.random() * (me.H - 6) }; if (!cmd.visible(p.x, p.y) && cmd.linked(p.x, p.y)) break; p = null; } if (p) cmd.attackMove(u.id, p.x, p.y); } return; }
     // Zusammenbleiben: zieht sich der Zug auseinander, wartet die Spitze, bis alle aufgeschlossen haben. Ohne Not kämpft niemand allein.
     const line = army.filter(u => !SIEGE.includes(u.type)), nl = line.length;   // Belagerungsgerät ist viel langsamer und schließt erst am Sammelplatz auf
     if (nl > 3 && !threat.length) { const xs = line.map(u => u.x).sort((a, b) => a - b), ys = line.map(u => u.y).sort((a, b) => a - b), c = nearest(line, { x: xs[nl >> 1], y: ys[nl >> 1] }), part = p => line.filter(u => dist(u, p) < 9).length / nl, hot = near > 2 || front.filter(u => u.attacked).length > pop * 0.25;
